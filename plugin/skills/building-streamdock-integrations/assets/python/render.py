@@ -255,24 +255,32 @@ def write_static_images(folder: str | Path, force: bool = False) -> list[tuple[P
     return results
 
 
-def check_static_images(folder: str | Path, design_final: str | Path | None = None) -> list[str]:
-    """The placeholder images that are missing or differ from what this file draws now.
+def check_static_images(folder: str | Path, design_final: str | Path) -> list[tuple[str, str]]:
+    """The placeholder images that are missing or differ from what this file draws now: [(name, "missing" |
+    "different")]. An empty list means everything is up to date.
 
-    Images that have a chosen SVG in `design_final` (`<name>.svg`, exported in step 5) are not placeholders and
-    are skipped. An empty list means everything is up to date.
+    `design_final` is the folder of chosen SVGs (step 3; it may be empty). Images with a chosen SVG there
+    (`<name>.svg`) are the user's icons, not placeholders, and are skipped. It must exist, so that a wrong path
+    cannot make the user's icons look like stale placeholders.
     """
+    final = Path(design_final)
+    if not final.is_dir():
+        raise FileNotFoundError(f"the folder of chosen SVGs does not exist: {final}")
     folder = Path(folder)
     stale = []
     with tempfile.TemporaryDirectory() as tmp:
         for fresh, _ in write_static_images(tmp, force=True):
-            if design_final and (Path(design_final) / f"{fresh.stem}.svg").exists():
+            if (final / f"{fresh.stem}.svg").exists():
                 continue
             current = folder / fresh.name
             if not current.exists():
-                stale.append(f"{fresh.name} (missing)")
+                stale.append((fresh.name, "missing"))
             elif current.read_bytes() != fresh.read_bytes():
-                stale.append(fresh.name)
+                stale.append((fresh.name, "different"))
     return stale
+
+
+USAGE = "usage: python render.py <plugin>.sdPlugin/static/img [--force | --check --design-final design/final]"
 
 
 def main(argv: list[str]) -> int:
@@ -289,12 +297,24 @@ def main(argv: list[str]) -> int:
             args.append(argv[i])
         i += 1
     if len(args) != 1:
-        print("usage: python render.py <plugin>.sdPlugin/static/img [--force | --check [--design-final design/final]]", file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     if options["--check"]:
-        stale = check_static_images(args[0], design_final)
-        for name in stale:
-            print(f"out of date: {name} (delete it and run render.py again)")
+        if design_final is None:
+            print("--check needs --design-final <folder of the chosen SVGs> (an empty folder when no icon was chosen),"
+                  " so chosen icons are never taken for placeholders", file=sys.stderr)
+            return 2
+        try:
+            stale = check_static_images(args[0], design_final)
+        except FileNotFoundError as e:
+            print(f"{e} (check --design-final)", file=sys.stderr)
+            return 2
+        for name, problem in stale:
+            if problem == "missing":
+                print(f"missing: {name} (run render.py to create it)")
+            else:
+                print(f"out of date: {name} (a placeholder: delete it and run render.py again; "
+                      f"a chosen icon: add its SVG to {design_final})")
         return 1 if stale else 0
     for path, written in write_static_images(args[0], force=options["--force"]):
         print(f"{path} {'written' if written else 'kept (exists; --force overwrites)'}")

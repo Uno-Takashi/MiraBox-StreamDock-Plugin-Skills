@@ -40,8 +40,11 @@ Goal: pictures rendered at the right size from a plain view model, matching the 
   ```bash
   uv run --frozen python render.py <plugin>.sdPlugin/static/img --check --design-final design/final
   ```
-  It exits 1 and names each out-of-date image; delete it and run `render.py` again to refresh it. Screenshots in
-  `docs/images/` can still use regenerate-and-diff.
+  `--design-final` is required and must exist (an empty folder when no icon was chosen), so a wrong path cannot
+  make the user's icons look like stale placeholders. It exits 1 and names each image: an out-of-date placeholder
+  is refreshed by deleting it and running `render.py` again; if the named image is a chosen icon, its SVG is
+  missing from `design/final/`: add it, never delete the icon. Screenshots in `docs/images/` can still use
+  regenerate-and-diff.
 
 ## Test
 

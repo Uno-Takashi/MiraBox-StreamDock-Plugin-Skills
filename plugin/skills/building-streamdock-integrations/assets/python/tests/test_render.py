@@ -86,19 +86,37 @@ def test_the_toggle_key_uses_the_chosen_on_and_off_icons(tmp_path):
     assert key.key_icon(on_picture).getpixel((5, 5))[:3] == (255, 0, 0)
 
 
-def test_the_check_mode_finds_out_of_date_placeholders_but_skips_chosen_icons(tmp_path):
+def test_the_check_mode_finds_out_of_date_placeholders_but_skips_chosen_icons(tmp_path, capsys):
     from render import check_static_images, main
 
     images = tmp_path / "img"
-    write_static_images(images)
-    assert check_static_images(images) == []
-    solid(images / "knob.png", (255, 0, 0, 255), size=(176, 112))  # a drawing change that was not regenerated
-    (images / "category.png").unlink()
-    assert sorted(check_static_images(images)) == ["category.png (missing)", "knob.png"]
     final = tmp_path / "final"
     final.mkdir()
+    write_static_images(images)
+    assert check_static_images(images, final) == []
+    solid(images / "knob.png", (255, 0, 0, 255), size=(176, 112))  # a drawing change that was not regenerated
+    (images / "category.png").unlink()
+    assert sorted(check_static_images(images, final)) == [("category.png", "missing"), ("knob.png", "different")]
     (final / "knob.svg").write_text("<svg/>")  # knob.png comes from the chosen SVG: not a placeholder
-    assert check_static_images(images, final) == ["category.png (missing)"]
+    assert check_static_images(images, final) == [("category.png", "missing")]
     assert main([str(images), "--check", "--design-final", str(final)]) == 1
+    out = capsys.readouterr().out
+    assert "missing: category.png (run render.py to create it)" in out and "delete" not in out
     write_static_images(images)
     assert main([str(images), "--check", "--design-final", str(final)]) == 0
+
+
+def test_the_check_mode_refuses_to_guess_which_images_are_chosen_icons(tmp_path, capsys):
+    from render import main
+
+    images = tmp_path / "img"
+    write_static_images(images)
+    solid(images / "key.png", (255, 0, 0, 255))  # the user's chosen icon, exported in step 5
+    assert main([str(images), "--check"]) == 2, "--design-final is required"
+    assert main([str(images), "--check", "--design-final", str(tmp_path / "typo")]) == 2, "a wrong path stops"
+    err = capsys.readouterr().err
+    assert "--design-final" in err and "typo" in err
+    final = tmp_path / "final"
+    final.mkdir()
+    assert main([str(images), "--check", "--design-final", str(final)]) == 1
+    assert "a chosen icon: add its SVG to" in capsys.readouterr().out
