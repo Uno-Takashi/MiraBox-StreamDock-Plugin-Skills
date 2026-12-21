@@ -129,3 +129,66 @@ def test_a_kept_alive_control_redraws_and_polls_again_when_it_returns():
     plugin.handle(appear)
     assert sum(1 for m in sent if m["event"] == "setImage") == images_before + 1  # the picture is sent again
     assert len(jobs) == 2 and not knob.stop.is_set()  # and polling runs again
+
+
+class CountingLamps(TwoLamps):
+    def __init__(self):
+        super().__init__()
+        self.reads = 0
+
+    def read(self, device_id):
+        self.reads += 1
+        return super().read(device_id)
+
+
+def _plugin_with(services, cls):
+    from streamdock import Plugin, factory_from_table
+
+    plugin = Plugin(1, "uuid", "registerPlugin", factory_from_table({"level": cls}, services=services))
+    plugin.send = lambda message: None
+    return plugin
+
+
+APPEAR = '{"event": "willAppear", "action": "com.example.light.level", "context": "k", "payload": {"controller": "Knob", "settings": {}}}'
+DISAPPEAR = '{"event": "willDisappear", "action": "com.example.light.level", "context": "k", "payload": {}}'
+
+
+def _reads_settle(service, seconds=0.3):
+    import time
+
+    time.sleep(seconds)
+    before = service.reads
+    time.sleep(seconds)
+    return before, service.reads
+
+
+def test_a_repeated_will_appear_is_ignored_and_polling_stops_on_will_disappear():
+    from controls import start_thread
+
+    service = CountingLamps()
+    plugin = _plugin_with(Services(service, run=start_thread, poll_seconds=0.02), LevelKnob)
+    plugin.handle(APPEAR)
+    plugin.handle(APPEAR)  # Stream Dock may repeat it; the runtime ignores it for a visible instance
+    plugin.handle(DISAPPEAR)
+    before, after = _reads_settle(service)
+    assert after == before, "no poller is left running after willDisappear"
+
+
+def test_a_kept_alive_control_polls_again_only_while_visible():
+    from controls import start_thread
+
+    class KeptKnob(LevelKnob):
+        keep_alive_when_hidden = True
+
+    service = CountingLamps()
+    plugin = _plugin_with(Services(service, run=start_thread, poll_seconds=0.02), KeptKnob)
+    plugin.handle(APPEAR)
+    plugin.handle(DISAPPEAR)
+    before, after = _reads_settle(service)
+    assert after == before, "hidden: not polling"
+    plugin.handle(APPEAR)
+    before, after = _reads_settle(service)
+    assert after > before, "visible again: polling"
+    plugin.handle(DISAPPEAR)
+    before, after = _reads_settle(service)
+    assert after == before, "hidden again: not polling"

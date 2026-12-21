@@ -93,6 +93,7 @@ class Action:
         self.controller: str | None = None
         self.width: int | None = None
         self.height: int | None = None
+        self.visible = False  # set by the runtime on willAppear / willDisappear
         self._last_image: str | None = None
 
     # --- lifecycle (override as needed) ---
@@ -230,9 +231,12 @@ class Plugin:
             if event == "willAppear":
                 if action is None:
                     self._appear(data, context, payload)
-                else:
+                elif not action.visible:  # a kept-alive instance that was hidden comes back
+                    action.visible = True
                     action.on_reappeared()
+                # else: a repeated willAppear for a visible instance; ignore it
             elif event == "willDisappear" and action:
+                action.visible = False
                 action.on_will_disappear()
                 if not action.keep_alive_when_hidden:
                     del self.actions[context]
@@ -258,4 +262,5 @@ class Plugin:
         action.width = payload.get("width")
         action.height = payload.get("height")
         self.actions[context] = action
+        action.visible = True
         action.on_appeared()
