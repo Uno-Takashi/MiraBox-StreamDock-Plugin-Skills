@@ -137,3 +137,48 @@ def test_the_check_mode_compares_pixels_not_file_bytes(tmp_path):
     assert check_static_images(images, final) == []
     (images / "plugin.png").write_bytes(b"not a png")
     assert check_static_images(images, final) == [("plugin.png", "different")]
+
+
+def test_the_check_mode_accepts_a_smaller_colour_type_with_the_same_pixels(tmp_path):
+    from render import check_static_images
+
+    images = tmp_path / "img"
+    final = tmp_path / "final"
+    final.mkdir()
+    write_static_images(images)
+    reduced = 0
+    for path in sorted(images.glob("*.png")):
+        with Image.open(path) as img:
+            rgba = img.convert("RGBA")
+        if rgba.getextrema()[3] == (255, 255):  # opaque: optipng / oxipng store it as RGB
+            rgba.convert("RGB").save(path, optimize=True)
+            reduced += 1
+    assert reduced, "at least one placeholder is opaque"
+    assert check_static_images(images, final) == []
+
+
+def test_the_check_mode_reports_a_png_with_a_damaged_chunk(tmp_path):
+    from render import check_static_images
+
+    images = tmp_path / "img"
+    final = tmp_path / "final"
+    final.mkdir()
+    write_static_images(images)
+    data = bytearray((images / "key.png").read_bytes())
+    at = data.index(b"IDAT")
+    length = int.from_bytes(data[at - 4:at], "big")
+    data[at + 4 + length] ^= 0xFF  # the chunk's CRC: the pixels still decode, but the file is damaged
+    (images / "key.png").write_bytes(bytes(data))
+    assert check_static_images(images, final) == [("key.png", "different")]
+
+
+def test_a_chosen_svg_is_found_whatever_the_case_of_its_extension(tmp_path):
+    from render import check_static_images
+
+    images = tmp_path / "img"
+    final = tmp_path / "final"
+    final.mkdir()
+    write_static_images(images)
+    solid(images / "key.png", (255, 0, 0, 255))  # the chosen icon, exported from final/key.SVG
+    (final / "key.SVG").write_text("<svg/>")
+    assert check_static_images(images, final) == []

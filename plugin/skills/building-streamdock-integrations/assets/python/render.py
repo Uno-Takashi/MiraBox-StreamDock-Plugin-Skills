@@ -260,17 +260,19 @@ def check_static_images(folder: str | Path, design_final: str | Path) -> list[tu
     "different")]. An empty list means everything is up to date.
 
     `design_final` is the folder of chosen SVGs (step 3; it may be empty). Images with a chosen SVG there
-    (`<name>.svg`) are the user's icons, not placeholders, and are skipped. It must exist, so that a wrong path
+    (`<name>.svg`, any case, as `svg-tools.mjs export` accepts) are the user's icons, not placeholders, and are
+    skipped. It must exist, so that a wrong path
     cannot make the user's icons look like stale placeholders.
     """
     final = Path(design_final)
     if not final.is_dir():
         raise FileNotFoundError(f"the folder of chosen SVGs does not exist: {final}")
+    chosen = {p.stem for p in final.iterdir() if p.is_file() and p.suffix.lower() == ".svg"}
     folder = Path(folder)
     stale = []
     with tempfile.TemporaryDirectory() as tmp:
         for fresh, _ in write_static_images(tmp, force=True):
-            if (final / f"{fresh.stem}.svg").exists():
+            if fresh.stem in chosen:
                 continue
             current = folder / fresh.name
             if not current.exists():
@@ -281,11 +283,14 @@ def check_static_images(folder: str | Path, design_final: str | Path) -> list[tu
 
 
 def _same_picture(a: Path, b: Path) -> bool:
-    """Same mode, size and pixels: a lossless re-encode (an optimiser, another zlib) is not a change."""
+    """Same size and RGBA pixels in an undamaged file: a lossless re-encode (an optimiser, another zlib, a smaller
+    colour type such as RGB for an opaque image) is not a change."""
     try:
+        with Image.open(a) as check:
+            check.verify()  # chunk CRCs: a damaged file can still decode
         with Image.open(a) as left, Image.open(b) as right:
-            return left.mode == right.mode and left.size == right.size and left.tobytes() == right.tobytes()
-    except OSError:
+            return left.size == right.size and left.convert("RGBA").tobytes() == right.convert("RGBA").tobytes()
+    except (OSError, SyntaxError, ValueError):  # Pillow reports damaged PNGs with all three
         return False
 
 
