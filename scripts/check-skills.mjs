@@ -34,12 +34,14 @@ const TIME_SENSITIVE = [
   /\b(?:when|while|since) this (?:skill|document|file|guide|page) was (?:written|created|last updated)\b/i,
   /\bat the time of (?:writing|this writing)\b/i,
   /\b(?:is|was|are|were) (?:still )?in development\b/i,
+  /\b(?:was|were) (?:still )?being (?:written|developed|built)\b/i,
+  /\b(?:is|are) still being (?:written|developed|built)\b/i,
   /\b(?:coming soon|upcoming release|will soon)\b/i,
   /\b(?:as of now|at present)\b/i,
 ];
 // Words that are time-relative only sometimes ("the currently selected device", "while the zip is being built"):
-// reported as warnings to read, not errors.
-const TIME_RELATIVE_WORDS = [/\b(?:currently|for now|right now)\b/i, /\b(?:is|are) (?:still )?being (?:written|developed|built)\b/i];
+// reported as warnings to read, not errors. With "still" or in the past tense they are errors (above).
+const TIME_RELATIVE_WORDS = [/\b(?:currently|for now|right now)\b/i, /\b(?:is|are) being (?:written|developed|built)\b/i];
 const SECRET_PATTERNS = [
   /\bghp_[A-Za-z0-9]{36}\b/,
   /\bgithub_pat_[A-Za-z0-9_]{40,}\b/,
