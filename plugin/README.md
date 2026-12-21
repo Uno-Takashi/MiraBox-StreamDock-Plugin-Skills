@@ -1,0 +1,65 @@
+# MiraBox Stream Dock Plugin Skills (Unofficial)
+
+An unofficial, community-made Claude Code plugin. It is not affiliated with, endorsed by or supported by
+MiraBox; "MiraBox" and "Stream Dock" are used only to say which product the plugin helps you build for.
+
+The plugin adds one skill, `building-streamdock-integrations`, that guides a coding agent through building a
+MiraBox Stream Dock plugin whose keys, knobs and N4 Pro control-bar displays connect to other services: cloud
+APIs, local apps, USB/HID devices and operating-system settings. It is based on plugins that ran on a real
+device, and it marks what was verified there and what comes only from upstream documentation.
+
+## Install
+
+In Claude Code (2.1.275 or later):
+
+```text
+/plugin install mirabox-streamdock-plugin-skills-unofficial --marketplace Uno-Takashi/MiraBox-StreamDock-Plugin-Skills
+```
+
+Then describe the Stream Dock key or knob you want; the skill starts on its own, or run
+`/mirabox-streamdock-plugin-skills-unofficial:building-streamdock-integrations`.
+
+## What the skill does
+
+The agent follows 17 steps, one file each, and asks you at every choice:
+
+1. Plan the controls, then a **feasibility check** that ends in a go / no-go you approve.
+2. **Icons**: monochrome SVG candidates on a preview sheet, you pick, then colour treatments, you pick again.
+3. **Control bar**: white-on-black by default (like Stream Dock's own knobs), colour themes as an option,
+   every state shown side by side before anything is implemented.
+4. Build: manifest, WebSocket runtime, service client, keys, knobs, property inspector, images.
+5. Tests that never touch your real account or device, an end-to-end run against a fake Stream Dock,
+   packaging per operating system and a release pipeline.
+6. Documentation in your plugin's repository (README, feasibility, protocol, design, development notes,
+   AGENTS.md, changelog) and a final report in your language, with every claim checked.
+
+Example prompt: "Make a Stream Dock knob that shows my Hue living-room brightness and changes it when I turn it."
+
+## What it runs, reads and fetches
+
+The skill's scripts are readable Node.js files (Node.js 18 or later, standard library only):
+
+- `check-plugin.mjs` reads a plugin folder and reports problems in its manifest and images.
+- `fake-streamdock.mjs` starts the plugin command you give it on your machine, listens on a random port on
+  127.0.0.1 for that plugin's WebSocket connection, and checks what the plugin sends.
+- `svg-tools.mjs` reads and writes SVG, HTML, JSON and PNG files in the folders you name.
+
+They make no network requests, send no data anywhere, install nothing and read no credential files. PNG
+rendering is optional: it uses the npm package `@resvg/resvg-js` at exactly version 2.6.2, and only if you
+installed it yourself into the folder the scripts name (the skill asks you first; the repository README shows the
+command). Without it the preview sheets are HTML and SVG.
+
+The skill tells the agent to ask before any action on a real service or device, before quitting Stream Dock
+or copying into its plugins folder, and before tagging or publishing. The bundled templates (a Python plugin,
+a property inspector, document templates) are starting points for your own Stream Dock plugin. The Python
+template, when your plugin runs inside Stream Dock, reads its service address and token from environment
+variables or a `.env` file next to its own executable; Claude Code never runs it except in your tests.
+
+## Other ways to install
+
+The same skill can also be installed for other coding agents, or without the plugin system, from the
+repository linked below; its README lists the ways.
+
+## Licence
+
+MIT, see `LICENSE`. Source, issues and documentation: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills

@@ -1,0 +1,26 @@
+{
+  "name": "uno-takashi",
+  "owner": {
+    "name": "Uno-Takashi",
+    "url": "https://github.com/Uno-Takashi"
+  },
+  "metadata": {
+    "description": "Unofficial skills for building MiraBox Stream Dock plugins (not affiliated with or endorsed by MiraBox).",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "mirabox-streamdock-plugin-skills-unofficial",
+      "displayName": "MiraBox Stream Dock Plugin Skills (Unofficial)",
+      "source": "./plugin",
+      "description": "Unofficial; not affiliated with or endorsed by MiraBox. Build MiraBox Stream Dock plugins whose keys and knobs connect to other services, from a feasibility check and design choices to tests, release, docs and a final report.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Uno-Takashi"
+      },
+      "license": "MIT",
+      "category": "development",
+      "keywords": ["stream-dock", "streamdock", "mirabox", "plugin-development", "unofficial"]
+    }
+  ]
+}
