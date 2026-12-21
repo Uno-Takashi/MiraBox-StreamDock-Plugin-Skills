@@ -63,8 +63,9 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
 2. Sheet again (`--title "Colour round 1"`, `--out docs/design/colour-round-1 design/colour`), look at it, ask
    again. Iterate.
 
-A real precedent: the user compared dark, pastel tile, gradient tile, aurora and neon/fluorescent families,
-chose one, then asked to change one member of it. The knob pictures stayed white-only (step 4).
+A precedent from one of the verified plugins: its author compared dark, pastel tile, gradient tile, aurora and
+neon/fluorescent families, chose one, then asked to change one member of it. Its knob pictures stayed white-only
+(step 4).
 
 ## Stage C: the chosen icons in design/final
 

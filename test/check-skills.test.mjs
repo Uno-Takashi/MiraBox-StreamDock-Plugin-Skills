@@ -100,10 +100,14 @@ test("body budget, Windows paths, time-sensitive wording, terminology, unknown s
   const dir = copyRepo(t);
   const skillMd = join(dir, SKILL_REL, "SKILL.md");
   edit(skillMd, (s) => `${s}\nRun scripts\\check-plugin.mjs as of 2025 with the Stream Deck and the Mirabox app.\nAlso scripts/nope.mjs.\n${"line\n".repeat(320)}`);
+  const notes = join(dir, SKILL_REL, "references", "hardware-notes.md");
+  edit(notes, (s) => `${s}\nA third plugin was in development when this skill was written; it currently works.\n`);
   const errors = errorsOf(dir);
   assert.match(errors, /body has \d+ lines/);
   assert.match(errors, /Windows-style path/);
   assert.match(errors, /time-sensitive wording "as of 2025"/);
+  assert.match(errors, /hardware-notes\.md: time-sensitive wording "when this skill was written"/);
+  assert.match(errors, /time-sensitive wording "(?:currently|was in development)"/);
   assert.match(errors, /not "Stream Deck"/);
   assert.match(errors, /capital B/);
   assert.match(errors, /names scripts\/nope\.mjs/);

@@ -31,6 +31,11 @@ const TIME_SENSITIVE = [
   /\bnowadays\b/i,
   /\bthese days\b/i,
   /\b(?:this|next|last) year\b/i,
+  /\b(?:when|while|since) this (?:skill|document|file|guide|page) was (?:written|created|last updated)\b/i,
+  /\bat the time of (?:writing|this writing)\b/i,
+  /\b(?:currently|at present|as of now|for now|right now)\b/i,
+  /\b(?:is|was|are|were) (?:still )?(?:in development|being (?:written|developed|built))\b/i,
+  /\b(?:coming soon|upcoming release|will soon)\b/i,
 ];
 const SECRET_PATTERNS = [
   /\bghp_[A-Za-z0-9]{36}\b/,
