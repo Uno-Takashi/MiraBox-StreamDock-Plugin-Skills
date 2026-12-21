@@ -114,3 +114,12 @@ test("every macOS statement in the instructions and template code is labelled as
     });
   }
 });
+
+test("the Windows sensor guidance attributes the Defender detection correctly and cites it", () => {
+  const step = read("steps", "07-service-client.md");
+  assert.match(step, /VulnerableDriver:WinNT\/Winring0/);
+  assert.match(step, /support\.microsoft\.com\/en-us\/windows\/security\/threat-malware-protection\/microsoft-defender-antivirus-alert-vulnerabledriver-winnt-winring0/);
+  assert.match(step, /github\.com\/Rem0o\/FanControl\.Releases\/discussions\/3017/);
+  assert.doesNotMatch(step, /PawnIO, formerly WinRing0, which Microsoft Defender flags/);
+  assert.match(step, /Upstream, not verified here/);
+});
