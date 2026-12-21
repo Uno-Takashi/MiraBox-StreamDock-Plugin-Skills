@@ -65,10 +65,9 @@ metadata:
 
 ## 3. Dev Container and CI (`ci/maintenance-<D>`)
 
-1. **Dev Container features**: if `.devcontainer/devcontainer-lock.json` does not exist,
-   `devcontainer upgrade --workspace-folder .` creates it with the resolved feature versions; **ask** before
-   committing it the first time. Once it exists, keep it current (the Dependabot devcontainers PR, or
-   `devcontainer upgrade` again). A new
+1. **Dev Container features**: keep `.devcontainer/devcontainer-lock.json` current (the Dependabot devcontainers
+   PR, or `devcontainer upgrade --workspace-folder .`), and update the exact uv and rtk versions pinned in
+   `devcontainer.json` to releases at least a day old (`test/devcontainer.test.mjs` checks they stay pinned). A new
    feature major: read its release notes and update `devcontainer.json`. A newer Ubuntu LTS tag of
    `mcr.microsoft.com/devcontainers/base` is a candidate too.
 2. **GitHub Actions** are pinned to commit SHAs with the version in a comment. For each `uses:`, find the latest
