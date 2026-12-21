@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { bundledSkills, install, MARKER, packageInfo, resolveTarget } from "../lib/installer.mjs";
+import { bundledSkills, install, leftovers, MARKER, packageInfo, resolveTarget } from "../lib/installer.mjs";
 import { isolatedEnv, ROOT, runNode, tempDir } from "./helpers.mjs";
 
 const CLI = join(ROOT, "bin", "cli.mjs");
@@ -129,8 +129,8 @@ test("help, version and usage errors", (t) => {
 
 /** The file-system calls the installer uses, with renameSync replaced. */
 function opsWithRename(rename) {
-  const { cpSync, existsSync: exists, mkdirSync: mkdir, realpathSync, renameSync, rmSync, writeFileSync: write } = fs;
-  return { cpSync, existsSync: exists, mkdirSync: mkdir, realpathSync, renameSync: (a, b) => rename(a, b, renameSync), rmSync, writeFileSync: write };
+  const { cpSync, existsSync: exists, mkdirSync: mkdir, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync: write } = fs;
+  return { cpSync, existsSync: exists, mkdirSync: mkdir, mkdtempSync, realpathSync, renameSync: (a, b) => rename(a, b, renameSync), rmSync, writeFileSync: write };
 }
 
 function failing(code, when) {
@@ -242,4 +242,50 @@ test("if the previous folder cannot be put back, it is kept and its place is rep
   const kept = /kept at (.+\.previous)$/.exec(result.reason)?.[1];
   assert.ok(kept, result.reason);
   assert.equal(readFileSync(join(kept, "MY-OWN-NOTES.md"), "utf8"), "user data\n", "the user's folder still exists");
+});
+
+/** A source folder with two skills, a and b, for tests that need more than the one bundled skill. */
+function twoSkills(t) {
+  const source = join(tempDir(t, "msps-src-"), "skills");
+  for (const name of ["skill-a", "skill-b"]) {
+    mkdirSync(join(source, name), { recursive: true });
+    writeFileSync(join(source, name, "SKILL.md"), `---\nname: ${name}\ndescription: test\n---\n`);
+  }
+  return source;
+}
+
+test("a folder kept after a failed restore survives the next skill and a later run with the same process", (t) => {
+  const source = twoSkills(t);
+  const skills = join(tempDir(t), "skills");
+  for (const name of ["skill-a", "skill-b"]) {
+    mkdirSync(join(skills, name), { recursive: true });
+    writeFileSync(join(skills, name, "MINE.md"), `${name} user data\n`);
+  }
+  // Moving skill-a's new copy into place fails, and so does putting skill-a's old folder back.
+  const finalA = () => join(fs.realpathSync(skills), "skill-a");
+  const ops = opsWithRename(failing("EPERM", (a, b) => b === finalA()));
+  const results = install({ target: { skillsDir: skills }, skills: [], force: true, ops, source });
+  const a = results.find((r) => r.skill === "skill-a");
+  const b = results.find((r) => r.skill === "skill-b");
+  assert.equal(a.action, "failed");
+  const kept = /kept at (.+\.previous)$/.exec(a.reason)?.[1];
+  assert.ok(kept && existsSync(join(kept, "MINE.md")), "skill-a's folder is kept after skill-a");
+  assert.equal(b.action, "replaced", b.reason);
+  assert.ok(existsSync(join(kept, "MINE.md")), "processing skill-b did not delete it");
+  // A later run in the same process (the same PID) must not delete it either, and reports it.
+  const again = install({ target: { skillsDir: skills }, skills: ["skill-b"], force: true, source });
+  assert.ok(existsSync(join(kept, "MINE.md")), "a later run with the same PID did not delete it");
+  assert.ok(again.some((r) => r.action === "warning" && r.warning.includes(kept)), "and it is reported");
+  assert.deepEqual(leftovers(fs.realpathSync(skills)).flatMap((l) => l.previous), [kept]);
+});
+
+test("each attempt stages in its own folder, removed afterwards", (t) => {
+  const source = twoSkills(t);
+  const skills = join(tempDir(t), "skills");
+  const made = [];
+  const ops = { ...opsWithRename((a, b, real) => real(a, b)), mkdtempSync: (prefix) => { const d = fs.mkdtempSync(prefix); made.push(d); return d; } };
+  const results = install({ target: { skillsDir: skills }, skills: [], ops, source });
+  assert.deepEqual(results.map((r) => r.action), ["installed", "installed"]);
+  assert.equal(new Set(made).size, 2, "one staging folder per skill");
+  assert.deepEqual(readdirSync(skills).sort(), ["skill-a", "skill-b"], "no staging folder left");
 });

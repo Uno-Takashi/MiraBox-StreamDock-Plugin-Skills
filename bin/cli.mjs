@@ -2,7 +2,7 @@
 // mirabox-streamdock-plugin-skills: install the bundled agent skills into Claude Code or another agent.
 // Node.js 18+, no dependencies, no network access, no prompts.
 
-import { AGENTS, install, list, packageInfo, resolveTarget, uninstall, UsageError } from "../lib/installer.mjs";
+import { AGENTS, install, leftovers, list, packageInfo, resolveTarget, uninstall, UsageError } from "../lib/installer.mjs";
 
 const HELP = `Usage: npx mirabox-streamdock-plugin-skills <command> [options]
 
@@ -27,8 +27,8 @@ Options:
   -h, --help       show this help
   -v, --version    show the version
 
-Exit codes: 0 done, 1 something was refused or failed (see the message; a failed install changes nothing),
-2 usage error.
+Exit codes: 0 done, 1 something was refused or failed (see the message: a failed install puts the previous folder
+back, or, if even that fails, keeps it and prints where), 2 usage error.
 
 Examples:
   npx mirabox-streamdock-plugin-skills install
@@ -71,6 +71,7 @@ const VERBS = {
   failed: "failed",
   removed: "removed",
   absent: "not installed",
+  warning: "warning",
 };
 
 function main(argv) {
@@ -100,6 +101,9 @@ function main(argv) {
           const state = row.state === "ours" ? `installed ${row.installed}` : row.state === "foreign" ? "a different folder of this name exists" : "not installed";
           console.log(`  ${row.skill}  bundled ${row.bundled}, ${state}`);
         }
+        for (const left of leftovers(target.skillsDir)) {
+          console.log(`warning: left by an unfinished install: ${left.path}${left.previous.length ? ` (keeps ${left.previous.join(", ")})` : ""}`);
+        }
       }
       return 0;
     }
@@ -110,6 +114,10 @@ function main(argv) {
     else {
       const prefix = options.dryRun ? "[dry run] would be " : "";
       for (const r of results) {
+        if (r.action === "warning") {
+          console.log(`warning: ${r.warning}`);
+          continue;
+        }
         const versions = r.action === "updated" ? ` (${r.from} -> ${r.to})` : r.action === "installed" ? ` (${r.to})` : "";
         console.log(`${prefix}${VERBS[r.action]}: ${r.skill}${versions} at ${r.path}${r.reason ? `\n  ${r.reason}` : ""}${r.warning ? `\n  warning: ${r.warning}` : ""}`);
       }
