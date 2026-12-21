@@ -1,0 +1,64 @@
+# Step 4: Control-bar design - white by default, colour as an option
+
+Goal: the layout of each knob's control-bar segment (176x112 on the N4 Pro), shown to the user in every state
+as monochrome and coloured candidates side by side, chosen before the renderer is written.
+
+## Defaults
+
+- **The default is white-only on black**, like Stream Dock's built-in knobs. Every verified plugin kept it.
+- **Colour is opt-in**: offer it as a `theme` setting in the property inspector with `mono` as the default and
+  one or more colour themes, never as a replacement for the default.
+- Text sizes that read well on the device: label and status 14 to 15 px, the value about 30 px (shrink to fit
+  down to about 20), captions and units 12 to 13 px. Draw ASCII placeholders (`--`, `----`): Pillow's built-in
+  font lacks some glyphs.
+
+## 1. Choose what the segment shows
+
+Typical elements: a label (device or model name) top left, a status (battery gauge and percent, a bolt while
+charging) top right, the value in large type with its unit or caption beside it, and position dots (one per
+choice, the current one filled) or a level bar along the bottom.
+
+List the states the data can be in, with realistic sample values. The starting `states.json` has these eight:
+
+| State | Example (headset) | Mono | Colour themes |
+|---|---|---|---|
+| normal | 62 %, volume 40 | white | accent on the value or gauge |
+| low | battery 15 % | white | amber |
+| critical | battery 4 % | white | red |
+| charging | bolt + 48 % | white bolt | green bolt and gauge |
+| muted / off | volume 40, muted | value dimmed, a "MUTED" caption | red caption |
+| offline / asleep | last value kept, `--` when nothing was read | dimmed | grey |
+| pending change | value shown at once | a small marker until confirmed | accent marker |
+| not configured | "SET UP" | dimmed value, caption | amber caption |
+
+## 2. Make the candidates
+
+1. Use `design/control-bar-a.svg` (layout A, 176x112, with `{{placeholders}}`) and `design/states.json` from
+   step 3's `svg-tools.mjs init design` (run it now if you skipped step 3). For each further layout (2 to 4 in
+   all), copy the file to `design/control-bar-b.svg`, ... and change the arrangement. In `states.json` replace the
+   sample values with the real service's; in layout A, `gauge` is the battery fill width in pixels (0 to 21) and
+   `level` the bar width in pixels (0 to 140), not percentages.
+2. Render every layout x theme x state into one folder, then a sheet with one column per theme, so each row is one
+   state in mono and colour side by side (the `mockup` command prints the matching `sheet` command):
+   ```bash
+   node $SKILL_DIR/scripts/svg-tools.mjs mockup design/control-bar-a.svg --states design/states.json --out design/knob/mockups
+   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size knob --columns 3 --png --title "Control bar round 1" --out docs/design/control-bar-round-1 design/knob/mockups
+   ```
+   `--columns` is the number of themes in `states.json` (three in the starting file). Without the PNG renderer
+   the sheet command writes the HTML and SVG and exits 3 (see step 3, "PNG renderer").
+3. Look at the PNG: values fit, nothing is clipped, low and charging are tellable at a glance, the mono column
+   still works without colour. If there is no PNG, say you could not look and ask the user to open `sheet.html`.
+
+## 3. Ask
+
+Ask two things (`AskUserQuestion`): which layout, and which colour themes to offer besides `mono`
+(multi-select, "none" allowed). Iterate until chosen.
+
+## 4. Record and hand over
+
+Add the control-bar part to `docs/design.md` ([../assets/doc-design.md](../assets/doc-design.md)): sheets,
+layouts and themes shown, the choice, the state colours. Step 11 implements the renderer to match the chosen
+mockup and step 10 adds the `theme` setting; keep the theme names identical in the renderer (the template's
+`render.py` has `mono`, `status` and `accent`) and in the property inspector's select.
+
+Done when the user chose a layout and themes and `docs/design.md` records it.

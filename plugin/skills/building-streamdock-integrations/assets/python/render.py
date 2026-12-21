@@ -1,0 +1,183 @@
+"""Pictures for keys (144x144) and N4 Pro knob segments (176x112), drawn with Pillow from a plain view model.
+
+White on black ("mono") is the default, like Stream Dock's built-in knobs; "status" and "accent" are opt-in colour
+themes (keep them in step with the `theme` select of the property inspector).
+Drawn at 4x and scaled down for smooth edges. Text uses Pillow's built-in font (Pillow 10.1 or later), so no
+system font is needed; it lacks some glyphs, so only ASCII is drawn ("--" for "nothing read yet").
+
+    python render.py <plugin>.sdPlugin/static/img     # write the default images the manifest names
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+S = 4  # supersampling factor
+KEY_SIZE = (144, 144)
+KNOB_SIZE = (176, 112)
+
+# Opaque colours only: ImageDraw replaces pixels instead of blending, so a translucent "dim" would punch holes
+# into the black background.
+THEMES = {
+    "mono": {"fg": (255, 255, 255, 255), "dim": (80, 80, 80, 255), "accent": (255, 255, 255, 255)},
+    "status": {"fg": (255, 255, 255, 255), "dim": (80, 80, 80, 255), "accent": (96, 165, 250, 255)},
+    "accent": {"fg": (255, 255, 255, 255), "dim": (60, 90, 78, 255), "accent": (52, 211, 153, 255)},
+}
+
+
+@dataclass(frozen=True)
+class Picture:
+    """What a key or knob shows. Plain values only: the renderer knows nothing about the service."""
+
+    label: str
+    value: str | None = None  # large text; None = nothing read yet ("--")
+    unit: str = ""
+    caption: str = ""  # small text naming the value or the state ("OFF", "SET UP")
+    level: int | None = None  # 0-100 bar along the bottom; None = no bar
+    on: bool | None = None  # power, when known
+    pending: bool = False  # a change is shown but not confirmed yet
+    offline: bool = False  # the last value is stale
+    theme: str = "mono"
+
+
+def _font(size: float) -> ImageFont.FreeTypeFont:
+    return ImageFont.load_default(size=size * S)
+
+
+class _Canvas:
+    def __init__(self, size: tuple[int, int], background: tuple[int, int, int, int]):
+        self.size = size
+        self.img = Image.new("RGBA", (size[0] * S, size[1] * S), background)
+        self.d = ImageDraw.Draw(self.img)
+
+    def width_of(self, text: str, size: float) -> float:
+        return self.d.textlength(text, font=_font(size)) / S
+
+    def text(self, x: float, y: float, text: str, size: float, fill) -> None:
+        self.d.text((x * S, y * S), text, font=_font(size), fill=fill)
+
+    def fitted(self, x: float, y: float, text: str, size: float, max_width: float, fill) -> float:
+        """Text shrunk (down to 60 %) until it fits, then cut with '...'. Returns the size used."""
+        s = size
+        while s > size * 0.6 and self.width_of(text, s) > max_width:
+            s -= 0.5
+        while len(text) > 1 and self.width_of(text, s) > max_width:
+            text = text[:-4] + "..." if len(text) > 4 else text[:-1]
+        self.text(x, y + (size - s) * 0.6, text, s, fill)
+        return s
+
+    def bar(self, x: float, y: float, width: float, level: int, colours) -> None:
+        h = 6
+        d = self.d
+        d.rounded_rectangle([x * S, y * S, (x + width) * S, (y + h) * S], radius=3 * S, fill=colours["dim"])
+        filled = width * max(0, min(100, level)) / 100
+        if filled > 0:
+            d.rounded_rectangle([x * S, y * S, (x + max(filled, h)) * S, (y + h) * S], radius=3 * S, fill=colours["accent"])
+
+    def dot(self, x: float, y: float, r: float, fill) -> None:
+        self.d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=fill)
+
+    def done(self) -> Image.Image:
+        return self.img.resize(self.size, Image.LANCZOS)
+
+
+def _colours(p: Picture) -> dict:
+    colours = dict(THEMES.get(p.theme, THEMES["mono"]))
+    if p.offline:
+        colours = {k: colours["dim"] for k in colours}
+    return colours
+
+
+def draw_knob(p: Picture) -> Image.Image:
+    """One N4 Pro control-bar segment: label and state on top, the value large, a level bar below."""
+    c = _Canvas(KNOB_SIZE, (0, 0, 0, 255))
+    colours = _colours(p)
+    state = "--" if p.on is None else ("ON" if p.on else "OFF")
+    state_width = c.width_of(state, 14)
+    c.text(158 - state_width, 20, state, 14, colours["accent"] if p.on else colours["fg"])
+    c.fitted(18, 20, p.label, 15, max_width=158 - state_width - 18 - 8, fill=colours["fg"])
+    value = "--" if p.value is None else p.value
+    value_fill = colours["dim"] if p.on is False else colours["accent"] if p.theme != "mono" else colours["fg"]
+    size = c.fitted(17, 44, value, 30, max_width=110, fill=value_fill)
+    x = 17 + c.width_of(value, size) + 6
+    if p.unit:
+        c.text(x, 58, p.unit, 13, colours["fg"])
+    if p.caption:
+        c.text(158 - c.width_of(p.caption, 12), 46, p.caption, 12, colours["fg"])
+    if p.pending:
+        c.dot(163, 70, 3, colours["accent"])
+    if p.level is not None:
+        c.bar(18, 90, 140, p.level, colours)
+    return c.done()
+
+
+def draw_key(p: Picture) -> Image.Image:
+    """A key face: label on top, the value large in the middle, the caption and a level bar below."""
+    c = _Canvas(KEY_SIZE, (0, 0, 0, 255))
+    colours = _colours(p)
+    c.fitted(12, 12, p.label, 14, max_width=120, fill=colours["fg"])
+    value = "--" if p.value is None else p.value
+    size = 40
+    while size > 22 and c.width_of(value, size) > 124:
+        size -= 1
+    fill = colours["dim"] if p.on is False else colours["accent"]
+    c.text((144 - c.width_of(value, size)) / 2, 44 + (40 - size) * 0.5, value, size, fill)
+    caption = p.caption or p.unit
+    if caption:
+        c.text((144 - c.width_of(caption, 13)) / 2, 94, caption, 13, colours["fg"])
+    if p.pending:
+        c.dot(132, 18, 3, colours["accent"])
+    if p.level is not None:
+        c.bar(12, 124, 120, p.level, colours)
+    return c.done()
+
+
+def data_url(img: Image.Image) -> str:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=False)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _power_icon(size: int) -> Image.Image:
+    """A simple white power symbol on transparent, for the plugin, category and action-list icons."""
+    big = size * S
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    w = max(2, big // 12)
+    m = big * 0.22
+    d.arc([m, m, big - m, big - m], start=-60, end=240, fill=(255, 255, 255, 255), width=w)
+    d.line([big / 2, big * 0.14, big / 2, big * 0.5], fill=(255, 255, 255, 255), width=w)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def write_static_images(folder: str | Path) -> list[Path]:
+    """The images the template manifest names, at the sizes used on a real device."""
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    images = {
+        "plugin.png": _power_icon(144),
+        "category.png": _power_icon(56),
+        "icon-toggle.png": _power_icon(72),
+        "icon-level.png": _power_icon(72),
+        "key.png": draw_key(Picture(label="Light")),
+        "knob.png": draw_knob(Picture(label="Light", unit="%", level=0)),
+    }
+    written = []
+    for name, img in images.items():
+        img.save(out / name, format="PNG")
+        written.append(out / name)
+    return written
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("usage: python render.py <plugin>.sdPlugin/static/img", file=sys.stderr)
+        sys.exit(2)
+    for path in write_static_images(sys.argv[1]):
+        print(path)

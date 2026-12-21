@@ -1,0 +1,58 @@
+# Step 13: Package and install
+
+Goal: a binary per OS that Stream Dock can start, smoke-tested, packed into the plugin folder; installed on
+the user's machine only with consent.
+
+## Build (PyInstaller)
+
+- PyInstaller cannot cross-build. Build the Windows binary on Windows and the macOS binary on macOS (or let CI do
+  both, step 14). From WSL, run the Windows toolchain, for example the Windows `uv.exe`, on a Windows-side clone.
+- The binary's name equals `CodePathWin` / `CodePathMac` in the manifest. One-file build.
+- Windows: `console=False`, so no console window opens. With no console, logs go to `logs/plugin.log` next to the
+  executable (the template's logger does this) and `sys.stderr` may be `None`; guard console logging.
+- macOS: a one-file console build is fine; Stream Dock starts it without a Terminal window.
+- List lazily imported modules as hidden imports (for example `hid`, `PIL.ImageFont`). Exclude what you do not
+  use (`tkinter`).
+
+```bash
+uv run --frozen pyinstaller --noconfirm main.spec
+```
+
+(`--frozen` uses the `uv.lock` created in step 5.) Then run the end-to-end scenario against the built binary,
+with the fake service (the fake Stream Dock works with any command):
+
+```bash
+PLUGIN_FAKE_SERVICE=1 node $SKILL_DIR/scripts/fake-streamdock.mjs --plugin-dir <plugin>.sdPlugin -- dist/Light.exe
+```
+
+## Pack
+
+Copy the plugin folder (manifest, property inspector, images; no `logs/`) and the binaries into a zip whose
+top-level entry is `<plugin>.sdPlugin/`. Store the macOS binary with mode 0755
+(`ZipInfo.external_attr = 0o755 << 16`), or it will not start after unzipping. Check it:
+
+```bash
+node $SKILL_DIR/scripts/check-plugin.mjs --require-binaries <unzipped>/<plugin>.sdPlugin
+```
+
+## Install (ask first)
+
+Ask before quitting Stream Dock or copying into its folder. Then:
+
+1. Quit Stream Dock completely: it keeps running in the tray, and a polite `taskkill` may not stop it. Ask the
+   user to quit it from the tray icon (or, with consent, `taskkill /IM StreamDock.exe /F` on Windows).
+2. Copy the plugin folder into the plugins folder:
+   - Windows: `%APPDATA%\HotSpot\StreamDock\plugins\`
+   - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/`
+   When updating, replace the binary and the folder contents but keep files the user created there (a `.env`,
+   saved state).
+3. Start Stream Dock. It reads `manifest.json` only at start-up, so new actions need this restart.
+4. Ask the user to place the actions and confirm what they see (step 15).
+
+## Document
+
+Write the install, update and uninstall steps (quit Stream Dock, delete the plugin folder, start Stream Dock)
+into the README ([../assets/doc-readme.md](../assets/doc-readme.md)) and the build steps into
+`docs/development.md` ([../assets/doc-development.md](../assets/doc-development.md)).
+
+Done when the binary passes the smoke test and, if the user agreed, the plugin runs in their Stream Dock.
