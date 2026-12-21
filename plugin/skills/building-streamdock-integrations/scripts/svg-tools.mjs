@@ -339,7 +339,12 @@ export function treatSvg(text, treatment, { accent = "#34d399", accent2 = "#22d3
   };
   const look = looks[treatment];
   let inner = prefixIds(svg.inner, "icon-");
-  if (treatment === "gradient") inner = inner.replace(/currentColor/g, "url(#sdt-gradient)");
+  // Presentation attributes of the root <svg> move to the wrapper group; the gradient replaces currentColor there too.
+  let rootAttrs = svg.attrs;
+  if (treatment === "gradient") {
+    inner = inner.replace(/currentColor/g, "url(#sdt-gradient)");
+    rootAttrs = Object.fromEntries(Object.entries(svg.attrs).map(([k, v]) => [k, v.replace(/currentColor/g, "url(#sdt-gradient)")]));
+  }
   // Accent parts: set their own `color`, which currentColor inside them resolves to.
   inner = inner.replace(ACCENT_TAG, (_, tag, attrs, selfClose) => {
     // The part's own fill / stroke take the second colour; `color` covers children that use currentColor.
@@ -365,7 +370,7 @@ export function treatSvg(text, treatment, { accent = "#34d399", accent2 = "#22d3
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
     defs.length ? `<defs>${defs.join("")}</defs>` : "",
     `<rect width="${W}" height="${H}" fill="${look.bg}"/>`,
-    `<g color="${colour}"${look.glow ? ' filter="url(#sdt-glow)"' : ""} transform="translate(${round(tx)} ${round(ty)}) scale(${round(scale)})"${presentationAttrs(svg.attrs, ["color", "transform", "filter"])}>`,
+    `<g color="${colour}"${look.glow ? ' filter="url(#sdt-glow)"' : ""} transform="translate(${round(tx)} ${round(ty)}) scale(${round(scale)})"${presentationAttrs(rootAttrs, ["color", "transform", "filter"])}>`,
     inner,
     "</g>",
     "</svg>",

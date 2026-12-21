@@ -201,3 +201,11 @@ test("export: chosen SVGs become the manifest's images at its sizes; others keep
   assert.equal(readFileSync(join(plugin, "static", "img", "category.png"), "utf8"), "placeholder");
   assert.equal(runNode(TOOL, ["export", "--plugin-dir", plugin, join(dir, "nowhere")]).status, 2);
 });
+
+test("gradient: currentColor set on the root svg is painted with the gradient too", () => {
+  const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" fill="none" stroke="currentColor" stroke-width="10"><path d="M20 72 H124"/></svg>';
+  const svg = treatSvg(icon, "gradient");
+  assert.match(svg, /<g [^>]*stroke="url\(#sdt-gradient\)"/);
+  assert.doesNotMatch(svg, /currentColor/);
+  assert.match(treatSvg(icon, "flat"), /<g [^>]*stroke="currentColor"/, "other treatments keep currentColor, set by the group's color");
+});
