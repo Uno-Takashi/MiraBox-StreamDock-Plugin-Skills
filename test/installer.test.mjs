@@ -419,3 +419,24 @@ test("a kept folder whose previous folder was moved back is reported as safe to 
   assert.match(message, /delete it/);
   assert.doesNotMatch(message, /kept at\s*:|move it back/);
 });
+
+test("list still prints the rows when the skills folder cannot be listed", { skip: (process.platform === "win32" || process.getuid?.() === 0) && "needs POSIX permissions and a non-root user" }, (t) => {
+  const home = tempDir(t);
+  const skills = join(home, ".claude", "skills");
+  mkdirSync(skills, { recursive: true });
+  chmodSync(skills, 0o111); // can be entered, not listed
+  try {
+    const json = cli(["list", "--json"], home);
+    assert.equal(json.status, 0, json.stderr);
+    const listed = JSON.parse(json.stdout);
+    assert.equal(listed.skills[0].skill, SKILL);
+    assert.deepEqual(listed.leftovers, []);
+    assert.match(listed.warning, /could not check .* for folders left by earlier installs/);
+    const text = cli(["list"], home);
+    assert.equal(text.status, 0, text.stderr);
+    assert.match(text.stdout, new RegExp(`${SKILL} {2}bundled`));
+    assert.match(text.stdout, /warning: could not check/);
+  } finally {
+    chmodSync(skills, 0o755);
+  }
+});

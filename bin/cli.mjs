@@ -2,7 +2,7 @@
 // mirabox-streamdock-plugin-skills: install the bundled agent skills into Claude Code or another agent.
 // Node.js 18+, no dependencies, no network access, no prompts.
 
-import { AGENTS, describeLeftover, install, leftovers, list, packageInfo, resolveTarget, uninstall, UsageError } from "../lib/installer.mjs";
+import { AGENTS, install, leftoverReport, list, packageInfo, resolveTarget, uninstall, UsageError } from "../lib/installer.mjs";
 
 const HELP = `Usage: npx mirabox-streamdock-plugin-skills <command> [options]
 
@@ -94,15 +94,16 @@ function main(argv) {
     const target = resolveTarget(options);
     if (options.command === "list") {
       const rows = list({ target });
-      const left = leftovers(target.skillsDir).map((l) => ({ ...l, warning: describeLeftover(l) }));
-      if (options.json) console.log(JSON.stringify({ target: target.skillsDir, skills: rows, leftovers: left }, null, 2));
+      const report = leftoverReport(target.skillsDir);
+      if (options.json) console.log(JSON.stringify({ target: target.skillsDir, skills: rows, ...report }, null, 2));
       else {
         console.log(`Skills folder: ${target.skillsDir} (${target.description})`);
         for (const row of rows) {
           const state = row.state === "ours" ? `installed ${row.installed}` : row.state === "foreign" ? "a different folder of this name exists" : "not installed";
           console.log(`  ${row.skill}  bundled ${row.bundled}, ${state}`);
         }
-        for (const l of left) console.log(`warning: ${l.warning}`);
+        for (const l of report.leftovers) console.log(`warning: ${l.warning}`);
+        if (report.warning) console.log(`warning: ${report.warning}`);
       }
       return 0;
     }
