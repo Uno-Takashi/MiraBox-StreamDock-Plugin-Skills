@@ -3,17 +3,21 @@
   // A general-purpose Ubuntu image; every tool comes from a feature.
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
 
-  // Bind the host's ~/.claude and ~/.config/gh so Claude Code and gh stay signed in across rebuilds.
-  // A bind source that does not exist breaks the mount, so create them before the first start.
-  "initializeCommand": "mkdir -p \"${localEnv:HOME}/.claude\" \"${localEnv:HOME}/.config/gh\"",
+  // Bind the host's ~/.claude and ~/.config/gh so Claude Code and gh stay signed in across rebuilds (see
+  // CONTRIBUTING.md, "Dev Container"). A bind source that does not exist stops the container from starting, so
+  // the folders are created first. ${localEnv:HOME}${localEnv:USERPROFILE} is the home folder on Linux, macOS
+  // and WSL (HOME) and on Windows (USERPROFILE). Plain mkdir with "|| exit 0" works in sh and in cmd: it creates
+  // the missing folders and ignores the ones that exist.
+  "initializeCommand": "mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.claude\" \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh\" || exit 0",
   "mounts": [
-    "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
-    "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,consistency=cached",
+    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind,consistency=cached",
     // Keep npm's cache between rebuilds.
     "source=streamdock-skills-npm-cache,target=/home/vscode/.npm,type=volume"
   ],
 
-  // Features are pinned by major version; Dependabot (devcontainers) proposes updates.
+  // Features are pinned by major version and resolved exactly in devcontainer-lock.json; the tools that would
+  // otherwise install "latest" are pinned below. Dependabot (devcontainers) and the maintenance runbook update them.
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
       "installZsh": true,
@@ -31,10 +35,12 @@
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
     // uv runs the Python plugin template's tests in npm test (it fetches Python itself).
     "ghcr.io/va-h/devcontainers-features/uv:1": {
-      "version": "latest"
+      "version": "0.13.15"
     },
-    // The host's Claude settings run commands through rtk.
-    "ghcr.io/jsburckhardt/devcontainer-features/rtk:1": {}
+    // The maintainer's Claude settings run commands through rtk; for anyone else it is a harmless extra tool.
+    "ghcr.io/jsburckhardt/devcontainer-features/rtk:1": {
+      "version": "v1.3.0"
+    }
   },
   "overrideFeatureInstallOrder": [
     "ghcr.io/devcontainers/features/common-utils",

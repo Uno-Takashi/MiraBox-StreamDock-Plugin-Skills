@@ -43,6 +43,24 @@ npm run pack:check   # the npm package contents
 CI also runs actionlint and `claude plugin validate`. Add a `CHANGELOG.md` entry under "Unreleased" for
 user-visible changes. Commit messages follow Conventional Commits.
 
+## Dev Container
+
+`.devcontainer/` gives the same environment as CI (Node.js, uv for the Python template's tests, gh, Claude Code,
+and rtk, which the maintainer's Claude settings use). Feature versions are locked in `devcontainer-lock.json`,
+and uv and rtk are pinned to exact versions.
+
+It mounts two folders from your home folder so the tools stay signed in across rebuilds:
+
+| Host folder | In the container | Why |
+|---|---|---|
+| `~/.claude` (`%USERPROFILE%\.claude` on Windows) | `/home/vscode/.claude` | Claude Code's login and settings |
+| `~/.config/gh` (`%USERPROFILE%\.config\gh`) | `/home/vscode/.config/gh` | the GitHub CLI's login, also used for git push |
+
+and keeps npm's cache in a Docker volume. If the folders do not exist, the container creates them empty before it
+starts, so it starts without them; sign in inside the container if you want to use those tools. To not share your
+logins, remove the two bind mounts from your local copy of `devcontainer.json`. The tests never touch these
+folders: they use temporary home directories.
+
 ## Releases
 
 Maintainers follow `.claude/skills/release/SKILL.md`.
