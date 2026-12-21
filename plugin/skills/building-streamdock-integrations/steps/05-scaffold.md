@@ -35,6 +35,9 @@ Copy from this skill:
   of the MiraboxSpace SDK that `streamdock.py` is derived from: keep it and ship it). It runs as is against an in-memory fake service
   (`PLUGIN_FAKE_SERVICE=1`), which makes a good first end-to-end test before the real client exists.
 - `../assets/property-inspector/` into `<plugin>.sdPlugin/propertyInspector/`.
+- `../assets/python/gitignore` to the repository root as `.gitignore` (it keeps `logs/`, `.venv/`, `build/`,
+  `dist/`, `__pycache__/` and `credentials.env` out of git; it ships without the dot because npm drops files named
+  `.gitignore`).
 
 The binary is not committed into the plugin folder; packaging copies it in (step 13).
 

@@ -55,3 +55,11 @@ test("macOS distribution: the quarantine flag and the arm64-only build are docum
   assert.match(release, /universal2/);
   assert.match(read("assets", "release.yml"), /arm64 \(Apple silicon\) only/);
 });
+
+test("the template ships a .gitignore (as gitignore, which npm keeps) and step 5 copies it", () => {
+  const ignore = read("assets", "python", "gitignore");
+  for (const entry of ["logs/", ".venv/", "build/", "dist/", "__pycache__/", "credentials.env"]) {
+    assert.ok(ignore.split(/\r?\n/).includes(entry), `missing ${entry}`);
+  }
+  assert.match(read("steps", "05-scaffold.md"), /assets\/python\/gitignore` to the repository root as `\.gitignore`/);
+});
