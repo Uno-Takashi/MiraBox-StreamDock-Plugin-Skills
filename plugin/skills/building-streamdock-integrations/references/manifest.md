@@ -85,13 +85,13 @@ shows; resend it after every change instead of relying on the state images.
 
 ## Image sizes
 
-| Picture | Size | Status |
-|---|---|---|
-| key face (`setImage` on a `Keypad` instance, state images) | 144x144 | verified |
-| N4 Pro control-bar segment of one knob (`setImage` on a `Knob` instance) | 176x112 | verified |
-| action icon in the actions list (`Actions[].Icon`) | 72x72 | verified |
-| plugin icon (`Icon`) | 144x144 (upstream: 128x128) | verified |
-| category icon (`CategoryIcon`) | 56x56 (upstream: 48x48) | verified |
+| Picture | Size | Status | `check-plugin.mjs` warns about |
+|---|---|---|---|
+| key face (`setImage` on a `Keypad` instance, state images) | 144x144 | verified | any other size (upstream's 72x72 included) |
+| N4 Pro control-bar segment of one knob (state image of a knob-only action) | 176x112 | verified | any other size |
+| action icon in the actions list (`Actions[].Icon`) | 72x72 | verified | any other size (upstream's 40x40 included) |
+| plugin icon (`Icon`) | 144x144 (upstream: 128x128) | verified | sizes other than these two |
+| category icon (`CategoryIcon`) | 56x56 (upstream: 48x48) | verified | sizes other than these two |
 
 Other devices may report other sizes in `payload.width` / `payload.height` (SDKVersion 3, upstream).
 

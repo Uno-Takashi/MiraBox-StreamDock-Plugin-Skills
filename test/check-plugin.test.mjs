@@ -118,3 +118,26 @@ test("command line: exit codes, --json and --strict", (t) => {
   assert.equal(runNode(join(SCRIPTS, "check-plugin.mjs"), [folder]).status, 1);
   assert.match(runNode(join(SCRIPTS, "check-plugin.mjs"), ["--help"]).stdout, /Usage: node check-plugin\.mjs/);
 });
+
+test("sizes outside references/manifest.md's table are warnings", (t) => {
+  const folder = templatePlugin(t);
+  writeFileSync(join(folder, "static", "img", "plugin.png"), solidPng(72, 72));
+  writeFileSync(join(folder, "static", "img", "category.png"), solidPng(28, 28));
+  writeFileSync(join(folder, "static", "img", "icon-toggle.png"), solidPng(40, 40));
+  writeFileSync(join(folder, "static", "img", "key.png"), solidPng(72, 72));
+  const result = checkPlugin(folder);
+  assert.deepEqual(result.errors, []);
+  const warnings = result.warnings.join("\n");
+  assert.match(warnings, /plugin\.png" is 72x72; expected 144x144 or 128x128/);
+  assert.match(warnings, /category\.png" is 28x28; expected 56x56 or 48x48/);
+  assert.match(warnings, /icon-toggle\.png" is 40x40; expected 72x72/);
+  assert.match(warnings, /key\.png" is 72x72; expected 144x144/);
+});
+
+test("the state names in step 4 are the names in the starting states.json", async () => {
+  const { INIT_FILES } = await import("../plugin/skills/building-streamdock-integrations/scripts/svg-tools.mjs");
+  const names = JSON.parse(INIT_FILES["states.json"]).states.map((s) => s.name);
+  const step = readFileSync(join(SKILL, "steps", "04-control-bar.md"), "utf8");
+  const table = [...step.matchAll(/^\| `([a-z]+)` \|/gm)].map((m) => m[1]);
+  assert.deepEqual(table, names);
+});

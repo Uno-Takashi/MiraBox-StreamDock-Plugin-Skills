@@ -20,16 +20,16 @@ choice, the current one filled) or a level bar along the bottom.
 
 List the states the data can be in, with realistic sample values. The starting `states.json` has these eight:
 
-| State | Example (headset) | Mono | Colour themes |
-|---|---|---|---|
-| normal | 62 %, volume 40 | white | accent on the value or gauge |
-| low | battery 15 % | white | amber |
-| critical | battery 4 % | white | red |
-| charging | bolt + 48 % | white bolt | green bolt and gauge |
-| muted / off | volume 40, muted | value dimmed, a "MUTED" caption | red caption |
-| offline / asleep | last value kept, `--` when nothing was read | dimmed | grey |
-| pending change | value shown at once | a small marker until confirmed | accent marker |
-| not configured | "SET UP" | dimmed value, caption | amber caption |
+| `name` in states.json | Meaning | Example (headset) | Mono | Colour themes |
+|---|---|---|---|---|
+| `normal` | everything fine | 62 %, volume 40 | white | accent on the value or gauge |
+| `low` | battery low | battery 15 % | white | amber |
+| `critical` | battery almost empty | battery 4 % | white | red |
+| `charging` | charging | bolt + 48 % | white bolt | green bolt and gauge |
+| `muted` | muted or off | volume 40, muted | value dimmed, a "MUTED" caption | red caption |
+| `offline` | offline or asleep | last value kept, `--` when nothing was read | dimmed | grey |
+| `pending` | a change not yet confirmed | value shown at once | a small marker | accent marker |
+| `setup` | not configured | "SET UP" | dimmed value, caption | amber caption |
 
 ## 2. Make the candidates
 

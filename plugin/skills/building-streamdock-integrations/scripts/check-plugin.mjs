@@ -28,13 +28,14 @@ Examples:
 const CONTROLLERS = new Set(["Keypad", "Knob", "Information", "Card", "SecondaryScreen"]);
 const PLATFORMS = new Set(["windows", "mac"]);
 
-// Sizes that worked on a real device (MiraBox Stream Dock 3.10.206, N4 Pro E), plus the upstream sizes.
+// Sizes that worked on a real device (MiraBox Stream Dock 3.10.206, N4 Pro E), plus the upstream size where
+// references/manifest.md accepts it; anything else is a warning.
 const SIZES = {
-  pluginIcon: [[144, 144], [128, 128], [72, 72]],
-  categoryIcon: [[56, 56], [48, 48], [28, 28]],
-  actionIcon: [[72, 72], [40, 40], [144, 144]],
-  keyState: [[144, 144], [72, 72]],
-  knobState: [[176, 112], [144, 144], [72, 72]],
+  pluginIcon: [[144, 144], [128, 128]],
+  categoryIcon: [[56, 56], [48, 48]],
+  actionIcon: [[72, 72]],
+  keyState: [[144, 144]],
+  knobState: [[176, 112]],
 };
 
 function parseArgs(argv) {
