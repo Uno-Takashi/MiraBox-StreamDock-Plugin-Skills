@@ -239,10 +239,17 @@ test("export: an image used at several sizes is reported, and absent images are 
   writeFileSync(join(final, "logo.svg"), ICON);
   const result = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /warning: static\/img\/logo\.png is used at 144x144, 56x56, 72x72; it would be exported at 144x144, the largest/);
+  assert.match(result.stdout, /warning: static\/img\/logo\.png is used at 144x144, 56x56, 72x72; export uses 144x144, the largest/);
   assert.match(result.stdout, /would write: .*logo\.png 144x144/);
   assert.match(result.stdout, /missing: static\/img\/state\.png \(no .*state\.svg, and no file yet\)/);
   assert.doesNotMatch(result.stdout, /kept: static\/img\/state\.png/);
+  // Without the renderer nothing is written (exit 3), and the warning claims no export.
+  const empty = tempDir(t);
+  const bare = { ...process.env, SVG_TOOLS_RESVG_DIR: empty, XDG_CACHE_HOME: empty, LOCALAPPDATA: empty, HOME: empty, USERPROFILE: empty };
+  const noRenderer = runNode(TOOL, ["export", "--plugin-dir", plugin, final], { env: bare });
+  assert.equal(noRenderer.status, 3);
+  assert.match(noRenderer.stdout, /export uses 144x144, the largest/);
+  assert.doesNotMatch(noRenderer.stdout, /exported at|wrote:/);
   // Without a chosen SVG nothing is exported, and the warning does not claim a size.
   rmSync(join(final, "logo.svg"));
   const none = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);

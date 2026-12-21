@@ -784,7 +784,7 @@ function commandExport(args) {
   for (const c of conflicts) {
     const sizes = c.sizes.map(size).join(", ");
     if (!c.exported) console.log(`warning: ${c.image} is used at several sizes (${sizes}); one file cannot fit them all: give each use its own file`);
-    else console.log(`warning: ${c.image} is used at ${sizes}; it ${options["dry-run"] ? "would be" : "is"} exported at ${size(c.exported)}, the largest: give each use its own file`);
+    else console.log(`warning: ${c.image} is used at ${sizes}; export uses ${size(c.exported)}, the largest: give each use its own file`);
   }
   for (const m of missing) {
     console.log(m.exists ? `kept: ${m.image} (no ${m.expected})` : `missing: ${m.image} (no ${m.expected}, and no file yet)`);
