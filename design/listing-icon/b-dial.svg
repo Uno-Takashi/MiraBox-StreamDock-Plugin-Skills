@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" fill="none">
+  <circle cx="66" cy="80" r="34" stroke="currentColor" stroke-width="8"/>
+  <path d="M66 80 L84 62" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+  <path class="accent" d="M24 112 A50 50 0 0 1 22 62 M38 38 A50 50 0 0 1 92 32" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+  <path class="accent" d="M114 16 L119 29 L132 34 L119 39 L114 52 L109 39 L96 34 L109 29 Z" fill="currentColor"/>
+</svg>

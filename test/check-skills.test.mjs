@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { checkRepository, markdownLinks, parseFrontmatter } from "../scripts/check-skills.mjs";
+import { solidPng } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
+import { checkRepository, listingIconProblem, markdownLinks, parseFrontmatter } from "../scripts/check-skills.mjs";
 import { ROOT, tempDir } from "./helpers.mjs";
 
 const SKILL_REL = join("plugin", "skills", "building-streamdock-integrations");
@@ -147,6 +148,20 @@ test("plugin directory rules: files the scanner holds or blocks", (t) => {
   assert.match(errors, /real credential/);
   if (process.platform !== "win32") assert.match(errors, /symbolic links are not allowed/);
   rmSync(join(plugin, "big.txt"));
+});
+
+test("the listing icon is a square PNG of 512 to 2048 px and needs no README reference", (t) => {
+  assert.equal(listingIconProblem(solidPng(512, 512)), null);
+  assert.equal(listingIconProblem(solidPng(2048, 2048)), null);
+  assert.match(listingIconProblem(solidPng(256, 256)), /256x256.*512 to 2048/);
+  assert.match(listingIconProblem(solidPng(1024, 512)), /1024x512/);
+  assert.match(listingIconProblem(Buffer.from("<svg/>")), /must be a PNG/);
+  const dir = copyRepo(t);
+  const icon = join(dir, "plugin", ".claude-plugin", "icon.png");
+  writeFileSync(icon, solidPng(600, 600));
+  assert.doesNotMatch(errorsOf(dir), /icon\.png/);
+  writeFileSync(icon, solidPng(300, 200));
+  assert.match(errorsOf(dir), /icon\.png: the listing icon is 300x200/);
 });
 
 test("pinned launchers and exact installs pass", (t) => {

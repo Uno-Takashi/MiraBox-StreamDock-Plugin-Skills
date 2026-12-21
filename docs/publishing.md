@@ -61,10 +61,10 @@ What the repository already does for the checks:
 What the user does (a paid claude.ai plan and a role that can submit; GitHub connected on claude.ai with push
 access to the repository):
 
-1. **Decide the listing icon first.** `claude plugin validate` warns `ICON_MISSING`. The directory takes the icon
-   only once, the first time the plugin is saved or submitted: a square PNG, 512 to 2048 px, under 2 MB, at
-   `plugin/.claude-plugin/icon.png` with `"icon": "./.claude-plugin/icon.png"` in `plugin.json`. The skill's
-   `svg-tools.mjs` can draw candidates to choose from; do not use MiraBox's logo.
+1. **The listing icon** is chosen: `plugin/.claude-plugin/icon.png` (1024x1024), referenced by `"icon"` in
+   `plugin.json`; how it was chosen is in [design/README.md](design/README.md). The directory takes the icon only
+   once, the first time the plugin is saved or submitted (a square PNG, 512 to 2048 px, under 2 MB), so change it
+   before then if at all; `npm run check` checks its shape. Do not use MiraBox's logo.
 2. Open [claude.ai/directory/manage](https://claude.ai/directory/manage), **Submit new**, **Plugin bundle**.
 3. **Source**: repository `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills`, plugin path `plugin`, branch or tag to
    track (the default branch, or a release tag such as `v0.1.0` that is moved only by a new release).

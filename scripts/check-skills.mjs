@@ -124,6 +124,20 @@ function rel(root, path) {
   return relative(root, path).split(sep).join("/");
 }
 
+/** Why a listing icon (`.claude-plugin/icon.png`) would be refused, or null: a square PNG of 512 to 2048 px. */
+export function listingIconProblem(buffer) {
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (buffer.length < 24 || !buffer.subarray(0, 8).equals(signature) || buffer.toString("latin1", 12, 16) !== "IHDR") {
+    return "the listing icon must be a PNG file";
+  }
+  const width = buffer.readUInt32BE(16);
+  const height = buffer.readUInt32BE(20);
+  if (width !== height || width < 512 || width > 2048) {
+    return `the listing icon is ${width}x${height}; the directory takes a square PNG of 512 to 2048 px`;
+  }
+  return null;
+}
+
 function isBinary(buffer) {
   return buffer.subarray(0, 8000).includes(0);
 }
@@ -400,7 +414,13 @@ export function checkPluginFolder(report, root, pluginDir) {
     const image = IMAGE_EXTS.has(ext) || FONT_EXTS.has(ext);
     if (!image && stat.size >= MAX_FILE_BYTES) report.error(r, `is ${stat.size} bytes; files that are not images must stay under 256 KiB`);
     if (isBinary(buffer) && !(image && ext !== ".svg")) report.error(r, "binary files other than PNG, JPEG, GIF, WebP images and fonts are not allowed");
-    if (IMAGE_EXTS.has(ext) && !readmeImages.includes(path)) report.error(r, "images in the plugin folder may only be shown from the README with Markdown image syntax");
+    if (path === join(pluginDir, ".claude-plugin", "icon.png")) {
+      // The directory's listing icon: read by the portal, not shown from the README.
+      const problem = listingIconProblem(buffer);
+      if (problem) report.error(r, problem);
+    } else if (IMAGE_EXTS.has(ext) && !readmeImages.includes(path)) {
+      report.error(r, "images in the plugin folder may only be shown from the README with Markdown image syntax");
+    }
     if (image && ext !== ".svg") continue;
     const text = buffer.toString("utf8");
     for (const pattern of SECRET_PATTERNS) if (pattern.test(text)) report.error(r, "looks like it contains a real credential");

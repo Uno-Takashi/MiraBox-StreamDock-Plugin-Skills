@@ -1,0 +1,22 @@
+[
+  {
+    "label": "A",
+    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/a-device.svg"
+  },
+  {
+    "label": "B",
+    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/b-dial.svg"
+  },
+  {
+    "label": "C",
+    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/c-plug.svg"
+  },
+  {
+    "label": "D",
+    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/d-blueprint.svg"
+  },
+  {
+    "label": "E",
+    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/e-nodes.svg"
+  }
+]
