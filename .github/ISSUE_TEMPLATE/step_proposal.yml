@@ -1,0 +1,48 @@
+name: Step proposal or fix
+description: Propose a new step, or a fix to a step, reference or template, backed by evidence.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The skill only states facts that were checked on a real device or that come from an upstream source
+        (the MiraboxSpace SDK, documentation or official plugins). Please say which one backs your proposal.
+  - type: input
+    id: step
+    attributes:
+      label: Which step
+      description: The file under plugin/skills/building-streamdock-integrations/ (steps/, references/, assets/, scripts/), or "new step after ...".
+      placeholder: steps/09-knobs.md
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: What the step says or makes the agent do today, and what goes wrong because of it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What the step should say or do instead.
+  - type: dropdown
+    id: evidence-kind
+    attributes:
+      label: Evidence
+      options:
+        - Hardware-verified (I tried it on a MiraBox Stream Dock device)
+        - Upstream source (SDK, documentation, official plugin)
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence details
+      description: |
+        Hardware-verified: device model, Stream Dock software version, operating system, and what you observed.
+        Upstream: a link to the source, ideally to a commit or a line.
+    validations:
+      required: true

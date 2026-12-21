@@ -1,0 +1,88 @@
+name: Release
+
+# Push a tag such as v0.1.0 to publish that version to npm (trusted publishing, with provenance) and as a GitHub
+# release. The tag must equal "v" + the version in package.json; `npm run check` (in CI) makes sure that
+# plugin/.claude-plugin/plugin.json, .claude-plugin/marketplace.json, the SKILL.md metadata and CHANGELOG.md agree.
+#
+# The first npm publish must be done by the user, by hand: trusted publishing can only be configured on
+# npmjs.com for a package that already exists. After that first publish, the user configures the trusted
+# publisher on npmjs.com for this repository, the workflow file release.yml and the environment `npm`.
+# No NPM_TOKEN secret is used. See docs/publishing.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  checks:
+    name: Checks
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish to npm and GitHub
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write   # create the GitHub release
+      id-token: write   # npm trusted publishing (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency cache in the publishing job: a poisoned cache must not reach a job that can publish.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - name: npm 11.21.3 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.21.3
+      - name: The tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the package.json version $version (expected v$version)"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      # Install scripts are not needed to publish and must not run where the OIDC token can be requested.
+      - run: npm ci --ignore-scripts
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 {found=1; next} found && /^## \[/ {exit} found' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "::error::no CHANGELOG.md section for $VERSION"; exit 1; fi
+          cat >> notes.md <<'NOTES'
+
+          ---
+
+          | File | What it is |
+          |---|---|
+          | `mirabox-streamdock-plugin-skills-*.tgz` | the npm package, packed from this tag (the same contents as the version on npm) |
+
+          Install with Claude Code's plugin marketplace, with `npx mirabox-streamdock-plugin-skills`, or with
+          `npx skills add`: see the README. Unofficial; not affiliated with or endorsed by MiraBox.
+          NOTES
+      - name: Pack the tarball for the release
+        run: |
+          mkdir -p dist
+          npm pack --pack-destination dist
+          ls -l dist
+      - name: Publish to npm (trusted publishing, provenance)
+        # Skipped when this version is already on npm (the first publish by hand, or a re-run after a failed
+        # GitHub release step); npm versions are immutable, so publishing again would fail anyway.
+        # The output is compared, so an empty or failed answer never counts as published.
+        run: |
+          published="$(npm view "mirabox-streamdock-plugin-skills@$VERSION" version 2>/dev/null || true)"
+          if [ "$published" = "$VERSION" ]; then
+            echo "::notice::mirabox-streamdock-plugin-skills@$VERSION is already on npm; not publishing again"
+          else
+            npm publish --provenance --access public
+          fi
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tgz --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
