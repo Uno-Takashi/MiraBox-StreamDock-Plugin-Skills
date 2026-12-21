@@ -275,9 +275,18 @@ def check_static_images(folder: str | Path, design_final: str | Path) -> list[tu
             current = folder / fresh.name
             if not current.exists():
                 stale.append((fresh.name, "missing"))
-            elif current.read_bytes() != fresh.read_bytes():
+            elif not _same_picture(current, fresh):
                 stale.append((fresh.name, "different"))
     return stale
+
+
+def _same_picture(a: Path, b: Path) -> bool:
+    """Same mode, size and pixels: a lossless re-encode (an optimiser, another zlib) is not a change."""
+    try:
+        with Image.open(a) as left, Image.open(b) as right:
+            return left.mode == right.mode and left.size == right.size and left.tobytes() == right.tobytes()
+    except OSError:
+        return False
 
 
 USAGE = "usage: python render.py <plugin>.sdPlugin/static/img [--force | --check --design-final design/final]"

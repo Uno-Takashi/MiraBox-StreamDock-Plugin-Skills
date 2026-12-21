@@ -120,3 +120,20 @@ def test_the_check_mode_refuses_to_guess_which_images_are_chosen_icons(tmp_path,
     final.mkdir()
     assert main([str(images), "--check", "--design-final", str(final)]) == 1
     assert "a chosen icon: add its SVG to" in capsys.readouterr().out
+
+
+def test_the_check_mode_compares_pixels_not_file_bytes(tmp_path):
+    from render import check_static_images
+
+    images = tmp_path / "img"
+    final = tmp_path / "final"
+    final.mkdir()
+    write_static_images(images)
+    before = (images / "plugin.png").read_bytes()
+    with Image.open(images / "plugin.png") as img:
+        img.load()
+        img.save(images / "plugin.png", format="PNG", optimize=True, compress_level=9)  # lossless re-encode
+    assert (images / "plugin.png").read_bytes() != before
+    assert check_static_images(images, final) == []
+    (images / "plugin.png").write_bytes(b"not a png")
+    assert check_static_images(images, final) == [("plugin.png", "different")]
