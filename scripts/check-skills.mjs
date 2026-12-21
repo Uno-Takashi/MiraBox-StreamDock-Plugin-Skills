@@ -33,10 +33,13 @@ const TIME_SENSITIVE = [
   /\b(?:this|next|last) year\b/i,
   /\b(?:when|while|since) this (?:skill|document|file|guide|page) was (?:written|created|last updated)\b/i,
   /\bat the time of (?:writing|this writing)\b/i,
-  /\b(?:currently|at present|as of now|for now|right now)\b/i,
-  /\b(?:is|was|are|were) (?:still )?(?:in development|being (?:written|developed|built))\b/i,
+  /\b(?:is|was|are|were) (?:still )?in development\b/i,
   /\b(?:coming soon|upcoming release|will soon)\b/i,
+  /\b(?:as of now|at present)\b/i,
 ];
+// Words that are time-relative only sometimes ("the currently selected device", "while the zip is being built"):
+// reported as warnings to read, not errors.
+const TIME_RELATIVE_WORDS = [/\b(?:currently|for now|right now)\b/i, /\b(?:is|are) (?:still )?being (?:written|developed|built)\b/i];
 const SECRET_PATTERNS = [
   /\bghp_[A-Za-z0-9]{36}\b/,
   /\bgithub_pat_[A-Za-z0-9_]{40,}\b/,
@@ -198,6 +201,10 @@ function checkProse(report, where, text) {
   for (const pattern of TIME_SENSITIVE) {
     const m = pattern.exec(prose);
     if (m) report.error(where, `time-sensitive wording "${m[0]}"; state facts without dates relative to now`);
+  }
+  for (const pattern of TIME_RELATIVE_WORDS) {
+    const m = pattern.exec(prose);
+    if (m) report.warn(where, `"${m[0]}" may describe a moment in time; reword if it does`);
   }
   if (/\bStream Deck\b/.test(prose)) report.error(where, 'write "Stream Dock" (MiraBox), not "Stream Deck"');
   const brand = /\bMirabox\b(?!Space)/.exec(prose);
