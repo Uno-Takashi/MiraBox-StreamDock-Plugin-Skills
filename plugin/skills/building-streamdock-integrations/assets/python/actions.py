@@ -108,7 +108,9 @@ class LightAction(Action):
         self.set_title("")  # the picture carries everything
         self.redraw()
         if self.services.service is not None:
-            self.services.run(self._poll_loop)
+            self.stop = threading.Event()  # a fresh one: a kept-alive control comes back after on_will_disappear
+            stop = self.stop
+            self.services.run(lambda: self._poll_loop(stop))
 
     def on_will_disappear(self) -> None:
         self.stop.set()
@@ -124,10 +126,10 @@ class LightAction(Action):
             self.refresh()
         self.redraw()
 
-    def _poll_loop(self) -> None:
-        while not self.stop.is_set():
+    def _poll_loop(self, stop: threading.Event) -> None:
+        while not stop.is_set():
             self._read_once()
-            self.stop.wait(self.services.poll_seconds)
+            stop.wait(self.services.poll_seconds)
 
     def refresh(self) -> None:
         if self.services.service is not None:

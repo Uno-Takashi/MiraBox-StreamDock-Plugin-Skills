@@ -98,8 +98,10 @@ class Action:
     # --- lifecycle (override as needed) ---
     def on_appeared(self) -> None: ...
     def on_reappeared(self) -> None:
-        """A kept-alive instance (keep_alive_when_hidden) is visible again: resend its picture."""
+        """A kept-alive instance (keep_alive_when_hidden) is visible again: forget the last picture, so it is sent
+        again, and run the appearance hook again (it restarts whatever on_will_disappear stopped)."""
         self._last_image = None
+        self.on_appeared()
 
     def on_will_disappear(self) -> None: ...
     def on_delete(self) -> None:

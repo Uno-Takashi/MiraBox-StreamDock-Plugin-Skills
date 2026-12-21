@@ -106,3 +106,26 @@ def test_the_device_list_is_sent_to_the_property_inspector():
     knob.on_send_to_plugin({"request": "listDevices"})
     devices = plugin.events("sendToPropertyInspector")[0]["payload"]["devices"]
     assert [d["id"] for d in devices] == ["lamp-1", "lamp-2"]
+
+
+def test_a_kept_alive_control_redraws_and_polls_again_when_it_returns():
+    from streamdock import Plugin, factory_from_table
+
+    class KeptKnob(LevelKnob):
+        keep_alive_when_hidden = True
+
+    jobs = []
+    services = Services(TwoLamps(), run=jobs.append, sleep=lambda s: None, poll_seconds=0)
+    plugin = Plugin(1, "uuid", "registerPlugin", factory_from_table({"level": KeptKnob}, services=services))
+    sent = []
+    plugin.send = sent.append
+    appear = '{"event": "willAppear", "action": "com.example.light.level", "context": "k", "payload": {"controller": "Knob", "settings": {}}}'
+    plugin.handle(appear)
+    knob = plugin.actions["k"]
+    assert len(jobs) == 1 and not knob.stop.is_set()
+    plugin.handle('{"event": "willDisappear", "action": "com.example.light.level", "context": "k", "payload": {}}')
+    assert plugin.actions["k"] is knob and knob.stop.is_set()  # kept, polling stopped
+    images_before = sum(1 for m in sent if m["event"] == "setImage")
+    plugin.handle(appear)
+    assert sum(1 for m in sent if m["event"] == "setImage") == images_before + 1  # the picture is sent again
+    assert len(jobs) == 2 and not knob.stop.is_set()  # and polling runs again
