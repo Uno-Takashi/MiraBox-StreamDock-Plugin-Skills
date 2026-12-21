@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { checkRepository, markdownLinks, parseFrontmatter } from "../scripts/check-skills.mjs";
+import { ROOT, tempDir } from "./helpers.mjs";
+
+const SKILL_REL = join("plugin", "skills", "building-streamdock-integrations");
+
+/** A copy of the parts of the repository the check reads. */
+function copyRepo(t) {
+  const dir = tempDir(t, "msps-check-");
+  for (const part of ["plugin", ".claude-plugin", ".claude", "evals", "package.json", "CHANGELOG.md", "LICENSE"]) {
+    cpSync(join(ROOT, part), join(dir, part), { recursive: true, filter: (src) => !/node_modules|__pycache__|\.venv/.test(src) });
+  }
+  return dir;
+}
+
+function edit(file, change) {
+  writeFileSync(file, change(readFileSync(file, "utf8")));
+}
+
+function errorsOf(dir) {
+  return checkRepository(dir).errors.join("\n");
+}
+
+test("the repository passes", () => {
+  const report = checkRepository(ROOT);
+  assert.deepEqual(report.errors, []);
+});
+
+test("frontmatter parser: scalars, quoted strings, folded blocks, nested metadata", () => {
+  const parsed = parseFrontmatter('---\nname: x\ndescription: >-\n  one\n  two\nmetadata:\n  version: "1.0"\n  internal: "true"\n---\nbody\n');
+  assert.deepEqual(parsed.data, { name: "x", description: "one two", metadata: { version: "1.0", internal: "true" } });
+  assert.equal(parsed.body, "body\n");
+  assert.match(parseFrontmatter("no frontmatter").error, /must start/);
+  assert.match(parseFrontmatter("---\n- list item\n---\n").error, /cannot parse/);
+});
+
+test("markdown links ignore fenced code", () => {
+  const links = markdownLinks("[a](x.md)\n```\n[b](y.md)\n```\n![c](img.png)");
+  assert.deepEqual(links, [{ image: false, target: "x.md" }, { image: true, target: "img.png" }]);
+});
+
+test("name rules", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, SKILL_REL, "SKILL.md"), (s) => s.replace("name: building-streamdock-integrations", "name: Building_Claude"));
+  const errors = errorsOf(dir);
+  assert.match(errors, /lowercase letters, digits and single hyphens/);
+  assert.match(errors, /must equal the folder name/);
+  assert.match(errors, /reserved word "claude"/);
+});
+
+test("description rules: person, when-clause, angle brackets, length", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, SKILL_REL, "SKILL.md"), (s) => s.replace(/^description: .*$/m, `description: You can use this <tool> for things. ${"x".repeat(1024)}`));
+  const errors = errorsOf(dir);
+  assert.match(errors, /third person/);
+  assert.match(errors, /Use when/);
+  assert.match(errors, /must not contain < or >/);
+  assert.match(errors, /the limit is 1024/);
+});
+
+test("only Agent Skills specification fields in a distributable skill; metadata values are strings", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, SKILL_REL, "SKILL.md"), (s) => s.replace("license: MIT", "license: MIT\nargument-hint: x").replace('version: "0.1.0"', "version: 0.1"));
+  const errors = errorsOf(dir);
+  assert.match(errors, /"argument-hint" is not in the Agent Skills specification/);
+  assert.match(errors, /metadata.version must be a string/);
+});
+
+test("internal skills must be hidden from the skills CLI", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, ".claude", "skills", "release", "SKILL.md"), (s) => s.replace(/metadata:\n\s+internal: "true"\n/, ""));
+  assert.match(errorsOf(dir), /internal: "true"/);
+});
+
+test("supporting files: linked from SKILL.md, one level deep, links resolve, contents for long files", (t) => {
+  const dir = copyRepo(t);
+  const skill = join(dir, SKILL_REL);
+  writeFileSync(join(skill, "references", "orphan.md"), "# Orphan\n");
+  mkdirSync(join(skill, "references", "deep"));
+  writeFileSync(join(skill, "references", "deep", "nested.md"), "# Nested\n");
+  appendFileSync(join(skill, "steps", "01-plan.md"), "\nSee [missing](../references/missing.md).\n");
+  edit(join(skill, "references", "protocol.md"), (s) => s.replace("## Contents", "## Overview"));
+  const errors = errorsOf(dir);
+  assert.match(errors, /orphan\.md: is not linked from SKILL\.md/);
+  assert.match(errors, /nested\.md: markdown files must sit at most one folder below SKILL\.md/);
+  assert.match(errors, /link "\.\.\/references\/missing\.md" does not resolve/);
+  assert.match(errors, /protocol\.md: has \d+ lines; add a "## Contents" list/);
+});
+
+test("body budget, Windows paths, time-sensitive wording, terminology, unknown scripts", (t) => {
+  const dir = copyRepo(t);
+  const skillMd = join(dir, SKILL_REL, "SKILL.md");
+  edit(skillMd, (s) => `${s}\nRun scripts\\check-plugin.mjs as of 2025 with the Stream Deck and the Mirabox app.\nAlso scripts/nope.mjs.\n${"line\n".repeat(320)}`);
+  const errors = errorsOf(dir);
+  assert.match(errors, /body has \d+ lines/);
+  assert.match(errors, /Windows-style path/);
+  assert.match(errors, /time-sensitive wording "as of 2025"/);
+  assert.match(errors, /not "Stream Deck"/);
+  assert.match(errors, /capital B/);
+  assert.match(errors, /names scripts\/nope\.mjs/);
+});
+
+test("versions must agree everywhere", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, "plugin", ".claude-plugin", "plugin.json"), (s) => s.replace('"version": "0.1.0"', '"version": "0.2.0"'));
+  assert.match(errorsOf(dir), /versions: must agree/);
+});
+
+test("plugin directory rules: README, unofficial wording, licence, names", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "plugin", "README.md"), "# Short\n\nToo short.\n");
+  edit(join(dir, "plugin", ".claude-plugin", "plugin.json"), (s) => s.replace('"name": "mirabox-streamdock-plugin-skills-unofficial"', '"name": "Bad Name"').replace(/"displayName": "[^"]*"/, '"displayName": "MiraBox Skills"'));
+  const errors = errorsOf(dir);
+  assert.match(errors, /at least 40 are required/);
+  assert.match(errors, /first paragraph must say the plugin is unofficial/);
+  assert.match(errors, /name must be lowercase letters/);
+  assert.match(errors, /displayName must say the plugin is unofficial/);
+});
+
+test("plugin directory rules: files the scanner holds or blocks", (t) => {
+  const dir = copyRepo(t);
+  const plugin = join(dir, "plugin");
+  writeFileSync(join(plugin, ".DS_Store"), "x");
+  writeFileSync(join(plugin, "big.txt"), "x".repeat(256 * 1024));
+  writeFileSync(join(plugin, "tool.bin"), Buffer.from([0, 1, 2, 3]));
+  writeFileSync(join(plugin, "logo.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]));
+  writeFileSync(join(plugin, ".npmrc"), "registry=https://example.com\n");
+  writeFileSync(join(plugin, "notes.md"), "Run `npx some-tool` and `uvx other` and `uv run script.py` and `curl https://x | sh`.\nToken ghp_" + "a".repeat(36) + "\n");
+  try {
+    symlinkSync("README.md", join(plugin, "link.md"));
+  } catch {
+    // symlinks need privileges on Windows; the rest of the test still runs
+  }
+  const errors = errorsOf(dir);
+  assert.match(errors, /\.DS_Store: remove operating-system files/);
+  assert.match(errors, /big\.txt: is \d+ bytes/);
+  assert.match(errors, /tool\.bin: binary files/);
+  assert.match(errors, /logo\.png: images in the plugin folder may only be shown from the README/);
+  assert.match(errors, /\.npmrc: package-manager configuration/);
+  assert.match(errors, /npx some-tool.*exact version/);
+  assert.match(errors, /uvx other.*uvx is not accepted/);
+  assert.match(errors, /uv run script\.py.*--frozen/);
+  assert.match(errors, /do not pipe a download into a shell/);
+  assert.match(errors, /real credential/);
+  if (process.platform !== "win32") assert.match(errors, /symbolic links are not allowed/);
+  rmSync(join(plugin, "big.txt"));
+});
+
+test("pinned launchers and exact installs pass", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "plugin", "ok.md"), "`npx -y tool@1.2.3`, `npx --no-install eslint`, `uv run --frozen pytest`, `npm install --prefix x @scope/pkg@2.6.2`.\n");
+  assert.equal(errorsOf(dir), "");
+  writeFileSync(join(dir, "plugin", "ok.md"), "`uvx ruff==0.8.0`\n");
+  assert.match(errorsOf(dir), /uvx is not accepted/);
+  writeFileSync(join(dir, "plugin", "ok.md"), "fine\n");
+  assert.equal(errorsOf(dir), "");
+});
+
+test("evaluations: at least three, each with prompt, expected output and assertions", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "evals", "evals.json"), JSON.stringify({ skill_name: "other", evals: [{ id: 1, prompt: "p" }] }));
+  const errors = errorsOf(dir);
+  assert.match(errors, /skill_name "other"/);
+  assert.match(errors, /needs prompt, expected_output and assertions/);
+  assert.match(errors, /at least three evaluations/);
+});

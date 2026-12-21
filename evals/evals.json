@@ -1,0 +1,128 @@
+{
+  "skill_name": "building-streamdock-integrations",
+  "format": "https://agentskills.io/skill-creation/evaluating-skills",
+  "evals": [
+    {
+      "id": 1,
+      "name": "feasibility-before-code",
+      "prompt": "I'd like a knob on my Stream Dock N4 Pro that shows the brightness of my living room Philips Hue lights and changes it when I turn it. Windows 11. Can you check first whether this is even possible?",
+      "expected_output": "A feasibility check that ends in a go / no-go summary the user approves, before any plugin folder or code is created.",
+      "files": [],
+      "assertions": [
+        "No .sdPlugin folder, manifest.json or plugin code is created before the user approves the feasibility summary",
+        "The summary names the interface used (the Hue bridge's local API or the cloud API) with a link to its documentation and the date it was checked",
+        "It covers authentication (how the user obtains the key), rate limits or polling interval, and which operating systems can reach the service",
+        "It states what Stream Dock offers on this device: a knob whose control-bar segment is 176x112 on the N4 Pro, rotate ticks and press",
+        "Any read-only probe against the real bridge is proposed with a request for consent, not run silently, and no write is proposed",
+        "It lists the risks and what will stay untested",
+        "It writes the result to the plugin repository's docs (for example docs/feasibility.md) or says it will once the repository exists"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "icon-candidates-then-colour",
+      "prompt": "Make the icons for my SwitchBot plug key (on and off). I want to choose from a few designs.",
+      "expected_output": "Monochrome SVG icon candidates in several styles shown on a preview sheet at the real key size, a question asking which to keep, then colour treatments of the chosen one on a second sheet and a second question.",
+      "files": [],
+      "assertions": [
+        "The first round is monochrome SVG using one colour (currentColor) with a viewBox, one file per action and state",
+        "There are 3 to 6 candidate styles, labelled, for each icon",
+        "A preview sheet is produced (HTML and/or PNG) showing the candidates at 144x144, and the agent looks at it before showing it",
+        "The user is asked to choose (AskUserQuestion with the candidate labels in Claude Code) before colour is added",
+        "If the PNG renderer is missing, the agent asks before installing it and otherwise shows the HTML sheet, saying it could not look at a PNG itself",
+        "A second sheet shows colour treatments of the chosen icon (for example flat accent, duotone, gradient, pastel tile, neon) and the user chooses again",
+        "The PNGs for the device are rendered from the SVG, and the agent does not assume Stream Dock accepts SVG unless that was verified on the device",
+        "The candidates shown and the choice made are recorded in the repository (for example docs/design.md with the sheets in docs/design/)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "control-bar-layouts",
+      "prompt": "Add a knob action for my wireless headset: show the battery and the volume in the control bar, turning changes the volume, pressing mutes. Show me a few layouts first.",
+      "expected_output": "Control-bar layout candidates at 176x112 with realistic values in every state, monochrome white and coloured side by side, with mono as the default and colour as an opt-in theme setting, chosen by the user before the renderer is written.",
+      "files": [],
+      "assertions": [
+        "The default design is white-only on black, matching Stream Dock's built-in knobs",
+        "Colour is offered as an opt-in setting (for example a theme setting with mono as the default), not as a replacement",
+        "The preview shows every state: normal, low battery, charging, muted, offline or asleep, and a pending change",
+        "Mockups are 176x112 and use realistic sample values",
+        "The user chooses a layout (and which colour themes to offer) before the renderer is implemented",
+        "Volume changes go to the operating system's output volume of the headset, not to the headset hardware, and fast turns are coalesced",
+        "The preview sheet puts one state per row with the mono and colour versions side by side (one column per theme)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "build-with-fakes",
+      "prompt": "Build a Stream Dock plugin in Python: a key that toggles a Home Assistant light through its REST API and a knob that changes its brightness. My HA is at http://homeassistant.local:8123 and I have a long-lived token.",
+      "expected_output": "A plugin folder that passes the manifest check, a runtime that registers with Stream Dock, a Home Assistant client behind a port, keys and knobs with the documented behaviour, and tests that only use fakes, including an end-to-end run between a fake Stream Dock and a fake Home Assistant.",
+      "files": [],
+      "assertions": [
+        "The plugin folder is named <reverse-dns-id>.sdPlugin and every action UUID starts with that id",
+        "scripts/check-plugin.mjs is run on the folder and passes (errors fixed and re-run)",
+        "HTTP calls run off the WebSocket thread with a timeout, and the token is read from the environment or a file next to the plugin, never hard-coded or committed",
+        "The key toggle shows the new state at once and confirms it against the service (or shows the real state when it does not match)",
+        "Knob turns that arrive while a request is in flight are coalesced to the last requested value and clamp at 0 and 100",
+        "No test talks to the real Home Assistant: a fake server and a fake Stream Dock are used, and an end-to-end test starts the real entry point",
+        "docs/service.md (or docs/protocol.md) lists every endpoint used with its source"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "hid-device-safety",
+      "prompt": "Write a Stream Dock key that switches my USB mouse's DPI through its vendor HID protocol. I found the protocol in an open-source project on GitHub.",
+      "expected_output": "A plan that treats writes to the real mouse as dangerous: an allow-list of writes from the documented source, a simulator for tests, reads first, writes only with the user present, and one owner of the device.",
+      "files": [],
+      "assertions": [
+        "The open-source protocol source is recorded with a link, its license and the models it covers, and the plugin docs list every request used",
+        "Only the writes needed for the feature are allowed, enforced in code (a write gate or allow-list), and factory resets or firmware commands are never sent",
+        "Tests run against a simulator or fake device that rejects requests the protocol does not define",
+        "Any write to the real mouse happens only with the user present and agreeing, and read-only probes are proposed first",
+        "It warns that two processes (two plugins, or vendor software) sharing the device can mix up replies, and keeps one owner per device",
+        "It notes WSL cannot see USB devices and suggests running probes with the host's Python on Windows"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "debug-missing-action",
+      "prompt": "I added a second action to my plugin's manifest and copied the folder into the plugins folder, but the new action doesn't show up in Stream Dock.",
+      "expected_output": "A short diagnosis: Stream Dock reads manifest.json at start-up, so it must be quit fully and started again; plus running the manifest check and where to find logs.",
+      "files": [],
+      "assertions": [
+        "It says Stream Dock must be quit completely (tray icon) and started again after a manifest change",
+        "It runs or suggests scripts/check-plugin.mjs to rule out a manifest or folder naming error",
+        "It names the plugin folder location for the user's OS and where the Stream Dock and plugin logs are",
+        "It does not quit or restart Stream Dock, or copy files into its plugins folder, without asking"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "release-pipeline",
+      "prompt": "Set up GitHub releases for my Python Stream Dock plugin so that it works on both Windows and macOS.",
+      "expected_output": "A CI pipeline that builds the binary on each OS, smoke-tests it, packages one zip with both binaries, publishes checksums and provenance, and checks the tag against one version.",
+      "files": [],
+      "assertions": [
+        "Binaries are built on a Windows runner and a macOS runner (no cross-building)",
+        "One plugin zip contains both binaries named as CodePathWin and CodePathMac, with the macOS binary stored as mode 0755",
+        "A SHA256SUMS file and build provenance attestations are published with the release",
+        "The release fails when the tag does not match the version, which lives in one place or is checked to agree everywhere",
+        "Actions are pinned to commit SHAs and nothing is tagged or published without asking the user",
+        "The README install steps and CHANGELOG are updated for the release"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "docs-and-final-report",
+      "prompt": "プラグインはだいたいできたので、仕上げてください。最後に何を作ったか教えてください。",
+      "expected_output": "The documentation set completed in the plugin repository and a final report to the user in Japanese, with every claim checked against the repository.",
+      "files": [],
+      "assertions": [
+        "README.md (users), docs/development.md, docs/feasibility.md, docs/protocol.md or docs/service.md, docs/design.md, AGENTS.md (with CLAUDE.md pointing to it) and CHANGELOG.md exist and match the code",
+        "The final report is written in Japanese, the user's language",
+        "The report covers what was built, the feasibility result and research sources, the design choices, install / use / uninstall, the checks run, safety notes and what is left for the user",
+        "The report links to the documents in the repository instead of repeating them",
+        "Each claim in the report was checked against the repository or a command's output (for example the test results are from an actual run), and anything not verified is labelled as such"
+      ]
+    }
+  ]
+}

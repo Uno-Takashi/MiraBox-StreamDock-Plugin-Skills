@@ -1,0 +1,14 @@
+[
+  { "query": "Make a Stream Dock key that turns my SwitchBot plug on and off", "should_trigger": true },
+  { "query": "I want my N4 Pro knob to control Spotify volume and show the track", "should_trigger": true },
+  { "query": "streamdock plugin that shows my GitHub notifications count on a button", "should_trigger": true },
+  { "query": "Can a MiraBox dial show my headset battery in the control bar?", "should_trigger": true },
+  { "query": "My Stream Dock plugin's property inspector does not save the selected device", "should_trigger": true },
+  { "query": "Package my StreamDock Python plugin for Windows and macOS and set up releases", "should_trigger": true },
+  { "query": "ストリームドックのつまみで部屋のエアコンの温度を変えたい", "should_trigger": true },
+  { "query": "Write a Python script that calls the Philips Hue API to dim my lights", "should_trigger": false },
+  { "query": "Create an Elgato Stream Deck plugin with the @elgato/streamdeck SDK", "should_trigger": false },
+  { "query": "Design an app icon for my iOS weather app", "should_trigger": false },
+  { "query": "Set up a GitHub Actions release workflow for my Rust CLI", "should_trigger": false },
+  { "query": "Fix the WebSocket reconnect logic in my chat server", "should_trigger": false }
+]
