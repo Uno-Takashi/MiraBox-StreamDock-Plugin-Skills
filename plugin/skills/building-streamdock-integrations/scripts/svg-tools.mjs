@@ -35,7 +35,9 @@ Commands:
       Render the chosen SVGs into the plugin folder: <name>.svg becomes the manifest image named <name> (plugin
       icon 144x144, category icon 56x56, action icons 72x72, state images 144x144, or 176x112 for knob-only
       actions); other SVGs become static/img/<name>.png (176x112 when the name starts with "knob", else 144x144).
-      Manifest images without an SVG keep their current file.
+      Manifest images without an SVG keep their current file. An image the manifest uses at several sizes (one
+      logo as plugin, category and action icon) is exported once, at the largest, with a warning: give each use
+      its own file.
   png <files...> (--out <file.png> | --out-dir <dir>) [--size key|knob|WxH | --width w --height h] [--color #hex]
       Render SVG to PNG at an exact size. currentColor is drawn white (or --color) unless the SVG sets color.
   renderer
@@ -720,8 +722,9 @@ function commandPng(args) {
 }
 
 /**
- * What `export` would write: {jobs: [{svg, png, size}], missing: [{image, expected, exists}], conflicts: [...]}.
- * An image the manifest uses at several sizes is exported at the largest and reported as a conflict.
+ * What `export` would write: {jobs: [{svg, png, size}], missing: [{image, expected, exists}],
+ * conflicts: [{image, sizes, exported}]}. An image the manifest uses at several sizes is a conflict; when it has a
+ * chosen SVG it is exported at the largest (`exported`), otherwise `exported` is null.
  */
 export function exportPlan(pluginDir, finalDir) {
   let manifest;
@@ -765,7 +768,7 @@ export function exportPlan(pluginDir, finalDir) {
   }
   const conflicts = [...uses]
     .filter(([, sizes]) => sizes.length > 1)
-    .map(([image, sizes]) => ({ image, sizes, exported: wanted.get(image) }));
+    .map(([image, sizes]) => ({ image, sizes, exported: jobs.some((j) => j.png === join(pluginDir, image)) ? wanted.get(image) : null }));
   for (const [name, svg] of byName) {
     jobs.push({ svg, png: join(pluginDir, imageDir, `${name}.png`), size: name.startsWith("knob") ? [176, 112] : [144, 144] });
   }
@@ -779,7 +782,9 @@ function commandExport(args) {
   const { jobs, missing, conflicts } = exportPlan(options["plugin-dir"], options._[0]);
   const size = ([w, h]) => `${w}x${h}`;
   for (const c of conflicts) {
-    console.log(`warning: ${c.image} is used at ${c.sizes.map(size).join(", ")}; exported at ${size(c.exported)}: give each use its own file`);
+    const sizes = c.sizes.map(size).join(", ");
+    if (!c.exported) console.log(`warning: ${c.image} is used at several sizes (${sizes}); one file cannot fit them all: give each use its own file`);
+    else console.log(`warning: ${c.image} is used at ${sizes}; it ${options["dry-run"] ? "would be" : "is"} exported at ${size(c.exported)}, the largest: give each use its own file`);
   }
   for (const m of missing) {
     console.log(m.exists ? `kept: ${m.image} (no ${m.expected})` : `missing: ${m.image} (no ${m.expected}, and no file yet)`);

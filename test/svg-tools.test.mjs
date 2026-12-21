@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pngFileSize } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
@@ -239,8 +239,15 @@ test("export: an image used at several sizes is reported, and absent images are 
   writeFileSync(join(final, "logo.svg"), ICON);
   const result = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /warning: static\/img\/logo\.png is used at 144x144, 56x56, 72x72; exported at 144x144/);
+  assert.match(result.stdout, /warning: static\/img\/logo\.png is used at 144x144, 56x56, 72x72; it would be exported at 144x144, the largest/);
   assert.match(result.stdout, /would write: .*logo\.png 144x144/);
   assert.match(result.stdout, /missing: static\/img\/state\.png \(no .*state\.svg, and no file yet\)/);
   assert.doesNotMatch(result.stdout, /kept: static\/img\/state\.png/);
+  // Without a chosen SVG nothing is exported, and the warning does not claim a size.
+  rmSync(join(final, "logo.svg"));
+  const none = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
+  assert.equal(none.status, 0, none.stderr);
+  assert.match(none.stdout, /warning: static\/img\/logo\.png is used at several sizes \(144x144, 56x56, 72x72\)/);
+  assert.doesNotMatch(none.stdout, /exported at/);
+  assert.match(runNode(TOOL, ["--help"]).stdout, /exported once, at the largest/);
 });

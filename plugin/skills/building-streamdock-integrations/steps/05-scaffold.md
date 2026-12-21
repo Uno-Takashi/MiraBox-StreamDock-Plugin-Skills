@@ -65,7 +65,8 @@ node $SKILL_DIR/scripts/svg-tools.mjs export --plugin-dir com.yourname.light.sdP
 - `svg-tools.mjs export` renders the icons chosen in step 3 (`design/final/<image name>.svg`) over the
   placeholders, each at the size the manifest uses (needs the PNG renderer, see step 3; without it, export the
   PNGs from the SVGs by hand under the same names). Images without a chosen SVG keep their placeholder: say which
-  in the report. If step 3 is still running (a subagent scaffolds in parallel), run `export` once the choice is
+  in the report. A manifest image used at several sizes (one logo as plugin, category and action icon) is
+  exported once, at the largest, with a warning: give each use its own file. If step 3 is still running (a subagent scaffolds in parallel), run `export` once the choice is
   made.
 
 ## 4. Validate
