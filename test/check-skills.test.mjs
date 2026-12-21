@@ -72,7 +72,10 @@ test("only Agent Skills specification fields in a distributable skill; metadata 
 
 test("internal skills must be hidden from the skills CLI", (t) => {
   const dir = copyRepo(t);
-  edit(join(dir, ".claude", "skills", "release", "SKILL.md"), (s) => s.replace(/metadata:\n\s+internal: "true"\n/, ""));
+  // \r?\n: on Windows, git may check the files out with CRLF line endings.
+  const runbook = join(dir, ".claude", "skills", "release", "SKILL.md");
+  edit(runbook, (s) => s.replace(/metadata:\r?\n\s+internal: "true"\r?\n/, ""));
+  assert.doesNotMatch(readFileSync(runbook, "utf8"), /internal: "true"/, "the marker was removed");
   assert.match(errorsOf(dir), /internal: "true"/);
 });
 

@@ -12,7 +12,7 @@ const read = (...parts) => readFileSync(join(SKILL, ...parts), "utf8");
 test("the SDK-derived runtime ships with the upstream MIT notice", () => {
   const notices = read("assets", "python", "THIRD_PARTY_NOTICES.md");
   assert.match(notices, /Copyright \(c\) 2024 MiraboxSpace/);
-  assert.match(notices, /The above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software\./);
+  assert.match(notices, /The above copyright notice and this permission notice shall be included in all\r?\ncopies or substantial portions of the Software\./);
   assert.match(read("assets", "python", "streamdock.py"), /THIRD_PARTY_NOTICES\.md/);
   assert.equal(notices.includes(readFileSync(join(ROOT, "LICENSE"), "utf8").split("\n").slice(4, 12).join("\n")), true, "the full permission text");
 });

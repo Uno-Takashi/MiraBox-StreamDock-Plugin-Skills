@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { bundledSkills, install, MARKER, packageInfo, resolveTarget } from "../lib/installer.mjs";
 import { isolatedEnv, ROOT, runNode, tempDir } from "./helpers.mjs";
@@ -24,7 +24,7 @@ test("targets: Claude Code user and project folders, CLAUDE_CONFIG_DIR, .agents,
   assert.equal(resolveTarget({ ...base, env: { CLAUDE_CONFIG_DIR: "/c" } }).skillsDir, join("/c", "skills"));
   assert.equal(resolveTarget({ ...base, agent: "agents" }).skillsDir, join("/h", ".agents", "skills"));
   assert.equal(resolveTarget({ ...base, agent: "agents", project: true }).skillsDir, join("/p", ".agents", "skills"));
-  assert.equal(resolveTarget({ ...base, dir: "x/y" }).skillsDir, join("/p", "x", "y"));
+  assert.equal(resolveTarget({ ...base, dir: "x/y" }).skillsDir, resolve("/p", "x", "y")); // resolve adds the drive on Windows
   assert.throws(() => resolveTarget({ ...base, agent: "nope" }), /unknown agent/);
 });
 
