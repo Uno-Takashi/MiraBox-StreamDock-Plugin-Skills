@@ -6,8 +6,10 @@ The example is a light with power and a level (0-100) behind a small HTTP API:
     GET  {base}/devices/{id}       -> {"on": true, "level": 40}
     POST {base}/devices/{id}       <- {"on": false} or {"level": 46}
 
-Replace the adapter with the real service's client and keep the port small. Credentials come from the
-environment first, then from a .env file next to the executable; see `load_credentials`.
+Replace the adapter with the real service's client and keep the port small. Credentials come only from places
+the user configured: the environment, or a credentials file (PLUGIN_CREDENTIALS_FILE, else credentials.env next to
+the executable, a file the README tells the user to create). The source is logged, never the values; see
+`load_credentials`.
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ from typing import Protocol
 URL_KEY = "PLUGIN_SERVICE_URL"
 TOKEN_KEY = "PLUGIN_SERVICE_TOKEN"
 KEYS = (URL_KEY, TOKEN_KEY)
+FILE_KEY = "PLUGIN_CREDENTIALS_FILE"  # a credentials file the user chose
+DEFAULT_FILE = "credentials.env"  # next to the executable; created by the user as the README says
 
 # A request that takes longer than this is treated as failed. The verified plugins used 10 seconds for a cloud
 # API: long enough for a slow mobile connection, short enough that a key does not look dead.
@@ -168,26 +172,33 @@ def read_env_file(path: str) -> dict[str, str]:
     return values
 
 
-def load_credentials(base_dir: str, environ: Mapping[str, str] | None = None) -> dict[str, str]:
-    """The service URL and token: a .env file next to the executable, overridden by the environment.
+def load_credentials(base_dir: str, environ: Mapping[str, str] | None = None) -> tuple[dict[str, str], str]:
+    """The service URL and token, and where they came from (for the log; never log the values).
 
-    When the environment sets every key no file is read, so tests never touch a real .env.
+    Only places the user configured are read: the environment; else the file named by PLUGIN_CREDENTIALS_FILE;
+    else credentials.env next to the executable. Variables in the environment win over the file. When the
+    environment sets every key no file is read, so tests never touch the user's real credentials.
     """
     environ = os.environ if environ is None else environ
     from_environment = {k: environ[k] for k in KEYS if environ.get(k)}
     if len(from_environment) == len(KEYS):
-        return from_environment
-    merged = read_env_file(os.path.join(base_dir, ".env"))
-    merged.update(from_environment)
-    return merged
+        return from_environment, "the environment"
+    path = environ.get(FILE_KEY) or os.path.join(base_dir, DEFAULT_FILE)
+    from_file = read_env_file(path)
+    merged = {**from_file, **from_environment}
+    if not from_file:
+        return merged, "the environment" if from_environment else "nowhere"
+    return merged, path
 
 
-def service_from_environment(base_dir: str, environ: Mapping[str, str] | None = None) -> LightService | None:
-    """The fake when PLUGIN_FAKE_SERVICE=1, the HTTP adapter when configured, else None (not configured)."""
+def service_from_environment(base_dir: str, environ: Mapping[str, str] | None = None) -> tuple[LightService | None, str]:
+    """(service, where it came from): the fake when PLUGIN_FAKE_SERVICE=1, the HTTP adapter when configured,
+    else (None, the places the user can configure)."""
     environ = os.environ if environ is None else environ
     if environ.get("PLUGIN_FAKE_SERVICE") == "1":
-        return FakeLightService()
-    credentials = load_credentials(base_dir, environ)
+        return FakeLightService(), "the in-memory fake (PLUGIN_FAKE_SERVICE=1)"
+    credentials, source = load_credentials(base_dir, environ)
     if credentials.get(URL_KEY) and credentials.get(TOKEN_KEY):
-        return HttpLightService(credentials[URL_KEY], credentials[TOKEN_KEY])
-    return None
+        return HttpLightService(credentials[URL_KEY], credentials[TOKEN_KEY]), f"credentials from {source}"
+    where = environ.get(FILE_KEY) or os.path.join(base_dir, DEFAULT_FILE)
+    return None, f"not configured: set {URL_KEY} and {TOKEN_KEY}, or write them into {where}"

@@ -24,3 +24,12 @@ test("the release template puts the licence and the notices into the zip, and th
   assert.match(read("assets", "doc-readme.md"), /THIRD_PARTY_NOTICES\.md/);
   assert.match(read("steps", "13-package-and-install.md"), /THIRD_PARTY_NOTICES\.md/);
 });
+
+test("the plugin README discloses everything the workflow downloads or fetches, and the step asks first", () => {
+  const readme = readFileSync(join(ROOT, "plugin", "README.md"), "utf8");
+  for (const disclosed of [/Web research/, /`uv lock` and `uv sync` download/, /`hidapi`/, /PNG renderer/, /credentials\.env/]) {
+    assert.match(readme, disclosed);
+  }
+  assert.match(read("steps", "05-scaffold.md"), /Ask the user once before the first set-up/);
+  assert.doesNotMatch(read("assets", "python", "service.py"), /"\.env"/, "the template never reads a generic .env");
+});

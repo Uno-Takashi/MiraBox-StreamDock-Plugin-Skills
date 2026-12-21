@@ -32,7 +32,10 @@
 3. Unzip into the plugins folder:
    - Windows: `%APPDATA%\HotSpot\StreamDock\plugins\`
    - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/`
-4. [Put the credentials file next to the executable / set the environment variables.]
+4. [Create `credentials.env` next to the executable with `PLUGIN_SERVICE_URL=...` and `PLUGIN_SERVICE_TOKEN=...`
+   (or set those environment variables, or point `PLUGIN_CREDENTIALS_FILE` at another file). The plugin reads
+   nothing else, sends the token only to that service, and logs where the credentials came from, never their
+   values.]
 5. Start Stream Dock and drag the actions from the "[Category]" group onto keys or knobs.
 
 Update: quit Stream Dock, replace the folder (keep your credentials file), start Stream Dock.

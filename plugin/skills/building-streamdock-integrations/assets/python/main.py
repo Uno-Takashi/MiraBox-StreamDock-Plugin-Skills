@@ -5,7 +5,7 @@ Stream Dock starts the plugin as:
     Light.exe -port <port> -pluginUUID <uuid> -registerEvent <event> -info <json>
 
 PLUGIN_FAKE_SERVICE=1 uses the in-memory fake service (try the plugin without an account); otherwise the
-service URL and token come from the environment or a .env file next to the executable (service.py).
+service URL and token come from the environment or the credentials file the user created (service.py).
 """
 
 from __future__ import annotations
@@ -30,7 +30,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def build_plugin(args: argparse.Namespace, services: Services | None = None) -> Plugin:
-    services = services or Services(service_from_environment(app_dir()), assets_dir=assets_dir())
+    if services is None:
+        service, source = service_from_environment(app_dir())
+        log.info("service: %s", source)  # where the credentials came from, never the values
+        services = Services(service, assets_dir=assets_dir())
     if services.service is None:
         log.warning("the service is not configured: the controls show SET UP")
     return Plugin(args.port, args.pluginUUID, args.registerEvent, factory_from_table(ACTIONS, services=services))

@@ -49,11 +49,23 @@ rendering is optional: it uses the npm package `@resvg/resvg-js` at exactly vers
 installed it yourself into the folder the scripts name (the skill asks you first; the repository README shows the
 command). Without it the preview sheets are HTML and SVG.
 
+What the workflow may download or fetch, each only after the agent asks you:
+
+- **Web research**: the agent (or subagents it starts) reads the official documentation of the service, device
+  or operating system and open-source projects about it, with the agent's own web tools.
+- **Your plugin's Python environment**: in your plugin's repository, `uv lock` and `uv sync` download the
+  template's dependencies from PyPI (websocket-client, Pillow; the development tools pytest, websockets,
+  PyInstaller and ruff) into that project's `.venv`.
+- **A read-only probe of your device** on Windows may need the `hidapi` package in the host's Python.
+- **The optional PNG renderer** above.
+
 The skill tells the agent to ask before any action on a real service or device, before quitting Stream Dock
 or copying into its plugins folder, and before tagging or publishing. The bundled templates (a Python plugin,
 a property inspector, document templates) are starting points for your own Stream Dock plugin. The Python
-template, when your plugin runs inside Stream Dock, reads its service address and token from environment
-variables or a `.env` file next to its own executable; Claude Code never runs it except in your tests.
+template, when your plugin runs inside Stream Dock, reads its service address and token only from where you
+configure them (environment variables, or a `credentials.env` file you create next to its executable), sends the
+token only to that service as a Bearer header, and logs where they came from, never their values. Claude Code
+runs that code only in your tests, which use fakes.
 
 ## Other ways to install
 

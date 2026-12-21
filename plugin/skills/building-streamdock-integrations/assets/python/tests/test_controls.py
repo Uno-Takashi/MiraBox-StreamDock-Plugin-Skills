@@ -9,7 +9,7 @@ import threading
 
 from controls import LatestValueWriter, confirm, step_level
 from render import Picture, data_url, draw_key, draw_knob
-from service import FakeLightService, ServiceError, hmac_signature, load_credentials
+from service import FakeLightService, ServiceError, hmac_signature, load_credentials, service_from_environment
 from streamdock import Action
 
 
@@ -80,11 +80,25 @@ def test_hmac_signature_matches_the_formula():
 
 
 def test_credentials_from_the_environment_skip_the_file(tmp_path):
-    (tmp_path / ".env").write_text("PLUGIN_SERVICE_URL=http://file\nPLUGIN_SERVICE_TOKEN=file-token\n")
+    (tmp_path / "credentials.env").write_text("PLUGIN_SERVICE_URL=http://file\nPLUGIN_SERVICE_TOKEN=file-token\n")
     env = {"PLUGIN_SERVICE_URL": "http://env", "PLUGIN_SERVICE_TOKEN": "env-token"}
-    assert load_credentials(str(tmp_path), env) == env
-    partial = load_credentials(str(tmp_path), {"PLUGIN_SERVICE_TOKEN": "env-token"})
+    assert load_credentials(str(tmp_path), env) == (env, "the environment")
+    partial, source = load_credentials(str(tmp_path), {"PLUGIN_SERVICE_TOKEN": "env-token"})
     assert partial == {"PLUGIN_SERVICE_URL": "http://file", "PLUGIN_SERVICE_TOKEN": "env-token"}
+    assert source == str(tmp_path / "credentials.env")
+
+
+def test_credentials_come_only_from_places_the_user_configured(tmp_path):
+    (tmp_path / ".env").write_text("PLUGIN_SERVICE_URL=http://other-tool\nPLUGIN_SERVICE_TOKEN=other\n")
+    assert load_credentials(str(tmp_path), {}) == ({}, "nowhere"), "a generic .env is never read"
+    chosen = tmp_path / "mine.env"
+    chosen.write_text("PLUGIN_SERVICE_URL=http://chosen\nPLUGIN_SERVICE_TOKEN=t\n")
+    values, source = load_credentials(str(tmp_path), {"PLUGIN_CREDENTIALS_FILE": str(chosen)})
+    assert values["PLUGIN_SERVICE_URL"] == "http://chosen" and source == str(chosen)
+    service, where = service_from_environment(str(tmp_path), {})
+    assert service is None and "credentials.env" in where and "not configured" in where
+    service, where = service_from_environment(str(tmp_path), {"PLUGIN_FAKE_SERVICE": "1"})
+    assert isinstance(service, FakeLightService) and "fake" in where
 
 
 def test_fake_service_records_writes():

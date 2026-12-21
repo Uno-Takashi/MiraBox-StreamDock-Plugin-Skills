@@ -26,8 +26,9 @@ When the documentation leaves doubt, propose the smallest read-only request that
 one status, enumerate HID devices) and ask first. Never write during this step.
 
 - Run probes on the user's machine. WSL cannot see USB devices: on Windows use the host's Python with hidapi
-  installed (from WSL, call the Windows `python.exe`) and only enumerate, for example
-  `hid.enumerate(0x1234, 0)` with the vendor id from the research.
+  (from WSL, call the Windows `python.exe`) and only enumerate, for example `hid.enumerate(0x1234, 0)` with the
+  vendor id from the research. If hidapi is not installed there, installing it is part of what you ask consent
+  for.
 - Do not print tokens; read them from the environment the user set.
 - Record the command, the date, the device or account type and the result (redact identifiers).
 

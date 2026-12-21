@@ -39,9 +39,11 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
 
 ## 3. Credentials
 
-- Read a `.env` file next to the executable, overridden by the environment. When the environment already sets
-  every key, read no file: end-to-end tests rely on it to stay away from the user's real secrets. (The template
-  does exactly this in `service.py`.)
+- Read credentials only from places the user configured and the README documents: the environment, or a
+  credentials file the user created (the template: `PLUGIN_CREDENTIALS_FILE`, else `credentials.env` next to the
+  executable). Never read another tool's files such as a generic `.env`. Log where they came from, never the
+  values. When the environment already sets every key, read no file: end-to-end tests rely on it to stay away
+  from the user's real secrets. (The template does all of this in `service.py`.)
 - The template builds the client at start-up, so new credentials need a plugin restart; one verified plugin
   rebuilt the client for every job instead, so new credentials worked at once. Choose one and say so in the
   README.

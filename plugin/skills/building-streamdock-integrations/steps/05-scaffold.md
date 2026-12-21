@@ -43,8 +43,10 @@ manifest, checks and the rest of this workflow.
 
 ## 3. Set up Python, then the images
 
-In the repository folder (with the template's `pyproject.toml` at its root), create the lockfile and the
-environment once, then use them for every Python command:
+Ask the user once before the first set-up: `uv lock` and `uv sync` download the template's dependencies from
+PyPI (websocket-client and Pillow, and the development tools pytest, websockets, PyInstaller and ruff) into the
+project's `.venv`. In the repository folder (with the template's `pyproject.toml` at its root), create the lockfile
+and the environment once, then use them for every Python command:
 
 ```bash
 uv lock
