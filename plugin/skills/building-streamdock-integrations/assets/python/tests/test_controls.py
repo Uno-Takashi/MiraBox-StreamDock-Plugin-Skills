@@ -137,3 +137,20 @@ def test_identical_pictures_are_not_resent():
     assert action.set_image("data:image/png;base64,AAAA") is False
     assert action.set_image("data:image/png;base64,BBBB") is True
     assert [m["event"] for m in plugin.sent] == ["setImage", "setImage"]
+
+
+def test_a_credentials_file_with_a_byte_order_mark_is_read(tmp_path):
+    path = tmp_path / "credentials.env"
+    path.write_bytes("PLUGIN_SERVICE_URL=http://bom\nPLUGIN_SERVICE_TOKEN=t\n".encode("utf-8-sig"))
+    values, _ = load_credentials(str(tmp_path), {})
+    assert values == {"PLUGIN_SERVICE_URL": "http://bom", "PLUGIN_SERVICE_TOKEN": "t"}
+
+
+def test_a_utf16_credentials_file_is_reported_not_fatal(tmp_path, caplog):
+    path = tmp_path / "credentials.env"
+    path.write_bytes("PLUGIN_SERVICE_URL=http://x\nPLUGIN_SERVICE_TOKEN=secret-value\n".encode("utf-16"))
+    with caplog.at_level("WARNING", logger="plugin"):
+        service, where = service_from_environment(str(tmp_path), {})
+    assert service is None and "not configured" in where
+    assert "credentials file is not UTF-8" in caplog.text and str(path) in caplog.text
+    assert "secret-value" not in caplog.text

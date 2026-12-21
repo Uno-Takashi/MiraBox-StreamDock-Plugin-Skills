@@ -18,6 +18,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import threading
 import time
@@ -27,6 +28,8 @@ import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
+
+log = logging.getLogger("plugin")
 
 URL_KEY = "PLUGIN_SERVICE_URL"
 TOKEN_KEY = "PLUGIN_SERVICE_TOKEN"
@@ -153,11 +156,18 @@ class FakeLightService:
 
 
 def read_env_file(path: str) -> dict[str, str]:
-    """KEY=value lines; blank lines and comments are skipped, surrounding quotes removed."""
+    """KEY=value lines; blank lines and comments are skipped, surrounding quotes removed.
+
+    UTF-8 with or without a byte-order mark (Notepad writes one). A file in another encoding (PowerShell 5.1's
+    `>` writes UTF-16) is reported in the log, never its contents, and read as empty.
+    """
     values: dict[str, str] = {}
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             lines = f.read().splitlines()
+    except UnicodeDecodeError:
+        log.warning("credentials file is not UTF-8: %s (save it as UTF-8)", path)
+        return values
     except OSError:
         return values
     for line in lines:
