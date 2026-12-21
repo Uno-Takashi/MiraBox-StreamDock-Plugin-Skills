@@ -46,8 +46,9 @@ user-visible changes. Commit messages follow Conventional Commits.
 ## Dev Container
 
 `.devcontainer/` gives the same environment as CI (Node.js, uv for the Python template's tests, gh, Claude Code,
-and rtk, which the maintainer's Claude settings use). Feature versions are locked in `devcontainer-lock.json`,
-and uv and rtk are pinned to exact versions.
+and rtk, which the maintainer's Claude settings use). Feature versions are locked in `devcontainer-lock.json`;
+uv and rtk are pinned to exact versions, while the GitHub CLI, Node.js (LTS) and Claude Code install their current
+release when the container is built.
 
 It mounts two folders from your home folder so the tools stay signed in across rebuilds:
 

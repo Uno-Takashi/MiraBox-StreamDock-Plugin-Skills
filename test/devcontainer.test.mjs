@@ -34,3 +34,15 @@ test("the tools that would install the latest release are pinned, and the featur
   }
   assert.match(readFileSync(join(ROOT, "CONTRIBUTING.md"), "utf8"), /## Dev Container[\s\S]*~\/\.claude[\s\S]*~\/\.config\/gh/);
 });
+
+test("the comments say which tools are pinned and which install their current release", () => {
+  const text = readFileSync(join(ROOT, ".devcontainer", "devcontainer.json"), "utf8");
+  assert.doesNotMatch(text, /the tools that would\s+\/\/\s+otherwise install "latest" are pinned/);
+  const features = readConfig().features;
+  const unpinned = Object.entries(features).filter(([, options]) => !options.version || /^(latest|lts)$/.test(options.version)).map(([id]) => id);
+  const named = { "github-cli": /GitHub CLI/, node: /Node\.js/, "claude-code": /Claude\s+(?:\/\/\s+)?Code/ };
+  for (const id of unpinned) {
+    const key = Object.keys(named).find((k) => id.includes(`/${k}:`));
+    if (key) assert.match(text, named[key], `${id} is named as unpinned`);
+  }
+});

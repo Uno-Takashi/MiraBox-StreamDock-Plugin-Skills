@@ -16,8 +16,10 @@
     "source=streamdock-skills-npm-cache,target=/home/vscode/.npm,type=volume"
   ],
 
-  // Features are pinned by major version and resolved exactly in devcontainer-lock.json; the tools that would
-  // otherwise install "latest" are pinned below. Dependabot (devcontainers) and the maintenance runbook update them.
+  // Features are pinned by major version and resolved exactly in devcontainer-lock.json. Of the tools they
+  // install, uv and rtk are pinned to exact releases below; the GitHub CLI, Node.js (the current LTS) and Claude
+  // Code features install their current release when the container is built. Dependabot (devcontainers) and the
+  // maintenance runbook update the lock file and the pins.
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
       "installZsh": true,
