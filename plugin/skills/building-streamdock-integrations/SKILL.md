@@ -32,9 +32,10 @@ because each shell call starts without the variable. Links between the skill's f
   four options per question; for more candidates, ask for a sheet letter or name as free text).
 - **Secrets** are never printed, logged, committed or put into images. Never open a `.env` file you did not
   create.
-- **Default stack**: Python 3.12, websocket-client, Pillow, PyInstaller, built per OS in CI. All of this was
-  verified on a real device. For a Node.js plugin use the official MiraboxSpace templates instead of
-  `assets/python/` and keep the rest of this workflow.
+- **Default stack**: Python 3.12, websocket-client, Pillow, PyInstaller, built per OS in CI. The plugins this
+  skill is based on used it and ran on a real device on Windows; their macOS builds were made and smoke-tested by
+  CI only. For a Node.js plugin use the official MiraboxSpace templates instead of `assets/python/` and keep the
+  rest of this workflow.
 - **Leave documentation, not only code**, and finish with a report whose every claim was checked.
 
 ## Workflow
@@ -110,8 +111,9 @@ devices, merging the pieces, and checking subagent results against the code. Bri
 
 ## Gotchas (verified on a real device)
 
-Verified with MiraBox Stream Dock 3.10.206 on Windows 11 and an N4 Pro E unless marked otherwise. Details and
-sources: [references/hardware-notes.md](references/hardware-notes.md).
+Verified with MiraBox Stream Dock 3.10.206 on Windows 11 and an N4 Pro E unless marked "upstream" (MiraboxSpace
+documentation) or "CI only" (built and smoke-tested in CI, never tried on a Mac). Details and sources:
+[references/hardware-notes.md](references/hardware-notes.md).
 
 - Key images are 144x144. One knob's control-bar segment on the N4 Pro is 176x112.
 - `willAppear` carries `payload.controller`: `"Keypad"` or `"Knob"`. Draw for the controller you got.
@@ -120,11 +122,12 @@ sources: [references/hardware-notes.md](references/hardware-notes.md).
 - Stream Dock reads `manifest.json` only at start-up: new actions or manifest changes need a restart.
 - Quit Stream Dock completely (it lives in the tray) before replacing the plugin binary; a polite `taskkill`
   may not stop it.
-- PyInstaller cannot cross-build: Windows binaries on Windows, macOS binaries on macOS.
+- PyInstaller cannot cross-build: Windows binaries on Windows, macOS binaries on macOS (PyInstaller documents
+  it).
 - A packaged Windows plugin has no console window; write logs to a file next to the executable.
-- In a release zip the macOS binary needs mode 0755.
+- In a release zip the macOS binary needs mode 0755 (CI only).
 - Plugin folders: `%APPDATA%\HotSpot\StreamDock\plugins\` (Windows),
-  `~/Library/Application Support/HotSpot/StreamDock/plugins/` (macOS).
+  `~/Library/Application Support/HotSpot/StreamDock/plugins/` (macOS: upstream).
 - Pillow's default font lacks some glyphs, such as the em dash: draw ASCII such as `--` instead.
 - Cache static images by path and modification time, not path alone, or new pictures need a restart.
 - In the MiraboxSpace property inspector library, assigning to `$settings` saves; deleting a key does not.

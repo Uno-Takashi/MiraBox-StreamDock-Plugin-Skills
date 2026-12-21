@@ -33,3 +33,16 @@ test("the plugin README discloses everything the workflow downloads or fetches, 
   assert.match(read("steps", "05-scaffold.md"), /Ask the user once before the first set-up/);
   assert.doesNotMatch(read("assets", "python", "service.py"), /"\.env"/, "the template never reads a generic .env");
 });
+
+test("facts are not labelled verified unless they were seen on the device", () => {
+  const skill = read("SKILL.md");
+  const gotchas = skill.slice(skill.indexOf("## Gotchas"), skill.indexOf("## Reference files"));
+  for (const line of gotchas.split("\n- ").filter((l) => /macOS/.test(l))) {
+    assert.match(line, /upstream|CI only|documents\s+it/, `macOS gotcha without a label: ${line.trim().slice(0, 80)}`);
+  }
+  assert.doesNotMatch(skill, /All of this was\s+verified on a real device/);
+  const notes = read("references", "hardware-notes.md");
+  const verified = notes.slice(notes.indexOf("## Verified on a real device"), notes.indexOf("## Built and smoke-tested in CI only"));
+  assert.doesNotMatch(verified, /0755|Library\/Application Support/, "macOS-only facts are not in the verified table");
+  assert.doesNotMatch(read("steps", "13-package-and-install.md"), /starts it without a Terminal window\./);
+});

@@ -4,6 +4,7 @@
 
 - Where the facts come from
 - Verified on a real device
+- Built and smoke-tested in CI only
 - Upstream-only claims
 - Where the two disagree
 - Measurements from real services
@@ -18,9 +19,9 @@
    - a private home-control plugin (SwitchBot cloud API with signed requests: plugs, infrared lights and an
      air conditioner; keys, a knob, a group action, a multi-select property inspector; also a headset battery
      read over HID).
-   macOS builds were produced and smoke-tested by CI but not tried with a real device. A third plugin (a
-   headset's battery over HID and its volume through the operating system's audio API) was in development
-   when this skill was written and is used only as a design example.
+   Their macOS builds were produced and smoke-tested by CI but never tried on a Mac. A third plugin by the same
+   author (a headset's battery over HID and its volume through the operating system's audio API) serves only as
+   a design example; no fact here rests on it.
 2. **MiraboxSpace upstream**: the StreamDock-Plugin-SDK templates, the official wiki and the official
    StreamDock-Plugin-Builder skill (Node.js oriented). Facts from there are marked "upstream".
 
@@ -38,7 +39,7 @@
 | Manifest | read only at start-up: new actions appear after restarting Stream Dock |
 | Replacing the binary | Stream Dock must be quit first (tray app; a polite `taskkill` may not stop it) |
 | Windows build | PyInstaller with `console=False`; logs to `logs/plugin.log` next to the executable |
-| Plugin folders | `%APPDATA%\HotSpot\StreamDock\plugins\`; macOS path from upstream and the projects' docs |
+| Plugin folder (Windows) | `%APPDATA%\HotSpot\StreamDock\plugins\` (the macOS folder is upstream, see below) |
 | Placed actions | `%APPDATA%\HotSpot\StreamDock\profiles\*.sdProfile\manifest.json` shows what Stream Dock stored for the actions placed in each profile |
 | App log | `%APPDATA%\HotSpot\StreamDock\logs\` |
 | Images in manifest | action icons 72x72, plugin icon 144x144, category icon 56x56, knob state image 176x112 |
@@ -47,13 +48,23 @@
 | Property inspector | the MiraboxSpace `$settings` proxy saves on assignment; deleting a key alone saves nothing |
 | Knob writes | coalescing fast turns (last value wins while a write is in flight) keeps the device responsive |
 | USB sharing | two plugin processes using one dongle mixed up replies: keep one owner per device |
-| Cross-building | PyInstaller builds only for the OS it runs on |
-| Zip | the macOS binary needs mode 0755 inside the zip (`external_attr = 0o755 << 16`) |
+| Cross-building | PyInstaller builds only for the OS it runs on (also in PyInstaller's documentation) |
+
+## Built and smoke-tested in CI only
+
+Never tried on a Mac: treat as likely, and leave a test procedure for the user (step 13).
+
+| Fact | Detail |
+|---|---|
+| macOS build | PyInstaller one-file build on `macos-latest` (Apple silicon, arm64), end-to-end test against a fake Stream Dock passes |
+| Zip | the macOS binary is stored with mode 0755 (`external_attr = 0o755 << 16`), since a plain mode would not run after unzipping |
+| Console | a console build is expected to open no Terminal window when Stream Dock starts it; not observed |
 
 ## Upstream-only claims
 
 Likely true, not exercised by the verified plugins. Confirm on the device before depending on them.
 
+- The macOS plugin folder `~/Library/Application Support/HotSpot/StreamDock/plugins/`.
 - `touchTap` for the N4 Pro screen above a knob; `touchEvent` and `Card` controllers on other devices.
 - `payload.width` / `payload.height` in SDKVersion 3 events.
 - `setImage` accepts URL-encoded SVG data URLs limited to SVG Tiny 1.2.

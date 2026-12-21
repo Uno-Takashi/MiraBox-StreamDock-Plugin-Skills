@@ -10,7 +10,8 @@ the user's machine only with consent.
 - The binary's name equals `CodePathWin` / `CodePathMac` in the manifest. One-file build.
 - Windows: `console=False`, so no console window opens. With no console, logs go to `logs/plugin.log` next to the
   executable (the template's logger does this) and `sys.stderr` may be `None`; guard console logging.
-- macOS: a one-file console build is fine; Stream Dock starts it without a Terminal window.
+- macOS: a one-file console build; Stream Dock is expected to start it without opening a Terminal window (CI
+  only: not observed on a Mac).
 - List lazily imported modules as hidden imports (for example `hid`, `PIL.ImageFont`). Exclude what you do not
   use (`tkinter`).
 
