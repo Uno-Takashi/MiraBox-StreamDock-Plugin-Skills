@@ -1,0 +1,48 @@
+{
+  "name": "mirabox-streamdock-plugin-skills",
+  "version": "0.1.0",
+  "description": "Agent skills for building MiraBox Stream Dock plugins whose keys and knobs connect to other services: feasibility check, design choices, manifest, protocol, service clients, tests, packaging, release and docs.",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "skills",
+    "mirabox",
+    "stream-dock",
+    "streamdock",
+    "plugin"
+  ],
+  "homepage": "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills#readme",
+  "bugs": {
+    "url": "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills.git"
+  },
+  "license": "MIT",
+  "author": "Uno-Takashi",
+  "type": "module",
+  "bin": {
+    "mirabox-streamdock-plugin-skills": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "plugin/skills/"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check-skills.mjs",
+    "pack:check": "node scripts/check-pack.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
