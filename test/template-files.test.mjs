@@ -63,3 +63,15 @@ test("the template ships a .gitignore (as gitignore, which npm keeps) and step 5
   }
   assert.match(read("steps", "05-scaffold.md"), /assets\/python\/gitignore` to the repository root as `\.gitignore`/);
 });
+
+test("platforms that cannot be tested get a written test procedure, linked and reported", () => {
+  const template = read("assets", "doc-testing-platform.md");
+  for (const section of ["## Install", "## Steps and expected results", "## What to send back", "## Uninstall"]) {
+    assert.ok(template.includes(section), `the template has ${section}`);
+  }
+  assert.match(read("SKILL.md"), /\(assets\/doc-testing-platform\.md\)/);
+  assert.match(read("steps", "13-package-and-install.md"), /docs\/testing-<platform>\.md/);
+  assert.match(read("steps", "16-document.md"), /docs\/testing-<platform>\.md/);
+  assert.match(read("assets", "doc-readme.md"), /## Untested[\s\S]*docs\/testing-macos\.md/);
+  assert.match(read("assets", "report.md"), /Pending platform tests/);
+});

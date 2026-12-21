@@ -28,7 +28,8 @@ Sections:
 3. Design: icon, colour and control-bar candidates shown and the user's picks; mono default and the colour
    themes offered.
 4. Install, use, uninstall, and where the user docs, developer docs, protocol or service doc and changelog are.
-5. Checks: tests and coverage, lint, builds per OS, smoke tests, real-device checks done with the user.
+5. Checks: tests and coverage, lint, builds per OS, smoke tests, real-device checks done with the user, and the
+   platform tests still pending (each with its `docs/testing-<platform>.md`).
 6. Safety: what must never be sent or done, how credentials are handled.
 7. Left for the user: decisions, publishing, a hardware test, open questions.
 

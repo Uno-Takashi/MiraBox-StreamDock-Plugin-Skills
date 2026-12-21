@@ -53,6 +53,11 @@ Uninstall: quit Stream Dock, delete the `[plugin].sdPlugin` folder, start Stream
 | A key shows a warning triangle | [Credentials missing or device offline]; see `logs/plugin.log` in the plugin folder. |
 | [...] | |
 
+## Untested
+
+[What has not been tried yet, for example: "macOS: built and smoke-tested by CI, not tried on a Mac. To test it,
+follow docs/testing-macos.md and send back the results."]
+
 ## Safety
 
 [What the plugin writes to the service or device, and what it never sends.] Details: `docs/protocol.md`.

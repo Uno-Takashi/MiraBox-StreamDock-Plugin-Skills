@@ -77,7 +77,7 @@ Stream Dock integration progress:
 | 10 | [steps/10-property-inspector.md](steps/10-property-inspector.md) | settings save and lists fill |
 | 11 | [steps/11-images.md](steps/11-images.md) | sizes right, identical images not resent |
 | 12 | [steps/12-architecture-and-tests.md](steps/12-architecture-and-tests.md) | all tests pass without hardware or network |
-| 13 | [steps/13-package-and-install.md](steps/13-package-and-install.md) | binary smoke-tested; installed if the user agreed |
+| 13 | [steps/13-package-and-install.md](steps/13-package-and-install.md) | binary smoke-tested; installed if the user agreed; a test procedure for each platform not tried |
 | 14 | [steps/14-release.md](steps/14-release.md) | CI builds every OS; release only if the user asked |
 | 15 | [steps/15-debug.md](steps/15-debug.md) | the user saw it work on the device |
 | 16 | [steps/16-document.md](steps/16-document.md) | every document, the third-party notices included, exists and matches the code |
@@ -165,4 +165,5 @@ Copy and fill; do not leave placeholders. Code templates are tested in this skil
 | [assets/doc-development.md](assets/doc-development.md) | 16 (becomes `docs/development.md`) |
 | [assets/doc-agents.md](assets/doc-agents.md) | 16 (becomes `AGENTS.md`) |
 | [assets/doc-changelog.md](assets/doc-changelog.md) | 16 (becomes `CHANGELOG.md`) |
+| [assets/doc-testing-platform.md](assets/doc-testing-platform.md) | 13, 16 (becomes `docs/testing-<platform>.md` for each untested platform) |
 | [assets/report.md](assets/report.md) | 17 |

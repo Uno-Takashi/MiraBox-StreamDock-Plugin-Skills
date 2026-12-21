@@ -34,6 +34,7 @@ documents; do not repeat them. Leave out a section only when it does not apply, 
 | check-plugin / fake Stream Dock | [no errors / all images 144x144 and 176x112] |
 | Builds per OS | [Windows, macOS: CI run link / not run] |
 | On the device with the user | [what was tried and seen / not done] |
+| Pending platform tests | [macOS: docs/testing-macos.md, to be run by the user / none] |
 
 ### Safety
 - Never sent: [..]. Writes only: [..]

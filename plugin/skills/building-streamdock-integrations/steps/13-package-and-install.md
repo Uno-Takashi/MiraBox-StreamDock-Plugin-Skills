@@ -55,6 +55,14 @@ Ask before quitting Stream Dock or copying into its folder. Then:
 3. Start Stream Dock. It reads `manifest.json` only at start-up, so new actions need this restart.
 4. Ask the user to place the actions and confirm what they see (step 15).
 
+## Platforms you cannot test here
+
+For every operating system (or device) that you could only build for, not try (often macOS from a Windows
+machine), write `docs/testing-<platform>.md` from [../assets/doc-testing-platform.md](../assets/doc-testing-platform.md):
+what the tester needs, how to install, numbered steps with the expected result of each, where the logs are, what
+to send back, and how to uninstall. Fill in the real action names, settings and values. Link it from the README's
+"Untested" note so the user can run it later, and list it in the report as a pending test.
+
 ## Document
 
 Write the install, update and uninstall steps (quit Stream Dock, delete the plugin folder, start Stream Dock)

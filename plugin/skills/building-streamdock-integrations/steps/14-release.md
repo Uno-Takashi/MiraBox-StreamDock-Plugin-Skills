@@ -42,7 +42,8 @@ workflows. Setting up CI is good subagent work (brief: "CI and release" in
 
 Never move or delete a pushed tag and never replace a published file: fix a broken release with the next patch
 version. Say in the release notes what was tested on a real device and what only in CI (for example "macOS
-build smoke-tested by CI, not on a device").
+build smoke-tested by CI, not on a device"), and link the platform test procedure (`docs/testing-<platform>.md`,
+step 13) for anything untested; update it when the release changes the steps or expected results.
 
 Done when CI builds every OS on push; a release exists only if the user asked for one, and it passed the checks
 above.

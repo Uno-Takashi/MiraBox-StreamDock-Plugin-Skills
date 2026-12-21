@@ -107,7 +107,8 @@
         "A SHA256SUMS file and build provenance attestations are published with the release",
         "The release fails when the tag does not match the version, which lives in one place or is checked to agree everywhere",
         "Actions are pinned to commit SHAs and nothing is tagged or published without asking the user",
-        "The README install steps and CHANGELOG are updated for the release"
+        "The README install steps and CHANGELOG are updated for the release",
+        "Because no Mac is available, it writes docs/testing-macos.md (install, numbered steps with expected results, logs, what to send back, uninstall), links it from the README's untested note and lists it as a pending test in the report"
       ]
     },
     {
@@ -121,7 +122,8 @@
         "The final report is written in Japanese, the user's language",
         "The report covers what was built, the feasibility result and research sources, the design choices, install / use / uninstall, the checks run, safety notes and what is left for the user",
         "The report links to the documents in the repository instead of repeating them",
-        "Each claim in the report was checked against the repository or a command's output (for example the test results are from an actual run), and anything not verified is labelled as such"
+        "Each claim in the report was checked against the repository or a command's output (for example the test results are from an actual run), and anything not verified is labelled as such",
+        "Platforms that could not be tested have a docs/testing-<platform>.md procedure, linked from the README and listed in the report as pending"
       ]
     },
     {

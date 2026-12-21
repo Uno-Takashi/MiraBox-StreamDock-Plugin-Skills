@@ -18,6 +18,7 @@ Documents:
 - [ ] CHANGELOG.md: Keep a Changelog, Unreleased or the released version
 - [ ] THIRD_PARTY_NOTICES.md: the MiraboxSpace SDK notice (from the template) and the licence texts of everything bundled in the binary; shipped in the zip
 - [ ] docs/images/: screenshots or rendered pictures of every key and control-bar state used by the README
+- [ ] docs/testing-<platform>.md for every platform or device not tried yet (install, steps with expected results, logs, what to send back), linked from the README's "Untested" note
 ```
 
 Templates (one file each):
@@ -32,6 +33,7 @@ Templates (one file each):
 | `AGENTS.md` | [../assets/doc-agents.md](../assets/doc-agents.md) |
 | `CHANGELOG.md` | [../assets/doc-changelog.md](../assets/doc-changelog.md) |
 | `THIRD_PARTY_NOTICES.md` | copied from `../assets/python/` in step 5; add the bundled packages' licence texts |
+| `docs/testing-<platform>.md` | [../assets/doc-testing-platform.md](../assets/doc-testing-platform.md) |
 
 ## How
 
