@@ -123,3 +123,15 @@ test("the Windows sensor guidance attributes the Defender detection correctly an
   assert.doesNotMatch(step, /PawnIO, formerly WinRing0, which Microsoft Defender flags/);
   assert.match(step, /Upstream, not verified here/);
 });
+
+test("the docs describe the kept-alive willAppear rule the template implements", () => {
+  const runtime = read("assets", "python", "streamdock.py");
+  assert.match(runtime, /elif not action\.visible:[^\n]*\r?\n\s*action\.visible = True\r?\n\s*action\.on_reappeared\(\)/);
+  for (const file of [["steps", "06-connect.md"], ["references", "protocol.md"]]) {
+    const text = read(...file).replace(/\s+/g, " ");
+    assert.match(text, /only while (?:the context|it) is visible/, `${file.join("/")}: a repeated willAppear is ignored only while visible`);
+    assert.match(text, /on_reappeared/, `${file.join("/")}: names the hook that resumes a kept-alive instance`);
+    assert.match(text, /restart polling/, `${file.join("/")}: polling stops while hidden and restarts`);
+    assert.doesNotMatch(text, /keep (?:running|working) (?:while )?hidden/, `${file.join("/")}: kept-alive instances do not keep polling`);
+  }
+});

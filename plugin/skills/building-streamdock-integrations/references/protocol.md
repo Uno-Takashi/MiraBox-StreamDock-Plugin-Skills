@@ -67,8 +67,11 @@ Dispatch rules that kept the verified plugins stable:
 
 - Create one controller per `context` on `willAppear`, chosen by the last segment of the action UUID through
   an explicit table (no directory scan, so PyInstaller sees every module). Ignore a second `willAppear` for a
-  context you already hold.
-- On `willDisappear` drop the controller unless it must keep working while hidden; stop its timers.
+  context you hold only while it is visible.
+- On `willDisappear` mark the context hidden and stop its timers; drop the controller unless it is kept alive
+  (`keep_alive_when_hidden` in the template). A kept-alive controller keeps its state but stops polling; the next
+  `willAppear` for it calls `on_reappeared`, which forgets the last picture (so it is sent again) and runs
+  `on_appeared` to restart polling.
 - Wrap every handler: an exception is logged, never allowed to close the WebSocket.
 - Use the key's `payload.settings` on `keyUp` when present: it is the current configuration.
 

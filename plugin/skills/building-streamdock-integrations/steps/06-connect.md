@@ -18,8 +18,12 @@ SDK, MIT, as the verified plugins are). Event and command shapes:
    - `willAppear`: create the controller for `context` from an explicit table keyed by the last UUID segment
      (`ACTIONS` in the template);
      store `payload.controller` (`"Keypad"` / `"Knob"`), `settings`, and `width` / `height` when present; then
-     call its "appeared" hook. Ignore a repeated `willAppear` for a known context.
-   - `willDisappear`: stop timers and subscriptions, drop the controller (unless it must keep running hidden).
+     call its "appeared" hook. Ignore a repeated `willAppear` only while the context is visible. A kept-alive
+     controller (`keep_alive_when_hidden` in the template) is hidden, not dropped, by `willDisappear`; its next
+     `willAppear` marks it visible and calls its "reappeared" hook (`on_reappeared`), which forgets the last
+     picture so it is sent again and runs the "appeared" hook to restart polling.
+   - `willDisappear`: mark the context hidden and stop its timers and subscriptions; drop the controller unless it
+     is kept alive, which keeps its state (settings, pending values) but not its polling.
    - `deleteAction`: same, for good.
    - `didReceiveSettings`: hand the new settings over; redraw.
    - `keyUp`, `keyDown`, `dialRotate`, `dialUp`, `dialDown`, `sendToPlugin` (and `touchTap` if you support the
