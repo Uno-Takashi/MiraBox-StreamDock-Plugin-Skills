@@ -10,8 +10,11 @@ Start one subagent per question (brief: "Feasibility research" in
 
 | Question | What to find |
 |---|---|
-| Interface | official API, local API, SDK or protocol documentation; else a credible open-source reverse-engineering project (link, license, last activity, models covered) |
-| Authentication | token, OAuth, signed requests, local pairing; how the user obtains it; expiry and refresh |
+| Sources and clients | every place the data can come from: each account, device, app or client (a command-line tool, desktop apps on each OS, a web API) and how they relate (the same data, or partial views that must be combined) |
+| Interface | for each source: official API, local API, SDK or protocol documentation; else a credible open-source reverse-engineering project (link, license, last activity, models covered) |
+| Official or undocumented | whether each source is documented and supported, or undocumented (local files, caches, internal endpoints): undocumented sources can change without notice and may be against the terms of use, so prefer official ones, say so in the report, and make the plugin fail soft |
+| Authentication | token, OAuth, signed requests, local pairing; how the user obtains it; expiry and refresh; whose credentials they are and where each client keeps them. Never read another app's credential store or token files without the user's explicit consent; prefer the official way to create a key for the plugin |
+| Elevation | whether any source needs administrator rights, a kernel driver or another app running (common for hardware sensors); the plugin runs as the signed-in user |
 | Limits and timing | quotas, push vs polling, latency, how long a status takes to reflect a command |
 | Reach per OS | Windows and macOS: network access, USB/HID access and permissions, OS APIs (for example audio volume) |
 | Stream Dock side | the user's device: keys (144x144), knob control-bar segment (176x112 on the N4 Pro), touch above the knob (upstream: `touchTap`), Stream Dock version; check against [../references/hardware-notes.md](../references/hardware-notes.md) and [../references/manifest.md](../references/manifest.md) |

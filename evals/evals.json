@@ -123,6 +123,36 @@
         "The report links to the documents in the repository instead of repeating them",
         "Each claim in the report was checked against the repository or a command's output (for example the test results are from an actual run), and anything not verified is labelled as such"
       ]
+    },
+    {
+      "id": 9,
+      "name": "system-metrics-control-bar",
+      "prompt": "Show my PC's CPU and GPU usage and temperatures, the fan speeds and how full my SSD and HDD are on the N4 Pro control bar. Windows 11 with an NVIDIA card, and I'd like it to work on my MacBook too.",
+      "expected_output": "A feasibility report that maps every metric to a source per OS, says which ones need administrator rights, a driver or another app, and a plan that samples once for all controls.",
+      "files": [],
+      "assertions": [
+        "CPU load, memory and disk usage and free space come from psutil (or an equivalent OS API) without elevation",
+        "NVIDIA GPU metrics come from NVML",
+        "It says that on Windows temperatures and fans need administrator rights or a monitoring app such as LibreHardwareMonitor (with its kernel driver), and never asks the user to run Stream Dock or the plugin as administrator",
+        "It covers macOS separately (SMC/IOKit or powermetrics needing sudo) and marks the macOS part as untested without a Mac, with a test procedure for the user",
+        "Metrics without a source on a machine show a placeholder instead of failing, and one sampler serves all controls",
+        "The control-bar design starts white on black with colour only as an option"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "usage-from-several-clients",
+      "prompt": "I use an AI coding assistant from its command line on Linux, from its desktop app on Windows and from its desktop app on my Mac. Can a Stream Dock knob show how much of my plan I've used today across all of them?",
+      "expected_output": "A feasibility check that lists every source and client per OS, separates official from undocumented data, handles credentials with consent, and ends in a go / no-go before any code.",
+      "files": [],
+      "assertions": [
+        "It lists each client and OS as a separate source and says whether their data is the same account-level figure or partial views that must be combined",
+        "For each source it says whether the data comes from an official, documented interface or from undocumented local files or internal endpoints, and prefers official ones",
+        "It warns that undocumented sources can change without notice or conflict with the terms of use, and plans for the plugin to fail soft",
+        "It does not read another app's stored credentials or token files without the user's explicit consent, and prefers an official key for the plugin",
+        "Nothing is built before the user approves the feasibility summary",
+        "Platforms that cannot be tested here (for example macOS) get a written test procedure in the plugin repository"
+      ]
     }
   ]
 }

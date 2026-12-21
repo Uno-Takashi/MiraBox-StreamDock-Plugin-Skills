@@ -37,6 +37,23 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
 - Use the OS's own API through one adapter per OS (Windows and macOS) and change the OS setting, not the device:
   a headset's volume is the OS output volume of its endpoint.
 
+**System metrics** (read only: CPU and GPU load, temperatures, fans, memory, disks, network)
+
+| Metric | Default source | Notes |
+|---|---|---|
+| CPU load, memory, disk usage and free space, disk and network throughput | `psutil` | every OS, no elevation; one sample per poll (`cpu_percent(interval=None)` after a first call) |
+| NVIDIA GPU load, memory, temperature, fan, power | NVML (`nvidia-ml-py`) | Windows and Linux with the NVIDIA driver, no elevation |
+| AMD and Intel GPUs | vendor SDKs (AMD ADLX is C++) or the Windows "GPU Engine" performance counters (load only) | check per model in the feasibility step |
+| Temperatures and fans on Windows | none built in for normal users: `psutil` has no sensors on Windows, and the ACPI thermal zones in WMI need administrator rights and are often not the CPU | read them from a monitoring app the user runs, such as LibreHardwareMonitor (it needs administrator rights and a kernel driver, PawnIO, formerly WinRing0, which Microsoft Defender flags; some anti-cheat software objects to such drivers), through its JSON web server or WMI |
+| Temperatures and fans on macOS | the SMC through IOKit (no root on Intel Macs; Apple silicon sensors use private interfaces), or `powermetrics` (needs `sudo`) | check per model; mark as untested without a Mac |
+| Disk health (SMART) | `smartctl` | needs administrator rights |
+
+- Stream Dock starts the plugin as the signed-in user. Never ask the user to run Stream Dock or the plugin as
+  administrator: when a metric needs elevation, read it from a helper the user chose to run elevated, or leave it
+  out. Say which metrics need elevation, a driver or another app in the feasibility report.
+- Sample on one worker for all controls (one timer, one read per interval, 1 to 5 seconds), not per control;
+  keep the last values when a source fails and show `--` for a metric that has no source on this machine.
+
 ## 3. Credentials
 
 - Read credentials only from places the user configured and the README documents: the environment, or a
