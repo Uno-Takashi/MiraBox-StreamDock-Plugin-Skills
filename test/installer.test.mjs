@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import * as fs from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { bundledSkills, MARKER, packageInfo, resolveTarget } from "../lib/installer.mjs";
+import { bundledSkills, install, MARKER, packageInfo, resolveTarget } from "../lib/installer.mjs";
 import { isolatedEnv, ROOT, runNode, tempDir } from "./helpers.mjs";
 
 const CLI = join(ROOT, "bin", "cli.mjs");
@@ -124,4 +125,121 @@ test("help, version and usage errors", (t) => {
   assert.equal(cli(["frobnicate"], home).status, 2);
   assert.equal(cli(["install", "--skill", "missing-skill"], home).status, 2);
   assert.equal(cli(["install", "--bogus"], home).status, 2);
+});
+
+/** The file-system calls the installer uses, with renameSync replaced. */
+function opsWithRename(rename) {
+  const { cpSync, existsSync: exists, mkdirSync: mkdir, realpathSync, renameSync, rmSync, writeFileSync: write } = fs;
+  return { cpSync, existsSync: exists, mkdirSync: mkdir, realpathSync, renameSync: (a, b) => rename(a, b, renameSync), rmSync, writeFileSync: write };
+}
+
+function failing(code, when) {
+  return (a, b, real) => {
+    if (when(a, b)) {
+      const e = new Error(`${code}: simulated`);
+      e.code = code;
+      throw e;
+    }
+    return real(a, b);
+  };
+}
+
+function ownFolder(dir) {
+  const folder = join(dir, SKILL);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "MY-OWN-NOTES.md"), "user data\n");
+  return folder;
+}
+
+test("a failed swap puts the previous folder back and changes nothing (EPERM, as with antivirus locks)", (t) => {
+  const skills = join(tempDir(t), "skills");
+  const folder = ownFolder(skills);
+  // Only moving the new copy into place fails; putting the previous folder back works.
+  const ops = opsWithRename(failing("EPERM", (a, b) => b === join(fs.realpathSync(skills), SKILL) && !a.endsWith(".previous")));
+  const [result] = install({ target: { skillsDir: skills }, skills: [], force: true, ops });
+  assert.equal(result.action, "failed");
+  assert.match(result.reason, /nothing changed: EPERM/);
+  assert.equal(readFileSync(join(folder, "MY-OWN-NOTES.md"), "utf8"), "user data\n", "the user's own folder is intact");
+  assert.ok(!existsSync(join(folder, MARKER)));
+  assert.deepEqual(readdirSync(skills), [SKILL], "no staging folder left behind");
+  assert.deepEqual(readdirSync(join(skills, "..")), ["skills"], "nothing written next to the skills folder");
+});
+
+test("a failure before the swap leaves the previous folder where it was", (t) => {
+  const skills = join(tempDir(t), "skills");
+  const folder = ownFolder(skills);
+  const ops = opsWithRename(failing("EBUSY", (a) => a === join(fs.realpathSync(skills), SKILL)));
+  const [result] = install({ target: { skillsDir: skills }, skills: [], force: true, ops });
+  assert.equal(result.action, "failed");
+  assert.ok(existsSync(join(folder, "MY-OWN-NOTES.md")));
+  assert.deepEqual(readdirSync(skills), [SKILL]);
+});
+
+test("across file systems (EXDEV) the new copy is copied instead of renamed", (t) => {
+  const skills = join(tempDir(t), "skills");
+  const ops = opsWithRename(failing("EXDEV", (a, b) => b === join(fs.realpathSync(skills), SKILL)));
+  mkdirSync(skills, { recursive: true });
+  const [result] = install({ target: { skillsDir: skills }, skills: [], ops });
+  assert.equal(result.action, "installed");
+  assert.ok(existsSync(join(skills, SKILL, "SKILL.md")));
+  assert.ok(existsSync(join(skills, SKILL, MARKER)));
+  assert.deepEqual(readdirSync(skills), [SKILL]);
+});
+
+test("a symlinked skills folder is staged where its files really are", { skip: process.platform === "win32" && "symlinks need privileges on Windows" }, (t) => {
+  const base = tempDir(t);
+  const real = join(base, "elsewhere", "skills");
+  mkdirSync(real, { recursive: true });
+  mkdirSync(join(base, "home", ".claude"), { recursive: true });
+  const link = join(base, "home", ".claude", "skills");
+  symlinkSync(real, link, "dir");
+  const [result] = install({ target: { skillsDir: link }, skills: [] });
+  assert.equal(result.action, "installed");
+  assert.ok(existsSync(join(real, SKILL, "SKILL.md")));
+  assert.deepEqual(readdirSync(join(base, "home", ".claude")), ["skills"], "nothing staged next to the link");
+  assert.deepEqual(readdirSync(real), [SKILL]);
+});
+
+test("--dir whose parent is read-only still installs", { skip: (process.platform === "win32" || process.getuid?.() === 0) && "needs POSIX permissions and a non-root user" }, (t) => {
+  const parent = join(tempDir(t), "locked");
+  const skills = join(parent, "skills");
+  mkdirSync(skills, { recursive: true });
+  chmodSync(parent, 0o555);
+  try {
+    const [result] = install({ target: { skillsDir: skills }, skills: [] });
+    assert.equal(result.action, "installed", result.reason);
+    assert.ok(existsSync(join(skills, SKILL, "SKILL.md")));
+  } finally {
+    chmodSync(parent, 0o755); // before the temporary folder is removed
+  }
+});
+
+test("the command line exits 1 when an install failed", (t) => {
+  const home = tempDir(t);
+  const skills = join(home, ".claude", "skills");
+  const folder = ownFolder(skills);
+  chmodSync(folder, 0o755);
+  // A read-only skills folder: the staging folder cannot be created, so nothing changes.
+  if (process.platform === "win32" || process.getuid?.() === 0) return;
+  chmodSync(skills, 0o555);
+  try {
+    const result = cli(["install", "--force"], home);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stdout, /failed: building-streamdock-integrations/);
+    assert.ok(existsSync(join(folder, "MY-OWN-NOTES.md")));
+  } finally {
+    chmodSync(skills, 0o755);
+  }
+});
+
+test("if the previous folder cannot be put back, it is kept and its place is reported", (t) => {
+  const skills = join(tempDir(t), "skills");
+  ownFolder(skills);
+  const final = () => join(fs.realpathSync(skills), SKILL);
+  const ops = opsWithRename(failing("EPERM", (a, b) => b === final()));
+  const [result] = install({ target: { skillsDir: skills }, skills: [], force: true, ops });
+  assert.equal(result.action, "failed");
+  const kept = /kept at (.+\.previous)$/.exec(result.reason)?.[1];
+  assert.ok(kept, result.reason);
+  assert.equal(readFileSync(join(kept, "MY-OWN-NOTES.md"), "utf8"), "user data\n", "the user's folder still exists");
 });

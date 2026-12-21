@@ -27,7 +27,8 @@ Options:
   -h, --help       show this help
   -v, --version    show the version
 
-Exit codes: 0 done, 1 something was refused (see the message), 2 usage error.
+Exit codes: 0 done, 1 something was refused or failed (see the message; a failed install changes nothing),
+2 usage error.
 
 Examples:
   npx mirabox-streamdock-plugin-skills install
@@ -67,6 +68,7 @@ const VERBS = {
   replaced: "replaced (--force)",
   unchanged: "already installed, unchanged",
   refused: "refused",
+  failed: "failed",
   removed: "removed",
   absent: "not installed",
 };
@@ -115,7 +117,7 @@ function main(argv) {
         console.log("Start a new agent session (or restart it) to pick up the skills.");
       }
     }
-    return results.some((r) => r.action === "refused") ? 1 : 0;
+    return results.some((r) => r.action === "refused" || r.action === "failed") ? 1 : 0;
   } catch (e) {
     if (e instanceof UsageError) {
       console.error(`error: ${e.message}`);
