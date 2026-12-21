@@ -33,8 +33,15 @@ Goal: pictures rendered at the right size from a plain view model, matching the 
   `design/final/` through `svg-tools.mjs export` (step 5) and are committed with their SVG sources. Re-export
   when an SVG changes.
 - Pictures the plugin draws itself (placeholders, `docs/images/` screenshots for the README) come from a script.
-  Commit them and make CI fail when they are out of date (regenerate, then `git diff --exit-code`). The
-  template's `render.py` never overwrites an existing image, so that check never replaces the exported icons.
+  Commit them and make CI fail when they are out of date. The template's `render.py` never overwrites an existing
+  image (so regenerating cannot replace the exported icons, and a plain regenerate-and-diff would never fail);
+  its check mode draws everything into a temporary folder and compares only the placeholders that have no chosen
+  SVG in `design/final/`:
+  ```bash
+  uv run --frozen python render.py <plugin>.sdPlugin/static/img --check --design-final design/final
+  ```
+  It exits 1 and names each out-of-date image; delete it and run `render.py` again to refresh it. Screenshots in
+  `docs/images/` can still use regenerate-and-diff.
 
 ## Test
 

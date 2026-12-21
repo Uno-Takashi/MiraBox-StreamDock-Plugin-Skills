@@ -10,6 +10,8 @@ icon and puts the value on top. `IconCache` loads such PNGs once and again only 
 
     python render.py <plugin>.sdPlugin/static/img           # write placeholder images that do not exist yet
     python render.py <plugin>.sdPlugin/static/img --force   # overwrite them, chosen icons included
+    python render.py <plugin>.sdPlugin/static/img --check --design-final design/final
+        # CI: exit 1 when a placeholder differs from what this file draws now (images with a chosen SVG are skipped)
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from __future__ import annotations
 import base64
 import io
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -252,10 +255,51 @@ def write_static_images(folder: str | Path, force: bool = False) -> list[tuple[P
     return results
 
 
-if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--force"]
+def check_static_images(folder: str | Path, design_final: str | Path | None = None) -> list[str]:
+    """The placeholder images that are missing or differ from what this file draws now.
+
+    Images that have a chosen SVG in `design_final` (`<name>.svg`, exported in step 5) are not placeholders and
+    are skipped. An empty list means everything is up to date.
+    """
+    folder = Path(folder)
+    stale = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for fresh, _ in write_static_images(tmp, force=True):
+            if design_final and (Path(design_final) / f"{fresh.stem}.svg").exists():
+                continue
+            current = folder / fresh.name
+            if not current.exists():
+                stale.append(f"{fresh.name} (missing)")
+            elif current.read_bytes() != fresh.read_bytes():
+                stale.append(fresh.name)
+    return stale
+
+
+def main(argv: list[str]) -> int:
+    args, options = [], {"--force": False, "--check": False}
+    design_final = None
+    i = 0
+    while i < len(argv):
+        if argv[i] in options:
+            options[argv[i]] = True
+        elif argv[i] == "--design-final" and i + 1 < len(argv):
+            design_final = argv[i + 1]
+            i += 1
+        else:
+            args.append(argv[i])
+        i += 1
     if len(args) != 1:
-        print("usage: python render.py <plugin>.sdPlugin/static/img [--force]", file=sys.stderr)
-        sys.exit(2)
-    for path, written in write_static_images(args[0], force="--force" in sys.argv[1:]):
+        print("usage: python render.py <plugin>.sdPlugin/static/img [--force | --check [--design-final design/final]]", file=sys.stderr)
+        return 2
+    if options["--check"]:
+        stale = check_static_images(args[0], design_final)
+        for name in stale:
+            print(f"out of date: {name} (delete it and run render.py again)")
+        return 1 if stale else 0
+    for path, written in write_static_images(args[0], force=options["--force"]):
         print(f"{path} {'written' if written else 'kept (exists; --force overwrites)'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

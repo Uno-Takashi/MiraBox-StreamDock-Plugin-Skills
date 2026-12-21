@@ -84,3 +84,21 @@ def test_the_toggle_key_uses_the_chosen_on_and_off_icons(tmp_path):
     assert key.state.on is True
     on_picture = key.picture()
     assert key.key_icon(on_picture).getpixel((5, 5))[:3] == (255, 0, 0)
+
+
+def test_the_check_mode_finds_out_of_date_placeholders_but_skips_chosen_icons(tmp_path):
+    from render import check_static_images, main
+
+    images = tmp_path / "img"
+    write_static_images(images)
+    assert check_static_images(images) == []
+    solid(images / "knob.png", (255, 0, 0, 255), size=(176, 112))  # a drawing change that was not regenerated
+    (images / "category.png").unlink()
+    assert sorted(check_static_images(images)) == ["category.png (missing)", "knob.png"]
+    final = tmp_path / "final"
+    final.mkdir()
+    (final / "knob.svg").write_text("<svg/>")  # knob.png comes from the chosen SVG: not a placeholder
+    assert check_static_images(images, final) == ["category.png (missing)"]
+    assert main([str(images), "--check", "--design-final", str(final)]) == 1
+    write_static_images(images)
+    assert main([str(images), "--check", "--design-final", str(final)]) == 0
