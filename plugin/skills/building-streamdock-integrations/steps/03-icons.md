@@ -81,11 +81,18 @@ but that is not verified here; use SVG on the device only if the feasibility ste
 ## PNG renderer (optional, ask first)
 
 PNG output needs the npm package `@resvg/resvg-js` at exactly version 2.6.2 (prebuilt binaries, no system
-libraries). The scripts never download or install anything. If `node $SKILL_DIR/scripts/svg-tools.mjs renderer`
-reports it missing, ask the user whether to install it. With their agreement, install that exact version with npm
-into a folder outside the project (by default `~/.cache/mirabox-streamdock-plugin-skills/resvg`, or on Windows
-`%LOCALAPPDATA%\mirabox-streamdock-plugin-skills\resvg`), or into any folder named by `SVG_TOOLS_RESVG_DIR`; the
-scripts load it only from there.
+libraries). The scripts never download or install anything. `node $SKILL_DIR/scripts/svg-tools.mjs renderer` says
+whether it is there and names the folders it looks in: the folder in `SVG_TOOLS_RESVG_DIR`, then the cache folder
+`$XDG_CACHE_HOME/mirabox-streamdock-plugin-skills/resvg` (without `XDG_CACHE_HOME`:
+`~/.cache/mirabox-streamdock-plugin-skills/resvg`; on Windows `%LOCALAPPDATA%\mirabox-streamdock-plugin-skills\resvg`).
+If it is missing, ask the user whether to install it. With their agreement, install that exact version into the
+cache folder (macOS and Linux shell; on Windows use the `%LOCALAPPDATA%` folder above as the prefix):
+
+```bash
+npm install --prefix "${XDG_CACHE_HOME:-$HOME/.cache}/mirabox-streamdock-plugin-skills/resvg" --no-save --no-package-lock @resvg/resvg-js@2.6.2
+```
+
+Then run `svg-tools.mjs renderer` again: it must say OK.
 
 If the user declines: show the HTML sheets, and make the device PNGs another way. Pillow cannot read SVG, so
 either the user exports PNGs from the chosen SVGs with a vector editor, or you redraw the chosen icon with the

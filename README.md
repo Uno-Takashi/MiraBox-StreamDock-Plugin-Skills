@@ -53,7 +53,7 @@ from SVG, install `@resvg/resvg-js` 2.6.2 once into the folder the scripts look 
 this):
 
 ```bash
-npm install --prefix "$HOME/.cache/mirabox-streamdock-plugin-skills/resvg" --no-save --no-package-lock @resvg/resvg-js@2.6.2
+npm install --prefix "${XDG_CACHE_HOME:-$HOME/.cache}/mirabox-streamdock-plugin-skills/resvg" --no-save --no-package-lock @resvg/resvg-js@2.6.2
 ```
 
 On Windows the folder is `%LOCALAPPDATA%\mirabox-streamdock-plugin-skills\resvg`; any other folder works when

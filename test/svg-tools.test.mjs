@@ -209,3 +209,19 @@ test("gradient: currentColor set on the root svg is painted with the gradient to
   assert.doesNotMatch(svg, /currentColor/);
   assert.match(treatSvg(icon, "flat"), /<g [^>]*stroke="currentColor"/, "other treatments keep currentColor, set by the group's color");
 });
+
+test("the renderer lookup and the documented install folder agree, with and without XDG_CACHE_HOME", (t) => {
+  const dir = tempDir(t);
+  const env = { ...process.env, SVG_TOOLS_RESVG_DIR: "", XDG_CACHE_HOME: dir, LOCALAPPDATA: dir };
+  const result = runNode(TOOL, ["renderer"], { env });
+  assert.equal(result.status, 3);
+  assert.ok(result.stderr.includes(join(dir, "mirabox-streamdock-plugin-skills", "resvg")), result.stderr);
+  const step = readFileSync(join(SCRIPTS, "..", "steps", "03-icons.md"), "utf8");
+  assert.match(step, /npm install --prefix "\$\{XDG_CACHE_HOME:-\$HOME\/\.cache\}\/mirabox-streamdock-plugin-skills\/resvg" --no-save --no-package-lock @resvg\/resvg-js@2\.6\.2/);
+  // Installed exactly where the command puts it, the renderer is found.
+  const pkg = join(dir, "mirabox-streamdock-plugin-skills", "resvg", "node_modules", "@resvg", "resvg-js");
+  mkdirSync(pkg, { recursive: true });
+  writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "@resvg/resvg-js", version: "2.6.2", main: "index.js" }));
+  writeFileSync(join(pkg, "index.js"), "module.exports = { Resvg: class {} };");
+  assert.equal(runNode(TOOL, ["renderer"], { env }).status, 0);
+});

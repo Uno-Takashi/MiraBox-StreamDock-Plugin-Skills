@@ -670,9 +670,9 @@ export function loadResvg() {
 
 function rendererMissing() {
   console.error(
-    `The optional PNG renderer ${RESVG_PACKAGE} ${RESVG_VERSION} was not found. The HTML and SVG outputs work without it.\n` +
-      "Ask the user whether to install it (the skill's step 3 shows how), then set SVG_TOOLS_RESVG_DIR to the folder\n" +
-      `that holds its node_modules, or install it into ${defaultCacheDir()}.`,
+    `The optional PNG renderer ${RESVG_PACKAGE} ${RESVG_VERSION} was not found in: ${rendererPlaces().join(", ")}\n` +
+      "The HTML and SVG outputs work without it. Ask the user whether to install it; step 3 of the skill gives the\n" +
+      `command, which installs it into ${defaultCacheDir()}.`,
   );
   return 3;
 }
@@ -784,7 +784,7 @@ function commandExport(args) {
 function commandRenderer() {
   const resvg = loadResvg();
   if (resvg) {
-    console.log(`OK: ${RESVG_PACKAGE} is available`);
+    console.log(`OK: ${RESVG_PACKAGE} ${RESVG_VERSION} is available (looked in ${rendererPlaces().join(", ")})`);
     return 0;
   }
   return rendererMissing();
