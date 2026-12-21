@@ -40,7 +40,7 @@ The binary is not committed into the plugin folder; packaging copies it in (step
 For a Node.js plugin, start from the official MiraboxSpace template instead of `../assets/python/` and keep the
 manifest, checks and the rest of this workflow.
 
-## 3. Set up Python and generate placeholder images
+## 3. Set up Python, then the images
 
 In the repository folder (with the template's `pyproject.toml` at its root), create the lockfile and the
 environment once, then use them for every Python command:
@@ -49,11 +49,18 @@ environment once, then use them for every Python command:
 uv lock
 uv sync --frozen
 uv run --frozen python render.py com.yourname.light.sdPlugin/static/img
+node $SKILL_DIR/scripts/svg-tools.mjs export --plugin-dir com.yourname.light.sdPlugin design/final
 ```
 
-`render.py` writes default PNGs at the verified sizes, under the template's file names (`plugin.png`,
-`category.png`, `icon-toggle.png`, `icon-level.png`, `key.png`, `knob.png`). If you rename icons in the manifest,
-rename them in `render.py`'s `write_static_images` too. Step 3's icons replace them.
+- `render.py` writes placeholder PNGs at the verified sizes for every template image that does not exist yet
+  (`plugin.png`, `category.png`, `icon-toggle.png`, `icon-level.png`, `key.png`, `knob.png`); it never
+  overwrites an existing file (`--force` does). If you rename images in the manifest, rename them in
+  `render.py`'s `write_static_images` too.
+- `svg-tools.mjs export` renders the icons chosen in step 3 (`design/final/<image name>.svg`) over the
+  placeholders, each at the size the manifest uses (needs the PNG renderer, see step 3; without it, export the
+  PNGs from the SVGs by hand under the same names). Images without a chosen SVG keep their placeholder: say which
+  in the report. If step 3 is still running (a subagent scaffolds in parallel), run `export` once the choice is
+  made.
 
 ## 4. Validate
 
@@ -63,4 +70,5 @@ node $SKILL_DIR/scripts/check-plugin.mjs com.yourname.light.sdPlugin
 
 Fix every error, rerun until it reports none. Read each warning and either fix it or note why it is fine.
 
-Done when `check-plugin.mjs` reports no errors.
+Done when the chosen icons are exported (or the report says which images are still placeholders) and
+`check-plugin.mjs` reports no errors.

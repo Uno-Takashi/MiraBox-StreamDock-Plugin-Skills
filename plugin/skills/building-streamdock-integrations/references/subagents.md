@@ -29,7 +29,7 @@
 | Draw SVG icon candidates (step 3) | one subagent per action, in parallel | independent, checked by `svg-tools.mjs check` |
 | Render preview sheets (steps 3, 4) | a subagent or a script run | deterministic |
 | Show sheets and ask the user (steps 3, 4) | main agent | user-facing choice |
-| Scaffold while the user is choosing designs (step 5) | a subagent | independent of the design choice |
+| Scaffold while the user is choosing designs (step 5) | a subagent | independent of the design choice; it keeps placeholder images, and the main agent runs `svg-tools.mjs export` after the choice |
 | Service client and its fake, tests against fakes (steps 7, 12) | a subagent per adapter | bounded, verified by tests |
 | CI and release workflow (step 14) | a subagent | bounded, verified by actionlint and a CI run |
 | Install into Stream Dock, hardware test (steps 13, 15) | main agent, with the user | real device |

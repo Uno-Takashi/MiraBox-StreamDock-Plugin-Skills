@@ -10,7 +10,7 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
 
 - Stage A: monochrome candidates
 - Stage B: colour treatments
-- Stage C: export for the device
+- Stage C: the chosen icons in design/final
 - PNG renderer (optional, ask first)
 - Record the decision
 
@@ -66,18 +66,17 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
 A real precedent: the user compared dark, pastel tile, gradient tile, aurora and neon/fluorescent families,
 chose one, then asked to change one member of it. The knob pictures stayed white-only (step 4).
 
-## Stage C: export for the device
+## Stage C: the chosen icons in design/final
 
-Render PNGs at the sizes Stream Dock uses (state images and plugin icon 144x144, action-list icons 72x72,
-category icon 56x56). `currentColor` is drawn white unless the file sets a colour (`--color` changes that):
+Copy the chosen, coloured SVGs into `design/final/`, each named after the image it becomes, without the
+extension: the manifest's image file names (for the template: `plugin.svg`, `category.svg`, `icon-toggle.svg`,
+`icon-level.svg`, `key.svg`) plus the key's runtime pictures (`key-on.svg`, `key-off.svg` for a toggle). This
+folder is the single source of the device icons.
 
-```bash
-node $SKILL_DIR/scripts/svg-tools.mjs png --size key --out-dir <plugin>.sdPlugin/static/img design/final
-node $SKILL_DIR/scripts/svg-tools.mjs png --width 72 --height 72 --out <plugin>.sdPlugin/static/img/icon-toggle.png design/final/toggle-on.svg
-```
-
-Ship PNG. Upstream says `setImage` accepts URL-encoded SVG Tiny 1.2 data URLs, but that is not verified here;
-use SVG on the device only if the feasibility step tested it on the user's device.
+The PNGs are made in step 5, once the plugin folder exists, by `svg-tools.mjs export`, which renders every
+file at the size the manifest uses for it. The scaffold's placeholder generator never overwrites an existing
+image, so the exported icons stay. Ship PNG: upstream says `setImage` accepts URL-encoded SVG Tiny 1.2 data URLs,
+but that is not verified here; use SVG on the device only if the feasibility step tested it on the user's device.
 
 ## PNG renderer (optional, ask first)
 
@@ -98,4 +97,5 @@ Fill the icon part of [../assets/doc-design.md](../assets/doc-design.md) as `doc
 (kept in `docs/design/`), the families and treatments shown, what the user chose and changed, and the commands
 that regenerate the PNGs. Commit the source SVGs.
 
-Done when the user chose icons and colours, the PNGs are in the plugin folder and `docs/design.md` records it.
+Done when the user chose icons and colours, the chosen SVGs are in `design/final/` under the image names and
+`docs/design.md` records it.

@@ -39,6 +39,22 @@ def app_dir() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def assets_dir() -> str | None:
+    """The plugin's image folder: PLUGIN_ASSETS_DIR, else static/img next to the executable (packaged), else
+    <plugin id>.sdPlugin/static/img next to the source (development)."""
+    configured = os.environ.get("PLUGIN_ASSETS_DIR")
+    if configured:
+        return configured
+    beside = os.path.join(app_dir(), "static", "img")
+    if os.path.isdir(beside):
+        return beside
+    for name in sorted(os.listdir(app_dir())):
+        candidate = os.path.join(app_dir(), name, "static", "img")
+        if name.endswith(".sdPlugin") and os.path.isdir(candidate):
+            return candidate
+    return None
+
+
 def setup_logging(level: int = logging.INFO) -> None:
     """Log to logs/plugin.log next to the executable (or in PLUGIN_LOG_DIR), and to stderr when there is a console."""
     log.setLevel(level)

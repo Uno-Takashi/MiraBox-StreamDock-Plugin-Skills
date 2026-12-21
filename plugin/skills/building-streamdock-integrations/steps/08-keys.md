@@ -30,6 +30,9 @@ Devices that cannot report state (infrared): the last command sent is the state;
 - When you draw: render the full 144x144 picture for the current view, send it with `setImage`, and resend the
   full picture after any change. Do not rely on a state parameter in `setImage`. Remember the last picture sent
   and skip identical ones.
+- Use the icon the user chose: load it from the plugin's `static/img` (for example `key-on.png` / `key-off.png`)
+  through a cache keyed on the path and modification time, and draw the value on top. The template does this:
+  `render.IconCache`, `render.draw_key(picture, icon)` and `actions.ToggleKey.key_icon`.
 - When the picture carries the text, send `setTitle("")` once and set `UserTitleEnabled: false`.
 - For several targets in one key (a group), decide from the combined state (for example "any on, so turn all
   off") and report partial failures.

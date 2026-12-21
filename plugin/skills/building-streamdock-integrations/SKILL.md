@@ -66,9 +66,9 @@ Stream Dock integration progress:
 |---|---|---|
 | 1 | [steps/01-plan.md](steps/01-plan.md) | the user confirmed the plan |
 | 2 | [steps/02-feasibility.md](steps/02-feasibility.md) | the user approved go (or chose to stop) |
-| 3 | [steps/03-icons.md](steps/03-icons.md) | icons and colours chosen, PNGs in the plugin folder, choice recorded |
+| 3 | [steps/03-icons.md](steps/03-icons.md) | icons and colours chosen, chosen SVGs in `design/final/`, choice recorded |
 | 4 | [steps/04-control-bar.md](steps/04-control-bar.md) | layout and themes chosen, choice recorded |
-| 5 | [steps/05-scaffold.md](steps/05-scaffold.md) | `check-plugin.mjs` reports no errors |
+| 5 | [steps/05-scaffold.md](steps/05-scaffold.md) | chosen icons exported, `check-plugin.mjs` reports no errors |
 | 6 | [steps/06-connect.md](steps/06-connect.md) | `fake-streamdock.mjs` sees register and images |
 | 7 | [steps/07-service-client.md](steps/07-service-client.md) | client tested against a fake; requests documented |
 | 8 | [steps/08-keys.md](steps/08-keys.md) | press behaviour tested |
@@ -92,8 +92,9 @@ Run the scripts, fix what they report, run them again until they pass. Each has 
   referenced files and image sizes. Add `--json` for machine-readable output.
 - `node $SKILL_DIR/scripts/fake-streamdock.mjs --scenario <file.json> -- <plugin command>` starts the plugin
   against a fake Stream Dock, plays events, and checks registration and every `setImage` size.
-- `node $SKILL_DIR/scripts/svg-tools.mjs <init|check|treat|mockup|sheet|png>` writes design templates, lints SVG
-  icons, makes colour treatments and control-bar mockups, builds preview sheets and renders PNGs.
+- `node $SKILL_DIR/scripts/svg-tools.mjs <init|check|treat|mockup|sheet|png|export>` writes design templates,
+  lints SVG icons, makes colour treatments and control-bar mockups, builds preview sheets, renders PNGs, and
+  exports the chosen icons (`design/final/`) into the plugin folder at the manifest's sizes.
 
 The scripts read and write local files only: no network requests, no installs. `fake-streamdock.mjs` runs the
 plugin command you give it and listens on 127.0.0.1.

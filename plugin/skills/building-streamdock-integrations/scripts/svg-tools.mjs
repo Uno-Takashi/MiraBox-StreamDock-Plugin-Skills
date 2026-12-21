@@ -31,6 +31,11 @@ Commands:
   sheet <files or folders...> --out <dir> [--size key|knob|WxH] [--columns n] [--title text] [--png]
       Preview sheet: sheet.html (any browser) and sheet.svg, plus sheet.png with --png. Cells are labelled
       A, B, C... with the file name, in file-name order; labels.json maps letters to files.
+  export --plugin-dir <folder>.sdPlugin <design/final> [--color #hex] [--dry-run]
+      Render the chosen SVGs into the plugin folder: <name>.svg becomes the manifest image named <name> (plugin
+      icon 144x144, category icon 56x56, action icons 72x72, state images 144x144, or 176x112 for knob-only
+      actions); other SVGs become static/img/<name>.png (176x112 when the name starts with "knob", else 144x144).
+      Manifest images without an SVG keep their current file.
   png <files...> (--out <file.png> | --out-dir <dir>) [--size key|knob|WxH | --width w --height h] [--color #hex]
       Render SVG to PNG at an exact size. currentColor is drawn white (or --color) unless the SVG sets color.
   renderer
@@ -709,6 +714,68 @@ function commandPng(args) {
   return 0;
 }
 
+/** What `export` would write: {jobs: [{svg, png, size}], missing: [{image, expected}]}. */
+export function exportPlan(pluginDir, finalDir) {
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(pluginDir, "manifest.json"), "utf8").replace(/^\uFEFF/, ""));
+  } catch (e) {
+    throw new UsageError(`cannot read ${join(pluginDir, "manifest.json")}: ${e.message}`);
+  }
+  const wanted = new Map(); // image path in the plugin folder -> size
+  const add = (image, size) => {
+    if (typeof image !== "string" || !image) return;
+    const path = image.replace(/^\.\//, "");
+    wanted.set(extname(path) ? path : `${path}.png`, size);
+  };
+  add(manifest.Icon, [144, 144]);
+  add(manifest.CategoryIcon, [56, 56]);
+  for (const action of manifest.Actions ?? []) {
+    add(action.Icon, [72, 72]);
+    const controllers = action.Controllers ?? ["Keypad"];
+    const knobOnly = controllers.length > 0 && controllers.every((c) => c === "Knob");
+    for (const state of action.States ?? []) add(state.Image, knobOnly ? [176, 112] : [144, 144]);
+  }
+  const svgs = existsSync(finalDir) ? readdirSync(finalDir).filter((f) => extname(f).toLowerCase() === ".svg").sort() : [];
+  if (!existsSync(finalDir)) throw new UsageError(`${finalDir} does not exist; put the chosen SVGs there (step 3)`);
+  const byName = new Map(svgs.map((f) => [basename(f, extname(f)), join(finalDir, f)]));
+  const jobs = [];
+  const missing = [];
+  const imageDir = [...wanted.keys()].map((p) => dirname(p)).find((d) => d !== ".") ?? join("static", "img");
+  for (const [image, size] of wanted) {
+    const name = basename(image, extname(image));
+    if (byName.has(name)) {
+      jobs.push({ svg: byName.get(name), png: join(pluginDir, image), size });
+      byName.delete(name);
+    } else missing.push({ image, expected: `${join(finalDir, name)}.svg` });
+  }
+  for (const [name, svg] of byName) {
+    jobs.push({ svg, png: join(pluginDir, imageDir, `${name}.png`), size: name.startsWith("knob") ? [176, 112] : [144, 144] });
+  }
+  return { jobs, missing };
+}
+
+function commandExport(args) {
+  const options = parseOptions(args, { "plugin-dir": "value", color: "value", "dry-run": "flag" });
+  if (!options["plugin-dir"] || options._.length !== 1) throw new UsageError("export needs --plugin-dir <folder>.sdPlugin and the folder of chosen SVGs");
+  if (options.color) hexToRgb(options.color);
+  const { jobs, missing } = exportPlan(options["plugin-dir"], options._[0]);
+  for (const m of missing) console.log(`kept: ${m.image} (no ${m.expected})`);
+  if (options["dry-run"]) {
+    for (const j of jobs) console.log(`would write: ${j.png} ${j.size[0]}x${j.size[1]} from ${j.svg}`);
+    return 0;
+  }
+  if (jobs.length === 0) return 0;
+  const resvg = loadResvg();
+  if (!resvg) return rendererMissing();
+  for (const j of jobs) {
+    mkdirSync(dirname(j.png), { recursive: true });
+    writeFileSync(j.png, svgToPng(resvg, readFileSync(j.svg, "utf8"), j.size, options.color ?? "#ffffff"));
+    console.log(`wrote: ${j.png} ${j.size[0]}x${j.size[1]} from ${j.svg}`);
+  }
+  return 0;
+}
+
 function commandRenderer() {
   const resvg = loadResvg();
   if (resvg) {
@@ -736,6 +803,8 @@ async function main(argv) {
         return await commandSheet(args);
       case "png":
         return commandPng(args);
+      case "export":
+        return commandExport(args);
       case "renderer":
         return commandRenderer();
       case undefined:

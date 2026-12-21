@@ -23,15 +23,18 @@ Goal: pictures rendered at the right size from a plain view model, matching the 
 - Resend the whole picture whenever anything on it changes (value, pending mark, battery, connection, settings,
   theme). Do not rely on a state parameter.
 - Keep the last data URL per context and skip sending an identical one.
-- Static pictures from files (icons per mode): cache the data URL keyed on the path and the file's
-  modification time; a path-only cache kept stale pictures until restart.
+- Pictures from files (the chosen icons, icons per mode): cache them keyed on the path and the file's
+  modification time (the template's `render.IconCache`); a path-only cache kept stale pictures until restart.
 - PNG, not SVG, unless SVG was verified on the user's device (upstream: SVG Tiny 1.2, URL-encoded).
 
-## Generated assets
+## Icons and generated assets
 
-Keep a script that writes the default pictures into `<plugin>.sdPlugin/static/img` (manifest state images,
-icons) and the screenshots in `docs/images/` for the README. Commit the PNGs and make CI fail when they are not
-up to date (regenerate, then `git diff --exit-code`).
+- Keys show the user's chosen icon at run time with the value drawn on top (step 8): the icon PNGs come from
+  `design/final/` through `svg-tools.mjs export` (step 5) and are committed with their SVG sources. Re-export
+  when an SVG changes.
+- Pictures the plugin draws itself (placeholders, `docs/images/` screenshots for the README) come from a script.
+  Commit them and make CI fail when they are out of date (regenerate, then `git diff --exit-code`). The
+  template's `render.py` never overwrites an existing image, so that check never replaces the exported icons.
 
 ## Test
 

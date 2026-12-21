@@ -17,7 +17,7 @@ from collections.abc import Sequence
 
 from actions import ACTIONS, Services
 from service import service_from_environment
-from streamdock import Plugin, app_dir, factory_from_table, log, setup_logging
+from streamdock import Plugin, app_dir, assets_dir, factory_from_table, log, setup_logging
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -30,7 +30,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def build_plugin(args: argparse.Namespace, services: Services | None = None) -> Plugin:
-    services = services or Services(service_from_environment(app_dir()))
+    services = services or Services(service_from_environment(app_dir()), assets_dir=assets_dir())
     if services.service is None:
         log.warning("the service is not configured: the controls show SET UP")
     return Plugin(args.port, args.pluginUUID, args.registerEvent, factory_from_table(ACTIONS, services=services))

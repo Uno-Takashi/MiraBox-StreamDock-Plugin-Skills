@@ -3,7 +3,8 @@
 UUIDs: <plugin id>.toggle (key) and <plugin id>.level (knob); the last segment picks the class in ACTIONS.
 settings: {"device": "" (first device found) | a device id, "step": "1" | "2" | "5", "theme": "mono" | "accent"}
 
-Key: press toggles the power (shown at once, then confirmed against the service).
+Key: press toggles the power (shown at once, then confirmed against the service). Its picture is the icon the user
+chose (static/img/key-on.png / key-off.png, else key.png) with the level drawn on top.
 Knob: turn changes the level in steps, clamped at 0 and 100, fast turns coalesced; press toggles the power.
 """
 
@@ -13,9 +14,10 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 
 from controls import LatestValueWriter, Runner, confirm, start_thread, step_level
-from render import Picture, data_url, draw_key, draw_knob
+from render import IconCache, Picture, data_url, draw_key, draw_knob
 from service import LightService, LightState
 from streamdock import Action, log
 
@@ -35,11 +37,24 @@ class Services:
         run: Runner = start_thread,
         sleep: Callable[[float], None] = time.sleep,
         poll_seconds: float = POLL_SECONDS,
+        assets_dir: str | Path | None = None,
     ):
         self.service = service
         self.run = run
         self.sleep = sleep
         self.poll_seconds = poll_seconds
+        self.assets_dir = Path(assets_dir) if assets_dir else None  # the plugin's static/img folder
+        self.icons = IconCache()
+
+    def icon(self, *names: str):
+        """The first of these PNGs that exists in the plugin's image folder, or None."""
+        if self.assets_dir is None:
+            return None
+        for name in names:
+            icon = self.icons.get(self.assets_dir / name)
+            if icon is not None:
+                return icon
+        return None
 
 
 class LightAction(Action):
@@ -160,9 +175,14 @@ class LightAction(Action):
         )
 
     def redraw(self, offline: bool = False) -> None:
-        draw = draw_knob if self.is_knob else draw_key
         with self.lock:
-            self.set_image(data_url(draw(self.picture(offline))))
+            picture = self.picture(offline)
+            image = draw_knob(picture) if self.is_knob else draw_key(picture, self.key_icon(picture))
+            self.set_image(data_url(image))
+
+    def key_icon(self, picture: Picture):
+        """The user's icon for a key picture (None: a text-only key). The knob's control bar uses step 4's layout."""
+        return None
 
     # --- the property inspector asks for the device list ---
     def on_send_to_plugin(self, payload: dict) -> None:
@@ -221,6 +241,10 @@ class LightAction(Action):
 
 
 class ToggleKey(LightAction):
+    def key_icon(self, picture: Picture):
+        state = {True: "key-on.png", False: "key-off.png"}.get(picture.on)
+        return self.services.icon(*([state] if state else []), "key.png")
+
     def on_key_up(self, payload: dict) -> None:
         if payload.get("settings") is not None:
             self.settings = dict(payload["settings"])

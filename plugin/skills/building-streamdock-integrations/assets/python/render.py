@@ -5,7 +5,11 @@ themes (keep them in step with the `theme` select of the property inspector).
 Drawn at 4x and scaled down for smooth edges. Text uses Pillow's built-in font (Pillow 10.1 or later), so no
 system font is needed; it lacks some glyphs, so only ASCII is drawn ("--" for "nothing read yet").
 
-    python render.py <plugin>.sdPlugin/static/img     # write the default images the manifest names
+A key can carry the icon the user chose (exported to static/img in step 5): `draw_key(picture, icon)` draws the
+icon and puts the value on top. `IconCache` loads such PNGs once and again only when the file changes.
+
+    python render.py <plugin>.sdPlugin/static/img           # write placeholder images that do not exist yet
+    python render.py <plugin>.sdPlugin/static/img --force   # overwrite them, chosen icons included
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from __future__ import annotations
 import base64
 import io
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -117,8 +122,45 @@ def draw_knob(p: Picture) -> Image.Image:
     return c.done()
 
 
-def draw_key(p: Picture) -> Image.Image:
-    """A key face: label on top, the value large in the middle, the caption and a level bar below."""
+class IconCache:
+    """PNG icons from the plugin folder, loaded once and again only when a file changes.
+
+    Keyed on the path and the file's modification time: a cache keyed on the path alone kept showing an old
+    picture until the plugin restarted. Safe to share between threads.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._cache: dict[str, tuple[int, Image.Image]] = {}
+
+    def get(self, path: str | Path | None) -> Image.Image | None:
+        """The icon as RGBA, or None when the path is empty, missing or not an image."""
+        if not path:
+            return None
+        key = str(path)
+        try:
+            mtime = Path(path).stat().st_mtime_ns
+        except OSError:
+            return None
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached and cached[0] == mtime:
+                return cached[1]
+        try:
+            with Image.open(path) as img:
+                icon = img.convert("RGBA")
+        except OSError:
+            return None
+        with self._lock:
+            self._cache[key] = (mtime, icon)
+        return icon
+
+
+def draw_key(p: Picture, icon: Image.Image | None = None) -> Image.Image:
+    """A key face. Without an icon: label on top, the value large, the caption and a level bar below. With the
+    user's icon: the icon in the upper part and the value (or the caption) on top of it, below."""
+    if icon is not None:
+        return _draw_key_with_icon(p, icon)
     c = _Canvas(KEY_SIZE, (0, 0, 0, 255))
     colours = _colours(p)
     c.fitted(12, 12, p.label, 14, max_width=120, fill=colours["fg"])
@@ -136,6 +178,27 @@ def draw_key(p: Picture) -> Image.Image:
     if p.level is not None:
         c.bar(12, 124, 120, p.level, colours)
     return c.done()
+
+
+def _draw_key_with_icon(p: Picture, icon: Image.Image) -> Image.Image:
+    base = Image.new("RGBA", KEY_SIZE, (0, 0, 0, 255))
+    shown = icon.resize((88, 88), Image.LANCZOS)
+    if p.offline or p.on is False:
+        shown.putalpha(shown.getchannel("A").point(lambda a: a * 45 // 100))  # dimmed when off or stale
+    base.alpha_composite(shown, (28, 4))
+    c = _Canvas(KEY_SIZE, (0, 0, 0, 0))
+    colours = _colours(p)
+    text = p.caption if p.caption else ("--" if p.value is None else f"{p.value}{p.unit and ' ' + p.unit}")
+    size = 22
+    while size > 14 and c.width_of(text, size) > 128:
+        size -= 1
+    c.text((144 - c.width_of(text, size)) / 2, 96 + (22 - size) * 0.5, text, size, colours["fg"])
+    if p.pending:
+        c.dot(132, 12, 3, colours["accent"])
+    if p.level is not None:
+        c.bar(16, 128, 112, p.level, colours)
+    base.alpha_composite(c.done())
+    return base
 
 
 def data_url(img: Image.Image) -> str:
@@ -156,28 +219,43 @@ def _power_icon(size: int) -> Image.Image:
     return img.resize((size, size), Image.LANCZOS)
 
 
-def write_static_images(folder: str | Path) -> list[Path]:
-    """The images the template manifest names, at the sizes used on a real device."""
+def _on_black(img: Image.Image) -> Image.Image:
+    base = Image.new("RGBA", img.size, (0, 0, 0, 255))
+    base.alpha_composite(img)
+    return base
+
+
+def write_static_images(folder: str | Path, force: bool = False) -> list[tuple[Path, bool]]:
+    """Placeholder images the template manifest names, at the sizes used on a real device.
+
+    Files that exist are kept unless `force`, so icons exported from the user's chosen SVGs (step 5) are never
+    replaced by placeholders. Returns (path, written) for every name.
+    """
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     images = {
-        "plugin.png": _power_icon(144),
-        "category.png": _power_icon(56),
-        "icon-toggle.png": _power_icon(72),
-        "icon-level.png": _power_icon(72),
-        "key.png": draw_key(Picture(label="Light")),
-        "knob.png": draw_knob(Picture(label="Light", unit="%", level=0)),
+        "plugin.png": lambda: _power_icon(144),
+        "category.png": lambda: _power_icon(56),
+        "icon-toggle.png": lambda: _power_icon(72),
+        "icon-level.png": lambda: _power_icon(72),
+        "key.png": lambda: _on_black(_power_icon(144)),  # the key's state image, and its picture's icon at runtime
+        "knob.png": lambda: draw_knob(Picture(label="Light", unit="%", level=0)),
     }
-    written = []
-    for name, img in images.items():
-        img.save(out / name, format="PNG")
-        written.append(out / name)
-    return written
+    results = []
+    for name, make in images.items():
+        path = out / name
+        if path.exists() and not force:
+            results.append((path, False))
+            continue
+        make().save(path, format="PNG")
+        results.append((path, True))
+    return results
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("usage: python render.py <plugin>.sdPlugin/static/img", file=sys.stderr)
+    args = [a for a in sys.argv[1:] if a != "--force"]
+    if len(args) != 1:
+        print("usage: python render.py <plugin>.sdPlugin/static/img [--force]", file=sys.stderr)
         sys.exit(2)
-    for path in write_static_images(sys.argv[1]):
-        print(path)
+    for path, written in write_static_images(args[0], force="--force" in sys.argv[1:]):
+        print(f"{path} {'written' if written else 'kept (exists; --force overwrites)'}")

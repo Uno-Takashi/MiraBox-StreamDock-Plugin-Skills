@@ -176,3 +176,28 @@ test("PNG rendering at exact sizes", { skip: !hasResvg && "@resvg/resvg-js is no
   assert.equal(runNode(TOOL, ["sheet", "--png", "--out", join(dir, "sheet"), join(dir, "i.svg")]).status, 0);
   assert.ok(pngFileSize(join(dir, "sheet", "sheet.png")).width > 144);
 });
+
+test("export: chosen SVGs become the manifest's images at its sizes; others keep their files", { skip: !hasResvg && "@resvg/resvg-js is not installed" }, (t) => {
+  const dir = tempDir(t);
+  const plugin = join(dir, "com.example.light.sdPlugin");
+  mkdirSync(join(plugin, "static", "img"), { recursive: true });
+  writeFileSync(join(plugin, "manifest.json"), readFileSync(join(SCRIPTS, "..", "assets", "manifest.json")));
+  writeFileSync(join(plugin, "static", "img", "category.png"), "placeholder");
+  const final = join(dir, "design", "final");
+  mkdirSync(final, { recursive: true });
+  for (const name of ["plugin", "icon-toggle", "key", "knob", "key-on"]) writeFileSync(join(final, `${name}.svg`), ICON);
+  const dry = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /kept: static\/img\/category\.png/);
+  assert.ok(!existsSync(join(plugin, "static", "img", "plugin.png")), "a dry run writes nothing");
+  const result = runNode(TOOL, ["export", "--plugin-dir", plugin, final]);
+  assert.equal(result.status, 0, result.stderr);
+  const size = (name) => pngFileSize(join(plugin, "static", "img", name));
+  assert.deepEqual(size("plugin.png"), { width: 144, height: 144 });
+  assert.deepEqual(size("icon-toggle.png"), { width: 72, height: 72 });
+  assert.deepEqual(size("key.png"), { width: 144, height: 144 });
+  assert.deepEqual(size("knob.png"), { width: 176, height: 112 }, "the knob-only action's state image");
+  assert.deepEqual(size("key-on.png"), { width: 144, height: 144 }, "a runtime picture that is not in the manifest");
+  assert.equal(readFileSync(join(plugin, "static", "img", "category.png"), "utf8"), "placeholder");
+  assert.equal(runNode(TOOL, ["export", "--plugin-dir", plugin, join(dir, "nowhere")]).status, 2);
+});
