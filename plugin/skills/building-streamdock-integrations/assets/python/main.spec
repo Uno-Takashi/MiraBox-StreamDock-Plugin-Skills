@@ -32,8 +32,8 @@ exe = EXE(
     strip=False,
     upx=False,
     runtime_tmpdir=None,
-    # No console window on Windows (logs go to logs/plugin.log next to the executable). Stream Dock starts the
-    # macOS binary itself, so a console build opens no Terminal window there.
+    # No console window on Windows (logs go to logs/plugin.log next to the executable). On macOS Stream Dock
+    # starts the binary itself, so a console build is expected to open no Terminal window (not observed on a Mac).
     console=sys.platform != "win32",
     disable_windowed_traceback=False,
     argv_emulation=False,

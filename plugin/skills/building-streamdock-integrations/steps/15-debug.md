@@ -9,7 +9,7 @@ Goal: find the cause quickly, on the device with the user, without guessing.
 | plugin log | `logs/plugin.log` next to the plugin executable (template default) |
 | Stream Dock's log | Windows `%APPDATA%\HotSpot\StreamDock\logs\` |
 | what Stream Dock stored for placed actions | Windows `%APPDATA%\HotSpot\StreamDock\profiles\*.sdProfile\manifest.json` |
-| plugin folder | Windows `%APPDATA%\HotSpot\StreamDock\plugins\`, macOS `~/Library/Application Support/HotSpot/StreamDock/plugins/` |
+| plugin folder | Windows `%APPDATA%\HotSpot\StreamDock\plugins\`; macOS `~/Library/Application Support/HotSpot/StreamDock/plugins/` (upstream) |
 | property inspector | upstream: `http://localhost:23519/` in a browser, with developer tools |
 
 The macOS locations of the logs and profiles are not verified; look under

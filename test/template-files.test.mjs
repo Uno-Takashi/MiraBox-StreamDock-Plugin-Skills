@@ -2,7 +2,9 @@
 // release workflow that ships it.
 
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+const require = createRequire(import.meta.url);
 import { join } from "node:path";
 import { test } from "node:test";
 import { ROOT, SKILL } from "./helpers.mjs";
@@ -85,4 +87,30 @@ test("no instruction or template still names .env as the plugin's credentials fi
     }
   }
   assert.match(read("SKILL.md"), /Never open a credentials file you did\s+not create: the plugin's `credentials\.env`/);
+});
+
+test("every macOS statement in the instructions and template code is labelled as unverified", () => {
+  // The user-facing document templates (assets/doc-*.md) describe the plugin the user tests; everything else is
+  // what the agent reads or ships, so macOS facts there must say they were not seen on a Mac.
+  const { readdirSync, statSync } = require("node:fs");
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(md|py|spec)$/.test(name) && !/^doc-/.test(name)) files.push(full);
+    }
+  };
+  walk(SKILL);
+  const label = /upstream|CI only|not verified|not observed|not tried|untested|on a Mac\)/i;
+  for (const file of files) {
+    const lines = readFileSync(file, "utf8").split(/\r?\n/);
+    let heading = "";
+    lines.forEach((line, i) => {
+      if (/^#{2,3} /.test(line)) heading = line; // a section such as "Upstream-only claims" labels its lines
+      if (!/Library\/Application Support\/HotSpot|Terminal window/.test(line)) return;
+      const around = [heading, lines[i - 1], line, lines[i + 1]].join(" ");
+      assert.match(around, label, `${file.slice(SKILL.length + 1)}:${i + 1}: ${line.trim()}`);
+    });
+  }
 });

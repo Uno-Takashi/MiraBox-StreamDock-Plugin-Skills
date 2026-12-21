@@ -49,7 +49,7 @@ Ask before quitting Stream Dock or copying into its folder. Then:
    user to quit it from the tray icon (or, with consent, `taskkill /IM StreamDock.exe /F` on Windows).
 2. Copy the plugin folder into the plugins folder:
    - Windows: `%APPDATA%\HotSpot\StreamDock\plugins\`
-   - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/`
+   - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/` (upstream: not verified on a Mac)
    When updating, replace the binary and the folder contents but keep files the user created there (their
    `credentials.env`, saved state).
 3. Start Stream Dock. It reads `manifest.json` only at start-up, so new actions need this restart.
