@@ -27,7 +27,8 @@ PLUGIN_FAKE_SERVICE=1 node $SKILL_DIR/scripts/fake-streamdock.mjs --plugin-dir <
 
 ## Pack
 
-Copy the plugin folder (manifest, property inspector, images; no `logs/`) and the binaries into a zip whose
+Copy the plugin folder (manifest, property inspector, images; no `logs/`), the binaries, `LICENSE` and
+`THIRD_PARTY_NOTICES.md` (with the licence texts of the packages bundled in the binary) into a zip whose
 top-level entry is `<plugin>.sdPlugin/`. Store the macOS binary with mode 0755
 (`ZipInfo.external_attr = 0o755 << 16`), or it will not start after unzipping. Check it:
 

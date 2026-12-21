@@ -77,7 +77,8 @@ the skills CLI uses for its "universal" group of agents.
 - Distributable skill: name rules; description rules (length, third person, "Use when", no angle brackets);
   specification-only fields; string metadata; `metadata.version` equals the package version; body budget (300
   lines, about 5,000 tokens); a checklist; every supporting Markdown file linked from SKILL.md and at most one
-  folder deep; every relative link resolves; "## Contents" in long step and reference files; script and asset
+  folder deep (files inside a template folder such as `assets/python/` are copied into the user's project, not
+  read as instructions, and are exempt); every relative link resolves; "## Contents" in long step and reference files; script and asset
   paths named in the text exist; no Windows-style skill paths; no time-sensitive wording; "Stream Dock" and
   "MiraBox" spelled consistently.
 - Internal skills (`.claude/skills/*`): name and description rules, and `metadata.internal: "true"`.

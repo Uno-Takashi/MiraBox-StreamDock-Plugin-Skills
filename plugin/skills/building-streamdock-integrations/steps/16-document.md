@@ -16,6 +16,7 @@ Documents:
 - [ ] docs/development.md: setup, tests, fakes and simulator, build per OS, smoke tests, release
 - [ ] AGENTS.md (and CLAUDE.md containing @AGENTS.md): commands, layers, safety rules, gotchas
 - [ ] CHANGELOG.md: Keep a Changelog, Unreleased or the released version
+- [ ] THIRD_PARTY_NOTICES.md: the MiraboxSpace SDK notice (from the template) and the licence texts of everything bundled in the binary; shipped in the zip
 - [ ] docs/images/: screenshots or rendered pictures of every key and control-bar state used by the README
 ```
 
@@ -30,6 +31,7 @@ Templates (one file each):
 | `docs/development.md` | [../assets/doc-development.md](../assets/doc-development.md) |
 | `AGENTS.md` | [../assets/doc-agents.md](../assets/doc-agents.md) |
 | `CHANGELOG.md` | [../assets/doc-changelog.md](../assets/doc-changelog.md) |
+| `THIRD_PARTY_NOTICES.md` | copied from `../assets/python/` in step 5; add the bundled packages' licence texts |
 
 ## How
 

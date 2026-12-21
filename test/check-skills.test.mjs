@@ -80,6 +80,7 @@ test("supporting files: linked from SKILL.md, one level deep, links resolve, con
   const dir = copyRepo(t);
   const skill = join(dir, SKILL_REL);
   writeFileSync(join(skill, "references", "orphan.md"), "# Orphan\n");
+  writeFileSync(join(skill, "assets", "python", "NOTES.md"), "# Copied with the template\n");
   mkdirSync(join(skill, "references", "deep"));
   writeFileSync(join(skill, "references", "deep", "nested.md"), "# Nested\n");
   appendFileSync(join(skill, "steps", "01-plan.md"), "\nSee [missing](../references/missing.md).\n");
@@ -87,6 +88,7 @@ test("supporting files: linked from SKILL.md, one level deep, links resolve, con
   const errors = errorsOf(dir);
   assert.match(errors, /orphan\.md: is not linked from SKILL\.md/);
   assert.match(errors, /nested\.md: markdown files must sit at most one folder below SKILL\.md/);
+  assert.doesNotMatch(errors, /assets\/python\/NOTES\.md/, "files inside a template folder are copied, not read as instructions");
   assert.match(errors, /link "\.\.\/references\/missing\.md" does not resolve/);
   assert.match(errors, /protocol\.md: has \d+ lines; add a "## Contents" list/);
 });

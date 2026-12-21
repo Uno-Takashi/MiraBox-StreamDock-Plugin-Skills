@@ -1,6 +1,7 @@
 """A small MiraBox Stream Dock plugin runtime: WebSocket connection, event dispatch, action base class, logging.
 
-Derived from the MiraboxSpace StreamDock-Plugin-SDK (Python template, MIT licence). Changes: actions come from an
+Derived from the MiraboxSpace StreamDock-Plugin-SDK (Python template, MIT licence; the copyright and permission
+notice is in THIRD_PARTY_NOTICES.md, which must ship with the plugin). Changes: actions come from an
 explicit table (PyInstaller sees every module), the action learns its controller ("Keypad" / "Knob") from
 willAppear, every handler is wrapped so one failure cannot close the connection, and sends are serialised.
 """

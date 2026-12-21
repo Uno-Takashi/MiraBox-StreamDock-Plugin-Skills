@@ -31,7 +31,8 @@ Copy from this skill:
 - [`../assets/manifest.json`](../assets/manifest.json) into the plugin folder, then edit names, UUIDs, icons and
   code paths. Field reference: [../references/manifest.md](../references/manifest.md).
 - `../assets/python/` (runtime `streamdock.py`, `actions.py`, `controls.py`, `service.py`, `render.py`,
-  `main.py`, `main.spec`, `pyproject.toml`, `tests/`). It runs as is against an in-memory fake service
+  `main.py`, `main.spec`, `pyproject.toml`, `tests/`, and `THIRD_PARTY_NOTICES.md`, which carries the MIT notice
+  of the MiraboxSpace SDK that `streamdock.py` is derived from: keep it and ship it). It runs as is against an in-memory fake service
   (`PLUGIN_FAKE_SERVICE=1`), which makes a good first end-to-end test before the real client exists.
 - `../assets/property-inspector/` into `<plugin>.sdPlugin/propertyInspector/`.
 

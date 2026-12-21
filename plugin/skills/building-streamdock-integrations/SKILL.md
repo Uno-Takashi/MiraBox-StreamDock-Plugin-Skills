@@ -79,7 +79,7 @@ Stream Dock integration progress:
 | 13 | [steps/13-package-and-install.md](steps/13-package-and-install.md) | binary smoke-tested; installed if the user agreed |
 | 14 | [steps/14-release.md](steps/14-release.md) | CI builds every OS; release only if the user asked |
 | 15 | [steps/15-debug.md](steps/15-debug.md) | the user saw it work on the device |
-| 16 | [steps/16-document.md](steps/16-document.md) | every document exists and matches the code |
+| 16 | [steps/16-document.md](steps/16-document.md) | every document, the third-party notices included, exists and matches the code |
 | 17 | [steps/17-report.md](steps/17-report.md) | report delivered, claims verified |
 
 Small change to an existing plugin? Start at the step it touches, then do steps 12, 16 and 17.

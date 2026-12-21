@@ -265,8 +265,13 @@ export function checkSkill(report, root, skillDir, { internal = false, packageVe
   for (const f of mdFiles) {
     const r = rel(skillDir, f.path);
     const fileWhere = rel(root, f.path);
-    if (r.split("/").length > 2) report.error(fileWhere, "markdown files must sit at most one folder below SKILL.md (references one level deep)");
-    if (!linkedFromSkill.has(f.path)) report.error(fileWhere, "is not linked from SKILL.md; every supporting file must be one link away");
+    // Files inside a template folder (assets/<template>/...) are copied into the user's project, not read as
+    // instructions, so the one-link-away rules do not apply to them.
+    const insideTemplate = r.startsWith("assets/") && r.split("/").length > 2;
+    if (!insideTemplate) {
+      if (r.split("/").length > 2) report.error(fileWhere, "markdown files must sit at most one folder below SKILL.md (references one level deep)");
+      if (!linkedFromSkill.has(f.path)) report.error(fileWhere, "is not linked from SKILL.md; every supporting file must be one link away");
+    }
     const content = readFileSync(f.path, "utf8");
     checkProse(report, fileWhere, content);
     checkBackslashPaths(report, fileWhere, content);

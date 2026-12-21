@@ -91,10 +91,16 @@ jobs:
           missing = [str(p) for p in binaries.values() if not p.exists()]
           if missing:
               sys.exit(f"missing binaries: {missing}")
+          notices = [pathlib.Path(n) for n in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
+          missing_notices = [str(n) for n in notices if not n.exists()]
+          if missing_notices:
+              sys.exit(f"missing {missing_notices}: the zip must carry the licence and the third-party notices")
           with zipfile.ZipFile(f"dist/{plugin}.zip", "w", zipfile.ZIP_DEFLATED) as z:
               for path in sorted(pathlib.Path(plugin).rglob("*")):
                   if path.is_file() and "logs" not in path.parts:
                       z.write(path, path.as_posix())
+              for notice in notices:
+                  z.write(notice, f"{plugin}/{notice.name}")
               for name, path in binaries.items():
                   info = zipfile.ZipInfo(f"{plugin}/{name}")
                   info.external_attr = 0o755 << 16  # executable after unzipping on macOS

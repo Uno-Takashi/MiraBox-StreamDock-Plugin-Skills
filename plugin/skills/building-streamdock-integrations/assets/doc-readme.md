@@ -57,4 +57,6 @@ See `docs/development.md`. Coding agents: `AGENTS.md`.
 
 ## License
 
-[MIT]. Not affiliated with MiraBox or [the service vendor].
+[MIT]. Parts of the plugin runtime are derived from the MiraboxSpace StreamDock-Plugin-SDK (MIT); its notice and
+the licences of the packages bundled in the binary are in `THIRD_PARTY_NOTICES.md`. Not affiliated with MiraBox
+or [the service vendor].

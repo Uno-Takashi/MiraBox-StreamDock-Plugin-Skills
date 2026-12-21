@@ -1,0 +1,26 @@
+// The template's files that plugins inherit: the third-party notice of the SDK-derived runtime, and the
+// release workflow that ships it.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { ROOT, SKILL } from "./helpers.mjs";
+
+const read = (...parts) => readFileSync(join(SKILL, ...parts), "utf8");
+
+test("the SDK-derived runtime ships with the upstream MIT notice", () => {
+  const notices = read("assets", "python", "THIRD_PARTY_NOTICES.md");
+  assert.match(notices, /Copyright \(c\) 2024 MiraboxSpace/);
+  assert.match(notices, /The above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software\./);
+  assert.match(read("assets", "python", "streamdock.py"), /THIRD_PARTY_NOTICES\.md/);
+  assert.equal(notices.includes(readFileSync(join(ROOT, "LICENSE"), "utf8").split("\n").slice(4, 12).join("\n")), true, "the full permission text");
+});
+
+test("the release template puts the licence and the notices into the zip, and the docs ask for them", () => {
+  const workflow = read("assets", "release.yml");
+  assert.match(workflow, /"LICENSE", "THIRD_PARTY_NOTICES\.md"/);
+  assert.match(read("steps", "16-document.md"), /THIRD_PARTY_NOTICES\.md/);
+  assert.match(read("assets", "doc-readme.md"), /THIRD_PARTY_NOTICES\.md/);
+  assert.match(read("steps", "13-package-and-install.md"), /THIRD_PARTY_NOTICES\.md/);
+});
