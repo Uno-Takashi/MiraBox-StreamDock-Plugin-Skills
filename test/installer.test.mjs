@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { bundledSkills, install, leftovers, MARKER, packageInfo, resolveTarget, uninstall } from "../lib/installer.mjs";
+import { bundledSkills, describeLeftover, install, leftovers, MARKER, packageInfo, resolveTarget, uninstall } from "../lib/installer.mjs";
 import { isolatedEnv, ROOT, runNode, tempDir } from "./helpers.mjs";
 
 const CLI = join(ROOT, "bin", "cli.mjs");
@@ -321,6 +321,7 @@ test("list --json and uninstall report leftovers too", (t) => {
   const home = tempDir(t);
   const skills = join(home, ".claude", "skills");
   mkdirSync(join(skills, ".mirabox-streamdock-plugin-skills-staging-abc", "x.previous"), { recursive: true });
+  mkdirSync(join(skills, "x")); // the swap finished: only removing the staging folder failed
   const listed = JSON.parse(cli(["list", "--json"], home).stdout);
   assert.equal(listed.leftovers.length, 1);
   assert.equal(listed.leftovers[0].kind, "replaced");
@@ -365,4 +366,56 @@ test("a failed look for leftovers after the install keeps the results and still 
   const results = install({ target: { skillsDir: skills }, skills: [], ops: failing });
   assert.equal(results[0].action, "installed");
   assert.ok(results.some((r) => r.action === "warning" && r.warning.includes("staging-old")));
+});
+
+test("a staging folder that holds the only copy of the previous folder is never called a replaced copy", (t) => {
+  const skills = join(tempDir(t), "skills");
+  // An install killed between moving skills/x aside and moving the new copy in (or whose restore and marker
+  // write both failed): the new copy x and x.previous are in the staging folder, skills/x is gone.
+  const work = join(skills, ".mirabox-streamdock-plugin-skills-staging-kill");
+  mkdirSync(join(work, "x"), { recursive: true });
+  mkdirSync(join(work, "x.previous"));
+  writeFileSync(join(work, "x.previous", "MINE.md"), "user\n");
+  const [left] = leftovers(skills);
+  assert.equal(left.kind, "interrupted");
+  assert.match(describeLeftover(left), /move it back to .*skills.x/);
+  assert.doesNotMatch(describeLeftover(left), /replaced copy|when you no longer need it/);
+  // A new copy that reached skills/x but is still in the staging folder too (a crash while copying across
+  // devices) is not "replaced" either.
+  mkdirSync(join(skills, "x"));
+  assert.equal(leftovers(skills)[0].kind, "interrupted");
+  // Only when the new copy left the staging folder and skills/x exists did the swap finish.
+  fs.rmSync(join(work, "x"), { recursive: true });
+  assert.equal(leftovers(skills)[0].kind, "replaced");
+});
+
+test("a failed restore whose marker could not be written is still reported as a folder to move back", (t) => {
+  const skills = join(tempDir(t), "skills");
+  ownFolder(skills);
+  const real = fs.realpathSync(skills);
+  const ops = {
+    ...opsWithRename(failing("EPERM", (a, b) => b === join(real, SKILL))),
+    writeFileSync: (p, d) => { if (p.endsWith("KEPT-PREVIOUS-FOLDER.json")) { const e = new Error("ENOSPC: simulated"); e.code = "ENOSPC"; throw e; } return fs.writeFileSync(p, d); },
+  };
+  install({ target: { skillsDir: skills }, skills: [], force: true, ops });
+  const [left] = leftovers(real);
+  assert.notEqual(left.kind, "replaced");
+  assert.match(describeLeftover(left), /move it back/);
+});
+
+test("a kept folder whose previous folder was moved back is reported as safe to delete, without an empty path", (t) => {
+  const skills = join(tempDir(t), "skills");
+  ownFolder(skills);
+  const real = fs.realpathSync(skills);
+  install({ target: { skillsDir: skills }, skills: [], force: true, ops: opsWithRename(failing("EPERM", (a, b) => b === join(real, SKILL))) });
+  const [kept] = leftovers(real);
+  assert.equal(kept.kind, "kept");
+  fs.renameSync(kept.previous[0], join(real, SKILL)); // the user follows "move it back"
+  const [left] = leftovers(real);
+  assert.equal(left.kind, "emptied");
+  assert.deepEqual(left.previous, []);
+  const message = describeLeftover(left);
+  assert.match(message, /no longer holds a previous folder/);
+  assert.match(message, /delete it/);
+  assert.doesNotMatch(message, /kept at\s*:|move it back/);
 });
