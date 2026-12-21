@@ -22,7 +22,8 @@ Not yet released.
   and subagent briefs; templates for the plan, the documents, the platform test procedure and the report.
 - Templates: a manifest, a Python plugin (runtime, actions with coalesced knob writes, confirmed toggles and the
   user's chosen key icons drawn under the value, a service port with an HTTP adapter and a fake, credentials only
-  from places the user configured, a Pillow renderer that never overwrites existing images, a PyInstaller spec,
+  from places the user configured (UTF-8 with or without a byte-order mark), a Pillow renderer that never
+  overwrites existing images and can check its placeholders in CI, a PyInstaller spec,
   unit and end-to-end tests, a .gitignore and the third-party notices of the SDK-derived runtime), a
   dependency-free property inspector and a release workflow.
 - Scripts: `check-plugin.mjs` (manifest and plugin folder), `fake-streamdock.mjs` (end-to-end check against a
@@ -30,8 +31,8 @@ Not yet released.
   rendering with an optional renderer, and export of the chosen icons at the manifest's sizes).
 - Three ways to install: the Claude Code plugin `mirabox-streamdock-plugin-skills-unofficial` (marketplace
   `uno-takashi`, with its directory listing icon), the `skills` CLI, and the npm package
-  `mirabox-streamdock-plugin-skills`, whose installer stages inside the skills folder and rolls back a failed
-  swap.
+  `mirabox-streamdock-plugin-skills`, whose installer stages each attempt in its own folder inside the skills
+  folder, rolls back a failed swap and never deletes a folder it had to keep.
 - Evaluations (`evals/`), repository checks, CI on Linux, macOS and Windows, a Dev Container with locked
   features, and runbooks for maintenance and releases.
 
