@@ -50,8 +50,8 @@ Ask before quitting Stream Dock or copying into its folder. Then:
 2. Copy the plugin folder into the plugins folder:
    - Windows: `%APPDATA%\HotSpot\StreamDock\plugins\`
    - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/`
-   When updating, replace the binary and the folder contents but keep files the user created there (a `.env`,
-   saved state).
+   When updating, replace the binary and the folder contents but keep files the user created there (their
+   `credentials.env`, saved state).
 3. Start Stream Dock. It reads `manifest.json` only at start-up, so new actions need this restart.
 4. Ask the user to place the actions and confirm what they see (step 15).
 

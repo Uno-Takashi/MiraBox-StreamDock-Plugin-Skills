@@ -30,8 +30,9 @@ because each shell call starts without the variable. Links between the skill's f
 - **The user makes every user-facing choice** (the plan, go / no-go, icons, colours, control-bar layout,
   releases). Decide engineering details yourself and say why. In Claude Code ask with `AskUserQuestion` (about
   four options per question; for more candidates, ask for a sheet letter or name as free text).
-- **Secrets** are never printed, logged, committed or put into images. Never open a `.env` file you did not
-  create.
+- **Secrets** are never printed, logged, committed or put into images. Never open a credentials file you did
+  not create: the plugin's `credentials.env` (or the file `PLUGIN_CREDENTIALS_FILE` names), any `.env`, or
+  another app's token store.
 - **Default stack**: Python 3.12, websocket-client, Pillow, PyInstaller, built per OS in CI. The plugins this
   skill is based on used it and ran on a real device on Windows; their macOS builds were made and smoke-tested by
   CI only. For a Node.js plugin use the official MiraboxSpace templates instead of `assets/python/` and keep the

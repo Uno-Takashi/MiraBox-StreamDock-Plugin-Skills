@@ -43,7 +43,8 @@
 Goal: <one sentence: what to produce>
 Context: <plugin purpose, the plan's action table, decisions already made>
 Read: <files or URLs to start from>
-Do not: <touch real services/devices, read .env files, change files outside <dir>, ask the user>
+Do not: <touch real services/devices, read credentials files (credentials.env, the file PLUGIN_CREDENTIALS_FILE
+names, any .env), change files outside <dir>, ask the user>
 Done when: <checks that must pass, for example `node <skill>/scripts/svg-tools.mjs check <dir>`>
 Return: <exact shape: a table, file paths, a JSON list; sources with URLs and the date checked>
 ```

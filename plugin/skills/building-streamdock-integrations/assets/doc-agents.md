@@ -27,7 +27,8 @@ uv run --frozen ruff check . && uv run --frozen ruff format --check .
   [factory reset, firmware, ...]. Do not add writes without a source and tests. Never write to real hardware or
   call the real service without the user present and agreeing.
 - **Tests never touch the real service or device.** Use [the fakes, the simulator, the local fake server].
-  Credentials in tests come from the environment set by the test; never read `.env`.
+  Credentials in tests come from the environment set by the test; never read `credentials.env` (or the file
+  `PLUGIN_CREDENTIALS_FILE` names).
 - **Secrets** are never logged, printed or committed.
 - **Threads.** Service and device calls run off the WebSocket thread.
 - **Pictures.** Change drawing only in [the renderer]; regenerate and commit the PNGs. Mono (white on black) is

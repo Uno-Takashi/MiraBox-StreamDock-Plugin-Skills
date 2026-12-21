@@ -48,7 +48,7 @@ npm run pack:check   # npm package contents (scripts/check-pack.mjs)
 - **Scripts** never download or install anything, never read credential files, take flags (no prompts), and have
   `--help`, helpful errors and tests in `test/`.
 - **Safety.** Never install into the real `~/.claude`, `~/.agents` or other agent folders while testing: use
-  temporary HOME and project directories. Never open `.env` files. Do not push, tag or publish without the user.
+  temporary HOME and project directories. Never open `.env` or `credentials.env` files. Do not push, tag or publish without the user.
 - **Versions** agree in `package.json`, `plugin/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`
   (metadata and entry), the SKILL.md `metadata.version` and CHANGELOG.md (`npm run check`).
 - **Language.** English everywhere; "MiraBox Stream Dock" with a capital B in prose. Conventional Commits.

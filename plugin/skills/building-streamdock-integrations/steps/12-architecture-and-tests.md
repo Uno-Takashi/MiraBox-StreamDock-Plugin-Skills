@@ -31,7 +31,8 @@ directory scanning) so PyInstaller sees them.
 | Stream Dock | a WebSocket server in the test (`websockets`), or `$SKILL_DIR/scripts/fake-streamdock.mjs` |
 | time | a fake clock port, so confirmation and polling tests do not sleep |
 
-Credentials in tests come from the environment set by the test, so the plugin never reads the user's `.env`.
+Credentials in tests come from the environment set by the test, so the plugin never reads the user's
+`credentials.env` (or the file `PLUGIN_CREDENTIALS_FILE` names).
 Scripts that do touch real hardware live apart (for example `scripts/hardware_check.py`), are never run by CI,
 and are run only with the user present.
 

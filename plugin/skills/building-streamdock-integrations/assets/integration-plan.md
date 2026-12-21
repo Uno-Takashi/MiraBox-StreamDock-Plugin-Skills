@@ -37,8 +37,9 @@ Polling budget: [controls] x 86400 / [interval s] = [calls/day] against a quota 
 
 ## Credentials
 
-[What is needed, where the user gets it, where the plugin reads it (environment, then .env next to the
-executable). Never in settings, manifest or code.]
+[What is needed, where the user gets it, where the plugin reads it (the environment, or a credentials file the
+user creates: `credentials.env` next to the executable, or the file `PLUGIN_CREDENTIALS_FILE` names). Never in
+settings, manifest or code.]
 
 ## Safety
 

@@ -1,7 +1,7 @@
 """End to end: the real main.py between a fake Stream Dock (WebSocket server) and a fake light API (HTTP server).
 
 Nothing here talks to a real service or device: the plugin gets the fake API's address and a test token from the
-environment, so it reads no .env file.
+environment, so it reads no credentials file.
 """
 
 from __future__ import annotations

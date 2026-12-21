@@ -75,3 +75,14 @@ test("platforms that cannot be tested get a written test procedure, linked and r
   assert.match(read("assets", "doc-readme.md"), /## Untested[\s\S]*docs\/testing-macos\.md/);
   assert.match(read("assets", "report.md"), /Pending platform tests/);
 });
+
+test("no instruction or template still names .env as the plugin's credentials file", () => {
+  const files = ["SKILL.md", "references/subagents.md", "steps/12-architecture-and-tests.md", "steps/13-package-and-install.md", "assets/integration-plan.md", "assets/doc-agents.md", "assets/python/tests/test_e2e.py"];
+  for (const file of files) {
+    const text = read(...file.split("/"));
+    for (const line of text.split(/\r?\n/).filter((l) => /(^|[^\w])\.env\b/.test(l.replace(/credentials\.env/g, "")))) {
+      assert.match(line, /credentials\.env|any `?\.env/, `${file}: ${line.trim()}`);
+    }
+  }
+  assert.match(read("SKILL.md"), /Never open a credentials file you did\s+not create: the plugin's `credentials\.env`/);
+});

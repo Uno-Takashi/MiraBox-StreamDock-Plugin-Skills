@@ -110,7 +110,8 @@ skill is kept free of those signals:
 
 - the scripts use the Node.js standard library only, make no network requests and never install anything;
 - the optional PNG renderer is an exact npm version that the agent installs only after asking the user;
-- no script reads `.env` or other credential files; the skill tells the agent never to open a `.env` it did not
+- no script reads `.env` or other credential files; the skill tells the agent never to open a credentials file
+  (the plugin's `credentials.env`, a `.env`, another app's token store) it did not
   create (the Python template reads its own credentials only when the user's Stream Dock plugin runs);
 - no `curl | sh`, no unpinned `npx`, `uvx` or `pip install`; `npm run check` enforces this for the plugin folder.
 
