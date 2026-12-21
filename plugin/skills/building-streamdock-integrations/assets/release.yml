@@ -30,7 +30,7 @@ jobs:
         include:
           - os: windows-latest
             suffix: .exe
-          - os: macos-latest
+          - os: macos-latest      # arm64 (Apple silicon) only; Intel Macs need an x86_64 runner or universal2 (step 14)
             suffix: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

@@ -11,7 +11,11 @@ the user's machine only with consent.
 - Windows: `console=False`, so no console window opens. With no console, logs go to `logs/plugin.log` next to the
   executable (the template's logger does this) and `sys.stderr` may be `None`; guard console logging.
 - macOS: a one-file console build; Stream Dock is expected to start it without opening a Terminal window (CI
-  only: not observed on a Mac).
+  only: not observed on a Mac). A binary built on Apple silicon (`macos-latest` in CI) runs on Apple silicon
+  only (step 14 covers Intel Macs). An unsigned binary downloaded with a browser carries macOS's quarantine flag,
+  and Gatekeeper refuses to start it: unless you sign and notarise it with an Apple Developer ID, tell users to
+  run `xattr -dr com.apple.quarantine <plugins folder>/<plugin>.sdPlugin` once after unzipping (put it in the
+  README's install steps).
 - List lazily imported modules as hidden imports (for example `hid`, `PIL.ImageFont`). Exclude what you do not
   use (`tkinter`).
 

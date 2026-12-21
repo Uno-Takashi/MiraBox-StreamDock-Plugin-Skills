@@ -46,3 +46,12 @@ test("facts are not labelled verified unless they were seen on the device", () =
   assert.doesNotMatch(verified, /0755|Library\/Application Support/, "macOS-only facts are not in the verified table");
   assert.doesNotMatch(read("steps", "13-package-and-install.md"), /starts it without a Terminal window\./);
 });
+
+test("macOS distribution: the quarantine flag and the arm64-only build are documented", () => {
+  assert.match(read("assets", "doc-readme.md"), /xattr -dr com\.apple\.quarantine/);
+  assert.match(read("steps", "13-package-and-install.md"), /xattr -dr com\.apple\.quarantine/);
+  const release = read("steps", "14-release.md");
+  assert.match(release, /arm64/);
+  assert.match(release, /universal2/);
+  assert.match(read("assets", "release.yml"), /arm64 \(Apple silicon\) only/);
+});

@@ -31,7 +31,10 @@
 2. Quit Stream Dock completely (right-click the tray icon, Quit).
 3. Unzip into the plugins folder:
    - Windows: `%APPDATA%\HotSpot\StreamDock\plugins\`
-   - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/`
+   - macOS: `~/Library/Application Support/HotSpot/StreamDock/plugins/`. The binary is not signed by Apple, so
+     macOS keeps the download's quarantine flag and refuses to start it; clear the flag once:
+     `xattr -dr com.apple.quarantine ~/Library/Application\ Support/HotSpot/StreamDock/plugins/[plugin].sdPlugin`.
+     [The macOS build runs on Apple silicon (arm64) only.]
 4. [Create `credentials.env` next to the executable with `PLUGIN_SERVICE_URL=...` and `PLUGIN_SERVICE_TOKEN=...`
    (or set those environment variables, or point `PLUGIN_CREDENTIALS_FILE` at another file). The plugin reads
    nothing else, sends the token only to that service, and logs where the credentials came from, never their

@@ -16,6 +16,12 @@ names). Copy this skill's `scripts/fake-streamdock.mjs` and `scripts/lib/images.
 3. **publish** (tags only): `actions/attest-build-provenance` for the zip, then `gh release create` with the
    files and the `CHANGELOG.md` section as notes, `--verify-tag`.
 
+macOS architectures: `macos-latest` builds arm64 (Apple silicon) binaries only. For Intel Macs either add a job on
+an x86_64 runner (check GitHub's list of runner images for the Intel label, such as `macos-15-intel`) and ship a
+second macOS zip, or build `universal2` with PyInstaller, which works only when Python and every compiled
+dependency are universal2 too; otherwise state "Apple silicon only" in the README and the release notes. Unless
+the binary is signed and notarised, the README must carry the quarantine command from step 13.
+
 Keep the version in one place or test that every copy agrees (project file, `manifest.json` `Version`, the code's
 version constant); the package step fails when the tag (`v1.2.3`) does not match. Run `actionlint` on the
 workflows. Setting up CI is good subagent work (brief: "CI and release" in
