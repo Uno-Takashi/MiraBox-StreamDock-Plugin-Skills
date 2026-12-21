@@ -719,7 +719,10 @@ function commandPng(args) {
   return 0;
 }
 
-/** What `export` would write: {jobs: [{svg, png, size}], missing: [{image, expected}]}. */
+/**
+ * What `export` would write: {jobs: [{svg, png, size}], missing: [{image, expected, exists}], conflicts: [...]}.
+ * An image the manifest uses at several sizes is exported at the largest and reported as a conflict.
+ */
 export function exportPlan(pluginDir, finalDir) {
   let manifest;
   try {
@@ -728,10 +731,16 @@ export function exportPlan(pluginDir, finalDir) {
     throw new UsageError(`cannot read ${join(pluginDir, "manifest.json")}: ${e.message}`);
   }
   const wanted = new Map(); // image path in the plugin folder -> size
+  const uses = new Map(); // image path -> every size it is used at
   const add = (image, size) => {
     if (typeof image !== "string" || !image) return;
-    const path = image.replace(/^\.\//, "");
-    wanted.set(extname(path) ? path : `${path}.png`, size);
+    const raw = image.replace(/^\.\//, "");
+    const path = extname(raw) ? raw : `${raw}.png`;
+    const seen = uses.get(path) ?? [];
+    if (!seen.some(([w, h]) => w === size[0] && h === size[1])) seen.push(size);
+    uses.set(path, seen);
+    const current = wanted.get(path);
+    if (!current || size[0] * size[1] > current[0] * current[1]) wanted.set(path, size);
   };
   add(manifest.Icon, [144, 144]);
   add(manifest.CategoryIcon, [56, 56]);
@@ -752,20 +761,29 @@ export function exportPlan(pluginDir, finalDir) {
     if (byName.has(name)) {
       jobs.push({ svg: byName.get(name), png: join(pluginDir, image), size });
       byName.delete(name);
-    } else missing.push({ image, expected: `${join(finalDir, name)}.svg` });
+    } else missing.push({ image, expected: `${join(finalDir, name)}.svg`, exists: existsSync(join(pluginDir, image)) });
   }
+  const conflicts = [...uses]
+    .filter(([, sizes]) => sizes.length > 1)
+    .map(([image, sizes]) => ({ image, sizes, exported: wanted.get(image) }));
   for (const [name, svg] of byName) {
     jobs.push({ svg, png: join(pluginDir, imageDir, `${name}.png`), size: name.startsWith("knob") ? [176, 112] : [144, 144] });
   }
-  return { jobs, missing };
+  return { jobs, missing, conflicts };
 }
 
 function commandExport(args) {
   const options = parseOptions(args, { "plugin-dir": "value", color: "value", "dry-run": "flag" });
   if (!options["plugin-dir"] || options._.length !== 1) throw new UsageError("export needs --plugin-dir <folder>.sdPlugin and the folder of chosen SVGs");
   if (options.color) hexToRgb(options.color);
-  const { jobs, missing } = exportPlan(options["plugin-dir"], options._[0]);
-  for (const m of missing) console.log(`kept: ${m.image} (no ${m.expected})`);
+  const { jobs, missing, conflicts } = exportPlan(options["plugin-dir"], options._[0]);
+  const size = ([w, h]) => `${w}x${h}`;
+  for (const c of conflicts) {
+    console.log(`warning: ${c.image} is used at ${c.sizes.map(size).join(", ")}; exported at ${size(c.exported)}: give each use its own file`);
+  }
+  for (const m of missing) {
+    console.log(m.exists ? `kept: ${m.image} (no ${m.expected})` : `missing: ${m.image} (no ${m.expected}, and no file yet)`);
+  }
   if (options["dry-run"]) {
     for (const j of jobs) console.log(`would write: ${j.png} ${j.size[0]}x${j.size[1]} from ${j.svg}`);
     return 0;

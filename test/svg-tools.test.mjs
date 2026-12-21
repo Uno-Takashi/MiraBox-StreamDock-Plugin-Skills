@@ -225,3 +225,22 @@ test("the renderer lookup and the documented install folder agree, with and with
   writeFileSync(join(pkg, "index.js"), "module.exports = { Resvg: class {} };");
   assert.equal(runNode(TOOL, ["renderer"], { env }).status, 0);
 });
+
+test("export: an image used at several sizes is reported, and absent images are called missing", (t) => {
+  const dir = tempDir(t);
+  const plugin = join(dir, "com.example.reuse.sdPlugin");
+  mkdirSync(plugin, { recursive: true });
+  // As upstream templates do: one picture for the plugin icon, the category icon and an action icon.
+  writeFileSync(join(plugin, "manifest.json"), JSON.stringify({
+    Icon: "static/img/logo", CategoryIcon: "static/img/logo", Actions: [{ UUID: "com.example.reuse.a", Icon: "static/img/logo", States: [{ Image: "static/img/state" }] }],
+  }));
+  const final = join(dir, "final");
+  mkdirSync(final);
+  writeFileSync(join(final, "logo.svg"), ICON);
+  const result = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /warning: static\/img\/logo\.png is used at 144x144, 56x56, 72x72; exported at 144x144/);
+  assert.match(result.stdout, /would write: .*logo\.png 144x144/);
+  assert.match(result.stdout, /missing: static\/img\/state\.png \(no .*state\.svg, and no file yet\)/);
+  assert.doesNotMatch(result.stdout, /kept: static\/img\/state\.png/);
+});
