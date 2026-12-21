@@ -47,7 +47,7 @@ Semantic Versioning, read for this project (still `0.x`, so a breaking change bu
 
 | Change since `<P>` | Bump |
 |---|---|
-| Fixes only: corrected facts in steps or references, template or script bug fixes, installer fixes, security updates of the template's locked dependencies | patch `0.1.0 -> 0.1.1` |
+| Fixes only: corrected facts in steps or references, template or script bug fixes, installer fixes, security updates of the template's dependency versions | patch `0.1.0 -> 0.1.1` |
 | New steps, references, assets or scripts; new installer commands or options; a changed workflow the agent follows; a changed skill `description` (it changes when the skill triggers) | minor `0.1.1 -> 0.2.0` |
 | Breaking: a renamed or removed skill (`building-streamdock-integrations`), plugin (`mirabox-streamdock-plugin-skills-unofficial`) or marketplace (`uno-takashi`); removed installer commands or flags; a higher Node.js minimum in `engines` | minor while `0.x` (major from `1.0.0`) |
 

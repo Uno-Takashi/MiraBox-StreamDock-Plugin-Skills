@@ -43,7 +43,7 @@ Colour themes offered through the `theme` setting: [accent, status].
 
 ## Regenerating
 
-- Source SVGs: `design/icons/`; mockup templates: `design/knob/`
+- Source SVGs: `design/icons/`; control-bar layouts and states: `design/control-bar-*.svg`, `design/states.json`
 - PNGs for the plugin: [command]
 - Sheets: [command]
 - Device pictures are rendered by [`render.py`]; screenshots for the README by [command].

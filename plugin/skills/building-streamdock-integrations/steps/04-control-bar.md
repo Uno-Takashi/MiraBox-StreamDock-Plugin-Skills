@@ -44,8 +44,10 @@ List the states the data can be in, with realistic sample values. The starting `
    node $SKILL_DIR/scripts/svg-tools.mjs mockup design/control-bar-a.svg --states design/states.json --out design/knob/mockups
    node $SKILL_DIR/scripts/svg-tools.mjs sheet --size knob --columns 3 --png --title "Control bar round 1" --out docs/design/control-bar-round-1 design/knob/mockups
    ```
-   `--columns` is the number of themes in `states.json` (three in the starting file). Without the PNG renderer
-   the sheet command writes the HTML and SVG and exits 3 (see step 3, "PNG renderer").
+   Run `mockup` once per layout file into the same folder (file names start with the layout's name, so each
+   layout's rows stay together). `--columns` is the number of themes in `states.json` (three in the starting
+   file). Without the PNG renderer the sheet command writes the HTML and SVG and exits 3 (see step 3, "PNG
+   renderer").
 3. Look at the PNG: values fit, nothing is clipped, low and charging are tellable at a glance, the mono column
    still works without colour. If there is no PNG, say you could not look and ask the user to open `sheet.html`.
 

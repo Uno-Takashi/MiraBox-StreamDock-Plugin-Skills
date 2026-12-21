@@ -72,7 +72,11 @@ access to the repository):
 5. **Listing details** come from `plugin.json` and the README; change them in the repository, not in the portal.
 6. **Data handling**: the plugin reads no personal data, stores nothing, sends nothing to any service, keeps no
    data, and is not aimed at people under 18. (Plugins the user builds with the skill may talk to the user's own
-   services; that happens in their code, not in this plugin.)
+   services; that happens in their code, not in this plugin.) If a reviewer asks about credentials: the bundled
+   Python template is example code for the user's own Stream Dock plugin; when that plugin runs inside Stream Dock
+   it reads its service token from the environment or a `.env` next to its executable and sends it only to the
+   service the user configured. Claude Code does not run it outside the user's tests (which use fakes), and the
+   plugin README says so.
 7. **Compliance**: contact email and the four acknowledgements.
 8. **Review and submit**: choose GitHub push webhook or scheduled checks, the auto-publish setting, then
    **Submit for review**. When the first version passes, select **Publish**.
