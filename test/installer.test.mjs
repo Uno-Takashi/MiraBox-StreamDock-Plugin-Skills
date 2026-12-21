@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { bundledSkills, install, leftovers, MARKER, packageInfo, resolveTarget } from "../lib/installer.mjs";
+import { bundledSkills, install, leftovers, MARKER, packageInfo, resolveTarget, uninstall } from "../lib/installer.mjs";
 import { isolatedEnv, ROOT, runNode, tempDir } from "./helpers.mjs";
 
 const CLI = join(ROOT, "bin", "cli.mjs");
@@ -288,4 +288,81 @@ test("each attempt stages in its own folder, removed afterwards", (t) => {
   assert.deepEqual(results.map((r) => r.action), ["installed", "installed"]);
   assert.equal(new Set(made).size, 2, "one staging folder per skill");
   assert.deepEqual(readdirSync(skills).sort(), ["skill-a", "skill-b"], "no staging folder left");
+});
+
+test("a staging folder that cannot be removed after a successful swap is not reported as a failed restore", (t) => {
+  const skills = join(tempDir(t), "skills");
+  ownFolder(skills);
+  const base = opsWithRename((a, b, real) => real(a, b));
+  const ops = { ...base, rmSync: (path, options) => { if (/-staging-/.test(path) && !path.endsWith(".previous")) { const e = new Error("EBUSY: simulated"); e.code = "EBUSY"; throw e; } return fs.rmSync(path, options); } };
+  const results = install({ target: { skillsDir: skills }, skills: [], force: true, ops });
+  assert.equal(results[0].action, "replaced");
+  assert.match(results[0].warning, /could not remove the temporary folder/);
+  assert.ok(!results.some((r) => r.action === "warning"), "this run's own folder is not reported again as an earlier one");
+  const [left] = leftovers(fs.realpathSync(skills));
+  assert.equal(left.kind, "replaced", "it holds the replaced copy, not a folder that could not be put back");
+  const later = install({ target: { skillsDir: skills }, skills: [] });
+  const warning = later.find((r) => r.action === "warning");
+  assert.match(warning.warning, /finished but could not remove its staging folder/);
+  assert.doesNotMatch(warning.warning, /could not put a folder back/);
+});
+
+test("a folder kept after a failed restore is marked, so later runs say so", (t) => {
+  const skills = join(tempDir(t), "skills");
+  ownFolder(skills);
+  const ops = opsWithRename(failing("EPERM", (a, b) => b === join(fs.realpathSync(skills), SKILL)));
+  install({ target: { skillsDir: skills }, skills: [], force: true, ops });
+  const [left] = leftovers(fs.realpathSync(skills));
+  assert.equal(left.kind, "kept");
+  assert.ok(existsSync(join(left.path, "KEPT-PREVIOUS-FOLDER.json")));
+});
+
+test("list --json and uninstall report leftovers too", (t) => {
+  const home = tempDir(t);
+  const skills = join(home, ".claude", "skills");
+  mkdirSync(join(skills, ".mirabox-streamdock-plugin-skills-staging-abc", "x.previous"), { recursive: true });
+  const listed = JSON.parse(cli(["list", "--json"], home).stdout);
+  assert.equal(listed.leftovers.length, 1);
+  assert.equal(listed.leftovers[0].kind, "replaced");
+  assert.match(listed.leftovers[0].warning, /replaced copy/);
+  const removed = uninstall({ target: { skillsDir: skills }, skills: [] });
+  assert.ok(removed.some((r) => r.action === "warning" && /replaced copy/.test(r.warning)));
+  assert.match(cli(["uninstall"], home).stdout, /warning: .*replaced copy/);
+});
+
+test("an unreadable staging folder is reported, and does not hide the others or fail list", { skip: (process.platform === "win32" || process.getuid?.() === 0) && "needs POSIX permissions and a non-root user" }, (t) => {
+  const home = tempDir(t);
+  const skills = join(home, ".claude", "skills");
+  const locked = join(skills, ".mirabox-streamdock-plugin-skills-staging-locked");
+  mkdirSync(locked, { recursive: true });
+  mkdirSync(join(skills, ".mirabox-streamdock-plugin-skills-staging-open"), { recursive: true });
+  chmodSync(locked, 0o000);
+  try {
+    const result = cli(["list"], home);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /cannot read the staging folder .*staging-locked/);
+    assert.match(result.stdout, /unfinished staging folder .*staging-open/);
+    const installed = install({ target: { skillsDir: skills }, skills: [] });
+    assert.equal(installed[0].action, "installed");
+    const warnings = installed.filter((r) => r.action === "warning").map((r) => r.warning).join("\n");
+    assert.match(warnings, /cannot read/);
+    assert.match(warnings, /unfinished/);
+  } finally {
+    chmodSync(locked, 0o755);
+  }
+});
+
+test("a failed look for leftovers after the install keeps the results and still names the leftovers", (t) => {
+  const skills = join(tempDir(t), "skills");
+  mkdirSync(join(skills, ".mirabox-streamdock-plugin-skills-staging-old", "x.previous"), { recursive: true });
+  let calls = 0;
+  const counting = { ...opsWithRename((a, b, real) => real(a, b)), realpathSync: (p) => (calls++, fs.realpathSync(p)) };
+  install({ target: { skillsDir: skills }, skills: [], ops: counting });
+  const last = calls;
+  fs.rmSync(join(skills, SKILL), { recursive: true, force: true });
+  calls = 0;
+  const failing = { ...counting, realpathSync: (p) => { if (++calls === last) { const e = new Error("EACCES: simulated"); e.code = "EACCES"; throw e; } return fs.realpathSync(p); } };
+  const results = install({ target: { skillsDir: skills }, skills: [], ops: failing });
+  assert.equal(results[0].action, "installed");
+  assert.ok(results.some((r) => r.action === "warning" && r.warning.includes("staging-old")));
 });
