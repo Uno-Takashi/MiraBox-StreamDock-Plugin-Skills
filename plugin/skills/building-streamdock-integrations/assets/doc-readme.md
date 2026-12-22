@@ -1,6 +1,7 @@
 # [Plugin name]
 
-[One sentence: what it shows and controls on a MiraBox Stream Dock.]
+[One sentence: what it shows and controls on a MiraBox Stream Dock.] Unofficial: not affiliated with or endorsed
+by MiraBox [or the service vendor].
 
 ![The key and the control bar](docs/images/overview.png)
 
@@ -60,11 +61,13 @@ follow docs/testing-macos.md and send back the results."]
 
 ## Safety
 
-[What the plugin writes to the service or device, and what it never sends.] Details: `docs/protocol.md`.
+[What the plugin writes to the service or device, and what it never sends.] Details:
+`specs/[001-name]/contracts/[service].md`; the rules: `.specify/memory/constitution.md`.
 
 ## Development
 
-See `docs/development.md`. Coding agents: `AGENTS.md`.
+See `docs/development.md`. Coding agents: `AGENTS.md`. How it was specified, researched and designed (GitHub
+Spec Kit): `specs/[001-name]/` and the constitution in `.specify/memory/constitution.md`.
 
 ## License
 

@@ -8,9 +8,11 @@
   {"query": "ストリームドックのつまみで部屋のエアコンの温度を変えたい", "should_trigger": true},
   {"query": "Show CPU and GPU temperatures, fan speeds and free disk space on my N4 Pro control bar", "should_trigger": true},
   {"query": "Put my AI assistant's daily usage from all my devices on a Stream Dock knob", "should_trigger": true},
+  {"query": "Use spec-kit to plan a new Stream Dock plugin for my Key Light: spec, plan and tasks first", "should_trigger": true},
   {"query": "Write a Python script that calls the Philips Hue API to dim my lights", "should_trigger": false},
   {"query": "Create an Elgato Stream Deck plugin with the @elgato/streamdeck SDK", "should_trigger": false},
   {"query": "Design an app icon for my iOS weather app", "should_trigger": false},
   {"query": "Set up a GitHub Actions release workflow for my Rust CLI", "should_trigger": false},
-  {"query": "Fix the WebSocket reconnect logic in my chat server", "should_trigger": false}
+  {"query": "Fix the WebSocket reconnect logic in my chat server", "should_trigger": false},
+  {"query": "Run specify init and write a constitution for my Django web app", "should_trigger": false}
 ]

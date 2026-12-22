@@ -1,4 +1,4 @@
-# Step 12: Architecture and tests
+# Step 13: Architecture and tests
 
 Goal: code split so the rules can be tested without hardware or network, and a test suite that proves the
 plugin works end to end against fakes.
@@ -43,7 +43,7 @@ and are run only with the user present.
 - end to end: start the real `main.py` between a fake Stream Dock and a fake service, play `willAppear`, a key
   press and a knob turn, assert the commands the service received and the pictures sent back. The template has
   one: `../assets/python/tests/test_e2e.py`;
-- the packaged binary: the same end-to-end scenario against the built executable in CI (step 13);
+- the packaged binary: the same end-to-end scenario against the built executable in CI (step 14);
 - versions agree (project, manifest, version module) and the images are up to date.
 
 Aim for 90 % branch coverage as the verified plugins do. Lint and format in CI.

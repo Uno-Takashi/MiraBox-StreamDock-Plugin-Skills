@@ -42,7 +42,7 @@ List the states the data can be in, with realistic sample values. The starting `
    state in mono and colour side by side (the `mockup` command prints the matching `sheet` command):
    ```bash
    node $SKILL_DIR/scripts/svg-tools.mjs mockup design/control-bar-a.svg --states design/states.json --out design/knob/mockups
-   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size knob --columns 3 --png --title "Control bar round 1" --out docs/design/control-bar-round-1 design/knob/mockups
+   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size knob --columns 3 --png --title "Control bar round 1" --out specs/001-light/design/control-bar-round-1 design/knob/mockups
    ```
    Run `mockup` once per layout file into the same folder (file names start with the layout's name, so each
    layout's rows stay together). `--columns` is the number of themes in `states.json` (three in the starting
@@ -58,9 +58,11 @@ Ask two things (`AskUserQuestion`): which layout, and which colour themes to off
 
 ## 4. Record and hand over
 
-Add the control-bar part to `docs/design.md` ([../assets/doc-design.md](../assets/doc-design.md)): sheets,
-layouts and themes shown, the choice, the state colours. Step 11 implements the renderer to match the chosen
-mockup and step 10 adds the `theme` setting; keep the theme names identical in the renderer (the template's
+Add the control-bar part to `specs/<NNN-name>/design.md` ([../assets/speckit-design.md](../assets/speckit-design.md)): sheets,
+layouts and themes shown, the choice, the state colours. Step 12 implements the renderer to match the chosen
+mockup and step 11 adds the `theme` setting; keep the theme names identical in the renderer (the template's
 `render.py` has `mono`, `status` and `accent`) and in the property inspector's select.
 
-Done when the user chose a layout and themes and `docs/design.md` records it.
+The control-bar states shown here are the states of `data-model.md` (step 5): keep the names identical.
+
+Done when the user chose a layout and themes and `specs/<NNN-name>/design.md` records it.

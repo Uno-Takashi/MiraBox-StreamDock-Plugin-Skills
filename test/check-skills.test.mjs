@@ -86,7 +86,7 @@ test("supporting files: linked from SKILL.md, one level deep, links resolve, con
   writeFileSync(join(skill, "assets", "python", "NOTES.md"), "# Copied with the template\n");
   mkdirSync(join(skill, "references", "deep"));
   writeFileSync(join(skill, "references", "deep", "nested.md"), "# Nested\n");
-  appendFileSync(join(skill, "steps", "01-plan.md"), "\nSee [missing](../references/missing.md).\n");
+  appendFileSync(join(skill, "steps", "01-specify.md"), "\nSee [missing](../references/missing.md).\n");
   edit(join(skill, "references", "protocol.md"), (s) => s.replace("## Contents", "## Overview"));
   const errors = errorsOf(dir);
   assert.match(errors, /orphan\.md: is not linked from SKILL\.md/);
@@ -102,18 +102,18 @@ test("body budget, Windows paths, time-sensitive wording, terminology, unknown s
   edit(skillMd, (s) => `${s}\nRun scripts\\check-plugin.mjs as of 2025 with the Stream Deck and the Mirabox app.\nAlso scripts/nope.mjs.\n${"line\n".repeat(320)}`);
   const notes = join(dir, SKILL_REL, "references", "hardware-notes.md");
   edit(notes, (s) => `${s}\nA third plugin was in development when this skill was written.\n`);
-  const step = join(dir, SKILL_REL, "steps", "08-keys.md");
+  const step = join(dir, SKILL_REL, "steps", "09-keys.md");
   edit(step, (s) => `${s}\nThe firmware was still being developed. The Windows build is still being written.\n`);
-  edit(join(dir, SKILL_REL, "steps", "09-knobs.md"), (s) => `${s}\nThe guides were being built.\n`);
+  edit(join(dir, SKILL_REL, "steps", "10-knobs.md"), (s) => `${s}\nThe guides were being built.\n`);
   const errors = errorsOf(dir);
   assert.match(errors, /body has \d+ lines/);
   assert.match(errors, /Windows-style path/);
   assert.match(errors, /time-sensitive wording "as of 2025"/);
   assert.match(errors, /hardware-notes\.md: time-sensitive wording "when this skill was written"/);
   assert.match(errors, /time-sensitive wording "was in development"/);
-  assert.match(errors, /08-keys\.md: time-sensitive wording "was still being developed"/);
-  assert.match(errors, /08-keys\.md: time-sensitive wording "is still being written"/);
-  assert.match(errors, /09-knobs\.md: time-sensitive wording "were being built"/);
+  assert.match(errors, /09-keys\.md: time-sensitive wording "was still being developed"/);
+  assert.match(errors, /09-keys\.md: time-sensitive wording "is still being written"/);
+  assert.match(errors, /10-knobs\.md: time-sensitive wording "were being built"/);
   assert.match(errors, /not "Stream Deck"/);
   assert.match(errors, /capital B/);
   assert.match(errors, /names scripts\/nope\.mjs/);
@@ -200,11 +200,11 @@ test("evaluations: at least three, each with prompt, expected output and asserti
 
 test("ordinary uses of words such as currently are warnings, not errors", (t) => {
   const dir = copyRepo(t);
-  const step = join(dir, SKILL_REL, "steps", "08-keys.md");
+  const step = join(dir, SKILL_REL, "steps", "09-keys.md");
   edit(step, (s) => `${s}\nRedraw the currently selected device while the zip is being built.\n`);
   const report = checkRepository(dir);
   assert.equal(report.errors.join("\n"), "");
   const warnings = report.warnings.join("\n");
-  assert.match(warnings, /08-keys\.md: "currently" may describe a moment in time/);
-  assert.match(warnings, /08-keys\.md: "is being built" may describe a moment in time/);
+  assert.match(warnings, /09-keys\.md: "currently" may describe a moment in time/);
+  assert.match(warnings, /09-keys\.md: "is being built" may describe a moment in time/);
 });

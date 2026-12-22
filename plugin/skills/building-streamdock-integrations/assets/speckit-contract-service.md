@@ -1,7 +1,15 @@
-# [Protocol / Service] reference
+# contracts/[service].md for a Stream Dock plugin
+
+`specs/<NNN-name>/contracts/[service].md` (Phase 1 of `speckit-plan`, kept current in step 8): every request
+the plugin sends to the service or device. Name the file after it (`contracts/hue-api.md`,
+`contracts/mouse-hid.md`). Copy the block below.
+
+```markdown
+# Contract: [plugin name] -> [service or device]
 
 Everything [plugin name] sends to [service or device], how it is encoded, where it comes from and what was
-verified. Every request in the code is listed here; add new ones in the same change.
+verified. Every request in the code is listed here; add new ones in the same change. Sources and the reasoning
+behind each choice are in `../research.md`.
 
 ## Sources
 
@@ -34,10 +42,12 @@ Rate limits: [quota]. Polling: [intervals]. Status lag measured: [values, date].
 
 ## Safety rules
 
-- Only the writes in the table above are sent, enforced by [the allow-list in `domain/gate.py`].
+- Only the writes in the table above are sent, enforced by [the allow-list in `domain/gate.py`] (constitution
+  principle I).
 - Never sent: [factory reset, firmware, ...].
 - Writes to real hardware are tried only with the owner present.
 
 ## Untested
 
 - [models, firmware versions, OSes not tried]
+```

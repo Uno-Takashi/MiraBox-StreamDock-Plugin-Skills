@@ -1,8 +1,12 @@
-# Design decisions
+# Design: [plugin name]
+
+<!-- specs/<NNN-name>/design.md: the icon, colour and control-bar rounds (steps 3 and 4) and the user's picks.
+     Sheets live next to it in specs/<NNN-name>/design/; plan.md links this file; the state names are the
+     states of data-model.md. -->
 
 ## Icons
 
-Round 1 (monochrome, [YYYY-MM-DD]): `docs/design/icons-round-1/sheet.png`
+Round 1 (monochrome, [YYYY-MM-DD]): [design/icons-round-1/sheet.png](design/icons-round-1/sheet.png)
 
 | Label | Family | Description |
 |---|---|---|
@@ -12,7 +16,7 @@ Round 1 (monochrome, [YYYY-MM-DD]): `docs/design/icons-round-1/sheet.png`
 
 Chosen: **[C]**. Changes asked for: [the plug's cord from A].
 
-Round 2 (colour, [YYYY-MM-DD]): `docs/design/colour-round-1/sheet.png`
+Round 2 (colour, [YYYY-MM-DD]): [design/colour-round-1/sheet.png](design/colour-round-1/sheet.png)
 
 | Label | Treatment | Colours |
 |---|---|---|
@@ -23,7 +27,7 @@ Chosen: **[B]**. Off state: [same icon, #5a5a5a].
 
 ## Control bar
 
-Mockups ([YYYY-MM-DD]): `docs/design/control-bar-round-1/sheet.png`; states: normal, low, critical, charging,
+Mockups ([YYYY-MM-DD]): [design/control-bar-round-1/sheet.png](design/control-bar-round-1/sheet.png); states: normal, low, critical, charging,
 muted, offline, pending, not configured.
 
 | Layout | Description |
@@ -43,7 +47,8 @@ Colour themes offered through the `theme` setting: [accent, status].
 
 ## Regenerating
 
-- Source SVGs: `design/icons/`; control-bar layouts and states: `design/control-bar-*.svg`, `design/states.json`
+- Source SVGs (repository root): `design/icons/`, `design/colour/`, the chosen ones in `design/final/`;
+  control-bar layouts and states: `design/control-bar-*.svg`, `design/states.json`
 - PNGs for the plugin: [command]
 - Sheets: [command]
 - Device pictures are rendered by [`render.py`]; screenshots for the README by [command].

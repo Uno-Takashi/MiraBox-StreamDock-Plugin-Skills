@@ -52,7 +52,7 @@
 
 ## Built and smoke-tested in CI only
 
-Never tried on a Mac: treat as likely, and leave a test procedure for the user (step 13).
+Never tried on a Mac: treat as likely, and leave a test procedure for the user (step 14).
 
 | Fact | Detail |
 |---|---|

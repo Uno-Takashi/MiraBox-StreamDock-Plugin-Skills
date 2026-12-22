@@ -1,9 +1,10 @@
 # Step 3: Icons - monochrome SVG first, colour second, the user picks at each stage
 
 Goal: one icon per action and state, chosen by the user from candidates, rendered to PNG for the device, with
-the choice recorded in `docs/design.md`.
+the choice recorded in the feature's `specs/<NNN-name>/design.md`.
 
-Work in the plugin repository: design sources in `design/`, the sheets shown to the user in `docs/design/`.
+Work in the plugin repository: design sources in `design/` (the build reads `design/final/`), the sheets shown
+to the user in the feature folder, `specs/<NNN-name>/design/` (the commands below use `specs/001-light`).
 Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
 
 ## Contents
@@ -39,7 +40,7 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
 5. Build the sheet at the real key size (pass folders, not globs; the order is by file name, labels A, B, C...
    are per file and `labels.json` maps them):
    ```bash
-   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size key --png --title "Icons round 1" --out docs/design/icons-round-1 design/icons
+   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size key --png --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
    ```
    Monochrome icons are drawn white on black. Look at `sheet.png` yourself before showing it. Without the PNG
    renderer the command writes `sheet.html` and `sheet.svg` and then exits 3; that is not a failure, but you
@@ -60,8 +61,8 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
    `class="accent"` parts in the accent), `gradient` (lines painted with an accent gradient), `pastel` (a pale
    tile with dark lines of the accent hue), `neon` (glowing accent lines on black; the glow is a filter, fine for
    PNG), and `off` (dim grey).
-2. Sheet again (`--title "Colour round 1"`, `--out docs/design/colour-round-1 design/colour`), look at it, ask
-   again. Iterate.
+2. Sheet again (`--title "Colour round 1"`, `--out specs/001-light/design/colour-round-1 design/colour`), look
+   at it, ask again. Iterate.
 
 A precedent from one of the verified plugins: its author compared dark, pastel tile, gradient tile, aurora and
 neon/fluorescent families, chose one, then asked to change one member of it. Its knob pictures stayed white-only
@@ -74,7 +75,7 @@ extension: the manifest's image file names (for the template: `plugin.svg`, `cat
 `icon-level.svg`, `key.svg`) plus the key's runtime pictures (`key-on.svg`, `key-off.svg` for a toggle). This
 folder is the single source of the device icons.
 
-The PNGs are made in step 5, once the plugin folder exists, by `svg-tools.mjs export`, which renders every
+The PNGs are made in step 6, once the plugin folder exists, by `svg-tools.mjs export`, which renders every
 file at the size the manifest uses for it. The scaffold's placeholder generator never overwrites an existing
 image, so the exported icons stay. Ship PNG: upstream says `setImage` accepts URL-encoded SVG Tiny 1.2 data URLs,
 but that is not verified here; use SVG on the device only if the feasibility step tested it on the user's device.
@@ -101,9 +102,9 @@ plugin's Pillow renderer from the SVG's shapes, as the verified plugins drew the
 
 ## Record the decision
 
-Fill the icon part of [../assets/doc-design.md](../assets/doc-design.md) as `docs/design.md`: the sheets
-(kept in `docs/design/`), the families and treatments shown, what the user chose and changed, and the commands
-that regenerate the PNGs. Commit the source SVGs.
+Fill the icon part of [../assets/speckit-design.md](../assets/speckit-design.md) as
+`specs/<NNN-name>/design.md`: the sheets (kept in `specs/<NNN-name>/design/`), the families and treatments
+shown, what the user chose and changed, and the commands that regenerate the PNGs. Commit the source SVGs.
 
 Done when the user chose icons and colours, the chosen SVGs are in `design/final/` under the image names and
-`docs/design.md` records it.
+`specs/<NNN-name>/design.md` records it.

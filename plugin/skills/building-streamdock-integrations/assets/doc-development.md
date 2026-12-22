@@ -16,11 +16,19 @@ main.py, main.spec             entry point and PyInstaller build
 [package]/application/         use cases, ports, monitors
 [package]/adapters/            service client, Stream Dock runtime and controllers, renderer, simulator
 [plugin].sdPlugin/             manifest, property inspector, images (what Stream Dock loads)
+.specify/, specs/              GitHub Spec Kit: constitution, per-feature spec, research, design, plan, tasks
 design/, docs/                 design sources, documents
 tests/                         unit, adapter and end-to-end tests
 ```
 
 Dependency rule: inner layers never import outer ones (`tests/test_architecture.py`).
+
+## Specs (GitHub Spec Kit [1.5.1])
+
+The rules every change is checked against: `.specify/memory/constitution.md`. Each feature has a folder in
+`specs/`: `spec.md`, `research.md` (feasibility and decisions), `design.md`, `plan.md`, `data-model.md`,
+`contracts/`, `quickstart.md` (how to run and try it) and `tasks.md`. A change starts with `speckit-specify`
+([or by hand in the same layout]); `.specify/feature.json` is local state and not committed.
 
 ## Running without the real service or device
 
@@ -50,7 +58,8 @@ only at start-up). Logs: `logs/plugin.log` next to the executable.
 ## Images
 
 `[scripts/make_images.py]` writes `[plugin].sdPlugin/static/img` and `docs/images`. Run it after changing the
-renderer and commit the PNGs; CI fails when they are out of date. Design sources and sheets: `docs/design.md`.
+renderer and commit the PNGs; CI fails when they are out of date. Design decisions and sheets:
+`specs/[001-name]/design.md`.
 
 ## Releasing
 

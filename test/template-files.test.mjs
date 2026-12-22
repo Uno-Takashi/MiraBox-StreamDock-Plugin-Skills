@@ -22,9 +22,9 @@ test("the SDK-derived runtime ships with the upstream MIT notice", () => {
 test("the release template puts the licence and the notices into the zip, and the docs ask for them", () => {
   const workflow = read("assets", "release.yml");
   assert.match(workflow, /"LICENSE", "THIRD_PARTY_NOTICES\.md"/);
-  assert.match(read("steps", "16-document.md"), /THIRD_PARTY_NOTICES\.md/);
+  assert.match(read("steps", "17-document.md"), /THIRD_PARTY_NOTICES\.md/);
   assert.match(read("assets", "doc-readme.md"), /THIRD_PARTY_NOTICES\.md/);
-  assert.match(read("steps", "13-package-and-install.md"), /THIRD_PARTY_NOTICES\.md/);
+  assert.match(read("steps", "14-package-and-install.md"), /THIRD_PARTY_NOTICES\.md/);
 });
 
 test("the plugin README discloses everything the workflow downloads or fetches, and the step asks first", () => {
@@ -32,7 +32,7 @@ test("the plugin README discloses everything the workflow downloads or fetches, 
   for (const disclosed of [/Web research/, /`uv lock` and `uv sync` download/, /`hidapi`/, /PNG renderer/, /credentials\.env/]) {
     assert.match(readme, disclosed);
   }
-  assert.match(read("steps", "05-scaffold.md"), /Ask the user once before the first set-up/);
+  assert.match(read("steps", "06-scaffold.md"), /Ask the user once before the first set-up/);
   assert.doesNotMatch(read("assets", "python", "service.py"), /"\.env"/, "the template never reads a generic .env");
 });
 
@@ -46,24 +46,24 @@ test("facts are not labelled verified unless they were seen on the device", () =
   const notes = read("references", "hardware-notes.md");
   const verified = notes.slice(notes.indexOf("## Verified on a real device"), notes.indexOf("## Built and smoke-tested in CI only"));
   assert.doesNotMatch(verified, /0755|Library\/Application Support/, "macOS-only facts are not in the verified table");
-  assert.doesNotMatch(read("steps", "13-package-and-install.md"), /starts it without a Terminal window\./);
+  assert.doesNotMatch(read("steps", "14-package-and-install.md"), /starts it without a Terminal window\./);
 });
 
 test("macOS distribution: the quarantine flag and the arm64-only build are documented", () => {
   assert.match(read("assets", "doc-readme.md"), /xattr -dr com\.apple\.quarantine/);
-  assert.match(read("steps", "13-package-and-install.md"), /xattr -dr com\.apple\.quarantine/);
-  const release = read("steps", "14-release.md");
+  assert.match(read("steps", "14-package-and-install.md"), /xattr -dr com\.apple\.quarantine/);
+  const release = read("steps", "15-release.md");
   assert.match(release, /arm64/);
   assert.match(release, /universal2/);
   assert.match(read("assets", "release.yml"), /arm64 \(Apple silicon\) only/);
 });
 
-test("the template ships a .gitignore (as gitignore, which npm keeps) and step 5 copies it", () => {
+test("the template ships a .gitignore (as gitignore, which npm keeps) and step 6 copies it", () => {
   const ignore = read("assets", "python", "gitignore");
   for (const entry of ["logs/", ".venv/", "build/", "dist/", "__pycache__/", "credentials.env"]) {
     assert.ok(ignore.split(/\r?\n/).includes(entry), `missing ${entry}`);
   }
-  assert.match(read("steps", "05-scaffold.md"), /assets\/python\/gitignore` to the repository root as `\.gitignore`/);
+  assert.match(read("steps", "06-scaffold.md"), /assets\/python\/gitignore` to the repository root as `\.gitignore`/);
 });
 
 test("platforms that cannot be tested get a written test procedure, linked and reported", () => {
@@ -72,14 +72,14 @@ test("platforms that cannot be tested get a written test procedure, linked and r
     assert.ok(template.includes(section), `the template has ${section}`);
   }
   assert.match(read("SKILL.md"), /\(assets\/doc-testing-platform\.md\)/);
-  assert.match(read("steps", "13-package-and-install.md"), /docs\/testing-<platform>\.md/);
-  assert.match(read("steps", "16-document.md"), /docs\/testing-<platform>\.md/);
+  assert.match(read("steps", "14-package-and-install.md"), /docs\/testing-<platform>\.md/);
+  assert.match(read("steps", "17-document.md"), /docs\/testing-<platform>\.md/);
   assert.match(read("assets", "doc-readme.md"), /## Untested[\s\S]*docs\/testing-macos\.md/);
   assert.match(read("assets", "report.md"), /Pending platform tests/);
 });
 
 test("no instruction or template still names .env as the plugin's credentials file", () => {
-  const files = ["SKILL.md", "references/subagents.md", "steps/12-architecture-and-tests.md", "steps/13-package-and-install.md", "assets/integration-plan.md", "assets/doc-agents.md", "assets/python/tests/test_e2e.py"];
+  const files = ["SKILL.md", "references/subagents.md", "steps/13-architecture-and-tests.md", "steps/14-package-and-install.md", "assets/speckit-constitution.md", "assets/speckit-plan.md", "references/spec-kit.md", "assets/doc-agents.md", "assets/python/tests/test_e2e.py"];
   for (const file of files) {
     const text = read(...file.split("/"));
     for (const line of text.split(/\r?\n/).filter((l) => /(^|[^\w])\.env\b/.test(l.replace(/credentials\.env/g, "")))) {
@@ -116,7 +116,7 @@ test("every macOS statement in the instructions and template code is labelled as
 });
 
 test("the Windows sensor guidance attributes the Defender detection correctly and cites it", () => {
-  const step = read("steps", "07-service-client.md");
+  const step = read("steps", "08-service-client.md");
   assert.match(step, /VulnerableDriver:WinNT\/Winring0/);
   assert.match(step, /support\.microsoft\.com\/en-us\/windows\/security\/threat-malware-protection\/microsoft-defender-antivirus-alert-vulnerabledriver-winnt-winring0/);
   assert.match(step, /github\.com\/Rem0o\/FanControl\.Releases\/discussions\/3017/);
@@ -127,11 +127,52 @@ test("the Windows sensor guidance attributes the Defender detection correctly an
 test("the docs describe the kept-alive willAppear rule the template implements", () => {
   const runtime = read("assets", "python", "streamdock.py");
   assert.match(runtime, /elif not action\.visible:[^\n]*\r?\n\s*action\.visible = True\r?\n\s*action\.on_reappeared\(\)/);
-  for (const file of [["steps", "06-connect.md"], ["references", "protocol.md"]]) {
+  for (const file of [["steps", "07-connect.md"], ["references", "protocol.md"]]) {
     const text = read(...file).replace(/\s+/g, " ");
     assert.match(text, /only while (?:the context|it) is visible/, `${file.join("/")}: a repeated willAppear is ignored only while visible`);
     assert.match(text, /on_reappeared/, `${file.join("/")}: names the hook that resumes a kept-alive instance`);
     assert.match(text, /restart polling/, `${file.join("/")}: polling stops while hidden and restarts`);
     assert.doesNotMatch(text, /keep (?:running|working) (?:while )?hidden/, `${file.join("/")}: kept-alive instances do not keep polling`);
   }
+});
+
+test("documents follow the Spec Kit layout: no step or template still writes the old docs/ files", () => {
+  const { readdirSync } = require("node:fs");
+  const files = ["SKILL.md", ...["steps", "references", "assets"].flatMap((dir) => readdirSync(join(SKILL, dir)).filter((f) => f.endsWith(".md")).map((f) => `${dir}/${f}`))];
+  for (const file of files) {
+    const text = read(...file.split("/"));
+    assert.doesNotMatch(text, /docs\/(?:plan|feasibility|design|protocol|service)\.md|docs\/design\//, `${file} still names an old document`);
+  }
+  for (const [file, pattern] of [
+    ["steps/01-specify.md", /speckit-constitution[\s\S]*speckit-specify[\s\S]*speckit-clarify/],
+    ["steps/02-feasibility.md", /specs\/<NNN-name>\/research\.md/],
+    ["steps/03-icons.md", /specs\/<NNN-name>\/design\.md/],
+    ["steps/04-control-bar.md", /specs\/<NNN-name>\/design\.md/],
+    ["steps/05-plan-and-tasks.md", /speckit-plan[\s\S]*speckit-tasks[\s\S]*speckit-analyze/],
+    ["steps/08-service-client.md", /contracts\/<service>\.md/],
+    ["steps/17-document.md", /speckit-converge/],
+    ["steps/18-report.md", /Spec Kit documents/],
+  ]) assert.match(read(...file.split("/")), pattern, file);
+});
+
+test("the constitution template holds every safety rule", () => {
+  const text = read("assets", "speckit-constitution.md").replace(/\s+/g, " ");
+  for (const rule of [/never call the real/, /allow-list in the domain layer \(the write gate\)/, /are never sent/, /owner present/,
+    /never logged, printed, committed/, /Tests are written before the code/, /network off and no device/, /inner layer imports an outer one/,
+    /labelled "upstream"/, /not affiliated with or endorsed by MiraBox/, /English/]) {
+    assert.match(text, rule, String(rule));
+  }
+});
+
+test("Spec Kit is installed only after asking, at an exact version, with a fallback, and the plugin README says so", () => {
+  const reference = read("references", "spec-kit.md");
+  assert.match(reference, /## Install \(ask first\)/);
+  assert.match(reference, /uv tool install specify-cli==\d+\.\d+\.\d+/);
+  assert.match(reference, /## Without Spec Kit \(the user declined\)/);
+  assert.match(reference, /Never install into this skill's repository/);
+  assert.match(read("steps", "01-specify.md"), /install it, use the user's own install, or write the layout\s+by hand/);
+  const readme = readFileSync(join(ROOT, "plugin", "README.md"), "utf8");
+  assert.match(readme, /uv tool install specify-cli==\d+\.\d+\.\d+/);
+  assert.match(readme, /specify init/);
+  assert.match(readme, /If you decline/);
 });

@@ -111,7 +111,7 @@ def test_the_check_mode_refuses_to_guess_which_images_are_chosen_icons(tmp_path,
 
     images = tmp_path / "img"
     write_static_images(images)
-    solid(images / "key.png", (255, 0, 0, 255))  # the user's chosen icon, exported in step 5
+    solid(images / "key.png", (255, 0, 0, 255))  # the user's chosen icon, exported in step 6
     assert main([str(images), "--check"]) == 2, "--design-final is required"
     assert main([str(images), "--check", "--design-final", str(tmp_path / "typo")]) == 2, "a wrong path stops"
     err = capsys.readouterr().err

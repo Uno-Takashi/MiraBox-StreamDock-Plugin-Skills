@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Guidance for AI coding agents working on this repository. Humans: see README.md and docs/development.md.
-`CLAUDE.md` contains only `@AGENTS.md`.
+`CLAUDE.md` contains only `@AGENTS.md`. The project's rules are in `.specify/memory/constitution.md` (GitHub
+Spec Kit); each feature's spec, research, design, plan, contracts and tasks are in `specs/<NNN-name>/`.
 
 ## What this is
 
@@ -21,9 +22,18 @@ uv run --frozen ruff check . && uv run --frozen ruff format --check .
 
 [domain, application, adapters, composition root; what lives where; enforced by tests/test_architecture.py]
 
+## Spec Kit
+
+- Changes start with a spec: a new feature folder through `speckit-specify` (or a revision of the current one),
+  then `speckit-plan`, `speckit-tasks`, `speckit-analyze`, the work, `speckit-converge`. In Claude Code these
+  are `/speckit-<command>`.
+- The constitution overrides other guidance; change it only through `speckit-constitution`.
+- Keep `contracts/` exact: every request and Stream Dock event the code uses is listed there.
+
 ## Rules
 
-- **Safety.** Only the writes in `docs/protocol.md` ("Requests used") are sent, through [the gate]. Never send
+- **Safety.** Only the writes in `specs/[001-name]/contracts/[service].md` ("Requests used") are sent, through
+  [the gate]. Never send
   [factory reset, firmware, ...]. Do not add writes without a source and tests. Never write to real hardware or
   call the real service without the user present and agreeing.
 - **Tests never touch the real service or device.** Use [the fakes, the simulator, the local fake server].

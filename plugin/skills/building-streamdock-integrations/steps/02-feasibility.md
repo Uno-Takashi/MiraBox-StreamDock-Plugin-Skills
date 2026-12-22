@@ -1,7 +1,8 @@
 # Step 2: Feasibility check (go / no-go)
 
-Goal: before any scaffolding, show that the integration can work, what it will not do, and what stays
-untested; the user approves a go, a go with limits, or a stop. The result is kept as `docs/feasibility.md`.
+Goal: before any design or scaffolding, show that the integration can work, what it will not do, and what
+stays untested; the user approves a go, a go with limits, or a stop. The result is the first part of the
+feature's `specs/<NNN-name>/research.md` (Spec Kit's Phase 0 research, written before `speckit-plan` runs).
 
 ## 1. Research in parallel
 
@@ -37,7 +38,9 @@ one status, enumerate HID devices) and ask first. Never write during this step.
 
 ## 3. Decide and write it down
 
-Fill [../assets/doc-feasibility.md](../assets/doc-feasibility.md). The verdict is one of:
+Write `specs/<NNN-name>/research.md` from [../assets/speckit-research.md](../assets/speckit-research.md): the
+verdict and each technical finding as Decision / Rationale / Alternatives considered, with the sources, probes
+and risks. The verdict is one of:
 
 - **Go**: every planned control can be built.
 - **Go with limits**: some controls or OSes cannot (say which, and the alternative).
@@ -50,7 +53,9 @@ List the risks and everything that will stay untested (for example "macOS build 
 Show a five-line summary (verdict, interface and source, auth, limits, untested) and the path of the full
 report. Ask the user to choose: Go / Go with limits / Stop. Do not scaffold before the answer.
 
-Save the report as `docs/feasibility.md` in the plugin repository folder (created in step 1) and keep it current
-when later steps learn something new (for example a status lag measured with the user).
+Record the user's answer in the verdict. A go with limits changes the spec: update `spec.md` (the story, a
+requirement or an assumption) so the spec and the research agree. Keep `research.md` current when later steps
+learn something new (for example a status lag measured with the user). On a stop, keep the research: it says
+why.
 
-Done when the user approved go (or chose to stop) and the report is saved.
+Done when the user approved go (or chose to stop) and `research.md` records it.

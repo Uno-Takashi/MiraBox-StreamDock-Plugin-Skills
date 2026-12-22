@@ -1,4 +1,4 @@
-# Step 6: Connect to Stream Dock
+# Step 7: Connect to Stream Dock
 
 Goal: the plugin process starts from Stream Dock's arguments, registers, routes events to one controller per
 placed instance, and sends commands back, without ever blocking the WebSocket thread.

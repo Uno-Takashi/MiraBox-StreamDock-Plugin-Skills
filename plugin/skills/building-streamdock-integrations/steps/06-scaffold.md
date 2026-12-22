@@ -1,4 +1,4 @@
-# Step 5: Scaffold the plugin
+# Step 6: Scaffold the plugin
 
 Goal: a repository with the plugin folder, a manifest that passes `check-plugin.mjs`, and the runtime files.
 
@@ -19,9 +19,10 @@ Default (Python, as in the verified plugins):
 ```
 .
 ├── main.py, main.spec          entry point and PyInstaller build (the binary name = CodePathWin / CodePathMac)
-├── <package>/ or src/<package>/ domain, application, adapters (step 12)
+├── <package>/ or src/<package>/ domain, application, adapters (step 13)
 ├── com.yourname.light.sdPlugin/ what Stream Dock loads: manifest.json, propertyInspector/, static/img/
-├── design/, docs/              design sources and documents (steps 3, 4, 16)
+├── .specify/, specs/<NNN-name>/ Spec Kit: constitution; spec, research, design, plan, tasks (steps 1 to 5)
+├── design/, docs/              design sources (steps 3, 4), user and developer documents (step 17)
 ├── scripts/                    image generation, packaging, smoke tests
 └── tests/                      unit, adapter and end-to-end tests (fakes only)
 ```
@@ -39,7 +40,7 @@ Copy from this skill:
   `dist/`, `__pycache__/` and `credentials.env` out of git; it ships without the dot because npm drops files named
   `.gitignore`).
 
-The binary is not committed into the plugin folder; packaging copies it in (step 13).
+The binary is not committed into the plugin folder; packaging copies it in (step 14).
 
 For a Node.js plugin, start from the official MiraboxSpace template instead of `../assets/python/` and keep the
 manifest, checks and the rest of this workflow.

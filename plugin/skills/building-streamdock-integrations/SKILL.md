@@ -1,8 +1,8 @@
 ---
 name: building-streamdock-integrations
-description: Builds MiraBox Stream Dock plugins whose keys, knobs (dials) and N4 Pro control-bar displays connect to other services - cloud APIs, local apps, USB/HID devices and operating-system settings. Runs a step-by-step workflow from planning and a feasibility check, through icon and control-bar design choices made with the user, the manifest, the WebSocket protocol, the service client, key and knob behaviour, the property inspector, images, tests against fakes, packaging and release, to the plugin's documentation and a final report, with templates and validation scripts. Use when the user wants to create, extend or debug a Stream Dock, StreamDock or MiraBox plugin, action, key, knob, dial or property inspector that talks to an API, an app, a device or a system setting, even if they only describe the button they want.
+description: Builds MiraBox Stream Dock plugins whose keys, knobs (dials) and N4 Pro control-bar displays connect to other services - cloud APIs, local apps, USB/HID devices and operating-system settings. Runs a step-by-step workflow that keeps the project's documents the GitHub Spec Kit way (constitution, spec, research, plan, contracts, tasks): from the spec and a feasibility check, through icon and control-bar design choices made with the user, the plan and tasks, the manifest, the WebSocket protocol, the service client, key and knob behaviour, the property inspector, images, tests against fakes, packaging and release, to the plugin's documentation and a final report, with templates and validation scripts. Use when the user wants to create, extend or debug a Stream Dock, StreamDock or MiraBox plugin, action, key, knob, dial or property inspector that talks to an API, an app, a device or a system setting, even if they only describe the button they want.
 license: MIT
-compatibility: The scripts need Node.js 18 or later and nothing else. PNG rendering of SVG is optional and needs @resvg/resvg-js, installed only with the user's agreement. The Python plugin template needs Python 3.12+ with websocket-client and Pillow.
+compatibility: The scripts need Node.js 18 or later and nothing else. PNG rendering of SVG is optional and needs @resvg/resvg-js, installed only with the user's agreement. GitHub Spec Kit (specify-cli 1.5.1, needs uv and Python 3.11+) is optional and installed only with the user's agreement; without it the same document layout is written by hand. The Python plugin template needs Python 3.12+ with websocket-client and Pillow.
 metadata:
   version: "0.1.0"
   repository: "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills"
@@ -25,10 +25,11 @@ because each shell call starts without the variable. Links between the skill's f
 - **Never touch the real service or the real device from tests.** Tests use fakes, a simulator and local fake
   servers. The plugin reads its credentials from the environment first, so tests never read the user's secrets.
 - **Ask before anything real.** Read-only probes of the user's account or device, writes to a real device,
-  copying into Stream Dock's plugins folder, quitting Stream Dock, tagging and publishing: only with the user's
-  consent, and writes to hardware only with the user present.
-- **The user makes every user-facing choice** (the plan, go / no-go, icons, colours, control-bar layout,
-  releases). Decide engineering details yourself and say why. In Claude Code ask with `AskUserQuestion` (about
+  installing tools outside the project (Spec Kit, the PNG renderer), copying into Stream Dock's plugins folder,
+  quitting Stream Dock, tagging and publishing: only with the user's consent, and writes to hardware only with
+  the user present.
+- **The user makes every user-facing choice** (the spec, go / no-go, icons, colours, control-bar layout, the
+  plan and tasks, releases). Decide engineering details yourself and say why. In Claude Code ask with `AskUserQuestion` (about
   four options per question; for more candidates, ask for a sheet letter or name as free text).
 - **Secrets** are never printed, logged, committed or put into images. Never open a credentials file you did
   not create: the plugin's `credentials.env` (or the file `PLUGIN_CREDENTIALS_FILE` names), any `.env`, or
@@ -37,7 +38,11 @@ because each shell call starts without the variable. Links between the skill's f
   skill is based on used it and ran on a real device on Windows; their macOS builds were made and smoke-tested by
   CI only. For a Node.js plugin use the official MiraboxSpace templates instead of `assets/python/` and keep the
   rest of this workflow.
-- **Leave documentation, not only code**, and finish with a report whose every claim was checked.
+- **Leave documentation the GitHub Spec Kit way**, not only code: the project's rules in
+  `.specify/memory/constitution.md`, each feature's spec, research, design, plan, data model, contracts,
+  quickstart and tasks in `specs/<NNN-name>/`, user documents at the repository root. Installing Spec Kit is an
+  outside install: ask first; without it, write the same layout by hand
+  ([references/spec-kit.md](references/spec-kit.md)). Finish with a report whose every claim was checked.
 
 ## Workflow
 
@@ -45,46 +50,50 @@ Copy this checklist into your reply and tick it off as you go. Read each step's 
 
 ```
 Stream Dock integration progress:
-- [ ] 1 Plan: what each control shows and does
-- [ ] 2 Feasibility check: go / no-go approved by the user, docs/feasibility.md
-- [ ] 3 Icons: monochrome SVG candidates, user picks, colour treatments, user picks
-- [ ] 4 Control-bar design: layouts x states, mono and colour side by side, user picks
-- [ ] 5 Scaffold: plugin folder and manifest, check-plugin passes
-- [ ] 6 Connect to Stream Dock: runtime registers, fake-streamdock run passes
-- [ ] 7 Service client: port, adapter, credentials, timeouts, docs/protocol.md or docs/service.md
-- [ ] 8 Keys
-- [ ] 9 Knobs
-- [ ] 10 Property inspector
-- [ ] 11 Images: render the chosen designs, PNG data URLs, resend on change
-- [ ] 12 Architecture and tests: layers, fakes, end-to-end with a fake Stream Dock
-- [ ] 13 Package and install (with consent)
-- [ ] 14 Release: CI per OS, one zip, checksums, provenance
-- [ ] 15 Debug on the device with the user
-- [ ] 16 Document: README, docs/, AGENTS.md, CHANGELOG, all checked against the code
-- [ ] 17 Report to the user, in the user's language, every claim verified
+- [ ] 1 Specify: Spec Kit (asked first) or the layout by hand, constitution with the safety rules, spec.md confirmed
+- [ ] 2 Feasibility check: go / no-go approved by the user, in research.md
+- [ ] 3 Icons: monochrome SVG candidates, user picks, colour treatments, user picks, in design.md
+- [ ] 4 Control-bar design: layouts x states, mono and colour side by side, user picks, in design.md
+- [ ] 5 Plan and tasks: plan, data model, contracts, quickstart, tasks.md; analyze clean; user approved
+- [ ] 6 Scaffold: plugin folder and manifest, check-plugin passes
+- [ ] 7 Connect to Stream Dock: runtime registers, fake-streamdock run passes
+- [ ] 8 Service client: port, adapter, credentials, timeouts, the service contract exact
+- [ ] 9 Keys
+- [ ] 10 Knobs
+- [ ] 11 Property inspector
+- [ ] 12 Images: render the chosen designs, PNG data URLs, resend on change
+- [ ] 13 Architecture and tests: layers, fakes, end-to-end with a fake Stream Dock
+- [ ] 14 Package and install (with consent)
+- [ ] 15 Release: CI per OS, one zip, checksums, provenance
+- [ ] 16 Debug on the device with the user
+- [ ] 17 Document: Spec Kit files current, converge, README, docs/, AGENTS.md, CHANGELOG, all checked against the code
+- [ ] 18 Report to the user, in the user's language, every claim verified
 ```
 
 | Step | Read | Done when |
 |---|---|---|
-| 1 | [steps/01-plan.md](steps/01-plan.md) | the user confirmed the plan |
-| 2 | [steps/02-feasibility.md](steps/02-feasibility.md) | the user approved go (or chose to stop) |
-| 3 | [steps/03-icons.md](steps/03-icons.md) | icons and colours chosen, chosen SVGs in `design/final/`, choice recorded |
-| 4 | [steps/04-control-bar.md](steps/04-control-bar.md) | layout and themes chosen, choice recorded |
-| 5 | [steps/05-scaffold.md](steps/05-scaffold.md) | chosen icons exported, `check-plugin.mjs` reports no errors |
-| 6 | [steps/06-connect.md](steps/06-connect.md) | `fake-streamdock.mjs` sees register and images |
-| 7 | [steps/07-service-client.md](steps/07-service-client.md) | client tested against a fake; requests documented |
-| 8 | [steps/08-keys.md](steps/08-keys.md) | press behaviour tested |
-| 9 | [steps/09-knobs.md](steps/09-knobs.md) | rotate and press behaviour tested |
-| 10 | [steps/10-property-inspector.md](steps/10-property-inspector.md) | settings save and lists fill |
-| 11 | [steps/11-images.md](steps/11-images.md) | sizes right, identical images not resent |
-| 12 | [steps/12-architecture-and-tests.md](steps/12-architecture-and-tests.md) | all tests pass without hardware or network |
-| 13 | [steps/13-package-and-install.md](steps/13-package-and-install.md) | binary smoke-tested; installed if the user agreed; a test procedure for each platform not tried |
-| 14 | [steps/14-release.md](steps/14-release.md) | CI builds every OS; release only if the user asked |
-| 15 | [steps/15-debug.md](steps/15-debug.md) | the user saw it work on the device |
-| 16 | [steps/16-document.md](steps/16-document.md) | every document, the third-party notices included, exists and matches the code |
-| 17 | [steps/17-report.md](steps/17-report.md) | report delivered, claims verified |
+| 1 | [steps/01-specify.md](steps/01-specify.md) | the constitution holds the safety rules; the user confirmed `spec.md` |
+| 2 | [steps/02-feasibility.md](steps/02-feasibility.md) | the user approved go (or chose to stop); `research.md` records it |
+| 3 | [steps/03-icons.md](steps/03-icons.md) | icons and colours chosen, chosen SVGs in `design/final/`, recorded in `design.md` |
+| 4 | [steps/04-control-bar.md](steps/04-control-bar.md) | layout and themes chosen, recorded in `design.md` |
+| 5 | [steps/05-plan-and-tasks.md](steps/05-plan-and-tasks.md) | plan, data model, contracts, quickstart and tasks approved; analyze clean |
+| 6 | [steps/06-scaffold.md](steps/06-scaffold.md) | chosen icons exported, `check-plugin.mjs` reports no errors |
+| 7 | [steps/07-connect.md](steps/07-connect.md) | `fake-streamdock.mjs` sees register and images |
+| 8 | [steps/08-service-client.md](steps/08-service-client.md) | client tested against a fake; every request in the contract |
+| 9 | [steps/09-keys.md](steps/09-keys.md) | press behaviour tested |
+| 10 | [steps/10-knobs.md](steps/10-knobs.md) | rotate and press behaviour tested |
+| 11 | [steps/11-property-inspector.md](steps/11-property-inspector.md) | settings save and lists fill |
+| 12 | [steps/12-images.md](steps/12-images.md) | sizes right, identical images not resent |
+| 13 | [steps/13-architecture-and-tests.md](steps/13-architecture-and-tests.md) | all tests pass without hardware or network |
+| 14 | [steps/14-package-and-install.md](steps/14-package-and-install.md) | binary smoke-tested; installed if the user agreed; a test procedure for each platform not tried |
+| 15 | [steps/15-release.md](steps/15-release.md) | CI builds every OS; release only if the user asked |
+| 16 | [steps/16-debug.md](steps/16-debug.md) | the user saw it work on the device |
+| 17 | [steps/17-document.md](steps/17-document.md) | Spec Kit files and root documents match the code; converge reports converged |
+| 18 | [steps/18-report.md](steps/18-report.md) | report delivered, claims verified, the Spec Kit documents linked |
 
-Small change to an existing plugin? Start at the step it touches, then do steps 12, 16 and 17.
+Steps 6 to 17 work through `tasks.md` phase by phase and tick each task (step 5 maps the phases to the steps).
+A change to an existing plugin is a new feature folder: steps 1 and 5 (with step 2 if the interface changes,
+3 or 4 if the look changes), the steps its tasks touch, then 13, 17 and 18.
 
 ## Feedback loops
 
@@ -106,8 +115,9 @@ plugin command you give it and listens on 127.0.0.1.
 Hand independent work that returns a result to subagents, in parallel where possible: researching each API,
 protocol or platform for the feasibility check, drawing icon candidates per action, rendering preview sheets,
 writing tests against fakes, setting up CI and release, drafting documents, and an independent code review.
-Keep with the main agent: every question to the user, every approval and consent, actions on real services or
-devices, merging the pieces, and checking subagent results against the code. Brief templates:
+Keep with the main agent: every question to the user, every approval and consent, the Spec Kit commands (each
+ends in a user review), actions on real services or devices, merging the pieces, and checking subagent results
+against the code. Brief templates:
 [references/subagents.md](references/subagents.md).
 
 ## Gotchas (verified on a real device)
@@ -139,32 +149,41 @@ documentation) or "CI only" (built and smoke-tested in CI, never tried on a Mac)
 
 ## Reference files
 
+- [references/spec-kit.md](references/spec-kit.md): the Spec Kit version the skill is based on, how to detect,
+  install (with consent) and initialise it, its commands, the folder layout, and the layout by hand. Read in
+  steps 1 and 5.
 - [references/protocol.md](references/protocol.md): every event and command with its JSON, verified or
-  upstream-only. Read in steps 6 to 11.
+  upstream-only. Read in steps 7 to 12.
 - [references/manifest.md](references/manifest.md): manifest fields, controller values, image sizes. Read in
-  step 5 and whenever `check-plugin.mjs` complains.
+  step 6 and whenever `check-plugin.mjs` complains.
 - [references/hardware-notes.md](references/hardware-notes.md): what was verified on which device, OS and
   version, what is upstream-only, and the sources.
 - [references/subagents.md](references/subagents.md): what to delegate and brief templates.
 
 ## Templates
 
-Copy and fill; do not leave placeholders. Code templates are tested in this skill's CI.
+Copy and fill; do not leave placeholders. Code templates are tested in this skill's CI. The Spec Kit templates
+add the Stream Dock parts to Spec Kit's own documents; they do not replace Spec Kit's templates.
 
 | Template | Use in step |
 |---|---|
-| [assets/integration-plan.md](assets/integration-plan.md) | 1 |
-| [assets/doc-feasibility.md](assets/doc-feasibility.md) | 2 (becomes `docs/feasibility.md`) |
-| [assets/doc-design.md](assets/doc-design.md) | 3, 4 (becomes `docs/design.md`) |
+| [assets/speckit-constitution.md](assets/speckit-constitution.md) | 1 (`.specify/memory/constitution.md`) |
+| [assets/speckit-spec.md](assets/speckit-spec.md) | 1 (`spec.md`) |
+| [assets/speckit-research.md](assets/speckit-research.md) | 2, 5 (`research.md`) |
+| [assets/speckit-design.md](assets/speckit-design.md) | 3, 4 (`design.md`, sheets in `design/` beside it) |
 | `svg-tools.mjs init` (icon template, control-bar layout, states and themes) | 3, 4 |
-| `assets/manifest.json` | 5 |
-| `assets/python/` (runtime, actions, service port, renderer, PyInstaller spec, end-to-end test) | 5 to 13 |
-| [assets/doc-protocol.md](assets/doc-protocol.md) | 7 (becomes `docs/protocol.md` or `docs/service.md`) |
-| `assets/property-inspector/` (`index.html`, `pi.js`, `pi.css`) | 10 |
-| `assets/release.yml` | 14 |
-| [assets/doc-readme.md](assets/doc-readme.md) | 16 (becomes `README.md`) |
-| [assets/doc-development.md](assets/doc-development.md) | 16 (becomes `docs/development.md`) |
-| [assets/doc-agents.md](assets/doc-agents.md) | 16 (becomes `AGENTS.md`) |
-| [assets/doc-changelog.md](assets/doc-changelog.md) | 16 (becomes `CHANGELOG.md`) |
-| [assets/doc-testing-platform.md](assets/doc-testing-platform.md) | 13, 16 (becomes `docs/testing-<platform>.md` for each untested platform) |
-| [assets/report.md](assets/report.md) | 17 |
+| [assets/speckit-plan.md](assets/speckit-plan.md) | 5 (`plan.md`) |
+| [assets/speckit-data-model.md](assets/speckit-data-model.md) | 5 (`data-model.md`) |
+| [assets/speckit-contract-streamdock.md](assets/speckit-contract-streamdock.md) | 5 (`contracts/streamdock.md`) |
+| [assets/speckit-contract-service.md](assets/speckit-contract-service.md) | 5, 8 (`contracts/<service>.md`) |
+| [assets/speckit-quickstart.md](assets/speckit-quickstart.md) | 5 (`quickstart.md`) |
+| `assets/manifest.json` | 6 |
+| `assets/python/` (runtime, actions, service port, renderer, PyInstaller spec, end-to-end test) | 6 to 14 |
+| `assets/property-inspector/` (`index.html`, `pi.js`, `pi.css`) | 11 |
+| `assets/release.yml` | 15 |
+| [assets/doc-readme.md](assets/doc-readme.md) | 17 (`README.md`) |
+| [assets/doc-development.md](assets/doc-development.md) | 17 (`docs/development.md`) |
+| [assets/doc-agents.md](assets/doc-agents.md) | 17 (`AGENTS.md`) |
+| [assets/doc-changelog.md](assets/doc-changelog.md) | 17 (`CHANGELOG.md`) |
+| [assets/doc-testing-platform.md](assets/doc-testing-platform.md) | 14, 17 (`docs/testing-<platform>.md` for each untested platform) |
+| [assets/report.md](assets/report.md) | 18 |
