@@ -192,3 +192,12 @@ test("an initialised project is told apart from a by-hand layout, and every chec
   assert.doesNotMatch(record, /byte-for-byte unchanged, and `check-prerequisites\.sh` found the documents\./);
   assert.match(record, /Feature directory not found/);
 });
+
+test("defects and code-only fixes stay in the existing feature folder; new behaviour gets a new one", () => {
+  const skill = read("SKILL.md").replace(/\s+/g, " ");
+  assert.match(skill, /A new or changed behaviour .* new feature folder/);
+  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder: start at the step the fix touches, update the affected files in the existing feature folder.*then steps 13, 17 and 18/);
+  const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
+  assert.match(reference, /a defect against the agreed spec or a code-only fix is fixed in place/);
+  assert.match(read("assets", "doc-agents.md").replace(/\s+/g, " "), /A defect or a code-only fix updates the existing feature folder/);
+});

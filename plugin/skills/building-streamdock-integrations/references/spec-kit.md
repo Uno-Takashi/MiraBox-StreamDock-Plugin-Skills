@@ -143,8 +143,10 @@ Design sources the build reads stay in `design/` (`design/final/` feeds the icon
 (`specs/001-light`, then `specs/002-...`), unless `.specify/init-options.json` sets `feature_numbering` to
 `timestamp`. It records the active folder in `.specify/feature.json`, which is local state (Spec Kit's
 `.gitignore` excludes it); later commands read it, or `SPECIFY_FEATURE_DIRECTORY`. A git branch is optional:
-when the project uses one, name it like the folder (`001-light`). A later change to a released plugin is a new
-feature folder (`speckit-specify` again), not an edit of the delivered one.
+when the project uses one, name it like the folder (`001-light`). A new or changed behaviour of a released
+plugin is a new feature folder (`speckit-specify` again); a defect against the agreed spec or a code-only fix is
+fixed in place: update the affected documents of the existing feature folder (upstream: Spec Kit's
+"evolving specs" guide).
 
 ## Without Spec Kit (the user declined)
 

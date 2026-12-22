@@ -24,9 +24,10 @@ uv run --frozen ruff check . && uv run --frozen ruff format --check .
 
 ## Spec Kit
 
-- Changes start with a spec: a new feature folder through `speckit-specify` (or a revision of the current one),
-  then `speckit-plan`, `speckit-tasks`, `speckit-analyze`, the work, `speckit-converge`. In Claude Code these
-  are `/speckit-<command>`.
+- New or changed behaviour starts with a spec: a new feature folder through `speckit-specify`, then
+  `speckit-plan`, `speckit-tasks`, `speckit-analyze`, the work, `speckit-converge`. In Claude Code these are
+  `/speckit-<command>`. A defect or a code-only fix updates the existing feature folder's affected documents
+  (contract, research, tasks) instead.
 - The constitution overrides other guidance; change it only through `speckit-constitution`.
 - Keep `contracts/` exact: every request and Stream Dock event the code uses is listed there.
 
