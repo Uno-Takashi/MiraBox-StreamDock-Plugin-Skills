@@ -97,8 +97,8 @@ the skills CLI uses for its "universal" group of agents.
   versions, `uv tool install` included); no download piped into a shell; nothing that looks like a real credential.
 - Repository: one version in `package.json`, `plugin.json`, `marketplace.json` (metadata and entry), the SKILL.md
   metadata and the latest CHANGELOG section; one Spec Kit version (the one `references/spec-kit.md`
-  installs) in every install pin, "specify-cli x.y.z", "Spec Kit x.y.z", spec-kit link or tag and "must report
-  x.y.z" in the plugin folder, README.md, `docs/publishing.md`, `docs/best-practices.md`, `docs/spec-kit.md` and
+  installs) in every install pin, "specify-cli x.y.z", "Spec Kit x.y.z" (any case, hyphen or "version"),
+  spec-kit link or tag and "must report x.y.z" (other wordings are not recognised) in the plugin folder, README.md, `docs/publishing.md`, `docs/best-practices.md`, `docs/spec-kit.md` and
   the evaluations; the marketplace entry name equals `plugin.json`'s; `plugin/LICENSE`
   equals `LICENSE`; at least three complete evaluations naming the skill.
 

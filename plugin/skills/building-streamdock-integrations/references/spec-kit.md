@@ -66,7 +66,7 @@ specify init --here --force --non-interactive --integration claude --script sh
 - `--script sh` on Linux and macOS, `--script ps` on Windows with PowerShell 7, `--script py` anywhere Python
   3.11+ runs.
 - `--force` because the folder is not empty (a `.git` folder is enough to count): init merges, and keeps an
-  existing `.specify/memory/constitution.md` and `specs/` (seen with 1.5.1). Without it, init stops.
+  existing `.specify/memory/constitution.md` and `specs/` (seen with Spec Kit 1.5.1). Without it, init stops.
 - `--non-interactive` because an agent's shell cannot answer init's prompts.
 - If init stops because it cannot find the agent's command-line tool (an agent used from a desktop app), add
   `--ignore-agent-tools`.

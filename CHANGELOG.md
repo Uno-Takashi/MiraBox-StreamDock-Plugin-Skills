@@ -40,8 +40,8 @@ All notable changes to this project are documented in this file. The format is b
   layout by hand) and templates for the constitution, `data-model.md`, `contracts/streamdock.md` and
   `quickstart.md`.
 - `npm run check`: `uv tool install` only at exact versions (each `--with` / `-w` package too), `uv tool run`
-  rejected like `uvx`, and one Spec Kit version (the one `references/spec-kit.md` installs) wherever a Spec Kit
-  version is named.
+  rejected like `uvx`, and one Spec Kit version (the one `references/spec-kit.md` installs) in every install pin,
+  "Spec Kit x.y.z" (any case, hyphen or "version"), spec-kit link or tag and "must report x.y.z" it finds.
 - `svg-tools.mjs`: sheet titles wrap instead of being clipped; mockup themes can switch flagged sections; the
   mockup hint names the key size for 144x144 templates.
 - The `ApplicationsToMonitor` limits (a fixed list, start and quit only; upstream).

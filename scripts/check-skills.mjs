@@ -561,12 +561,13 @@ function checkSpecKitVersion(report, root, pluginDir) {
 }
 
 // Where a Spec Kit version can stand (whitespace may be a line break): an install pin or "specify-cli x.y.z",
-// "Spec Kit x.y.z" (also "**1.5.1**", ": [1.5.1"), a spec-kit git or GitHub link, "must report x.y.z", and
-// "at / release / tag vX.Y.Z" on a line that names Spec Kit.
+// "Spec Kit x.y.z" in any case, with a hyphen or "version" ("Spec Kit version 1.5.1", "spec-kit 1.5.1",
+// "**1.5.1**", ": [1.5.1"), a spec-kit git or GitHub link, "must report x.y.z", and "at / release / tag vX.Y.Z"
+// on a line that names Spec Kit. Other wordings ("seen with 1.5.1") are not recognised: name Spec Kit.
 const SPEC_KIT_TAG_PATTERN = /\b(?:at|release|tag)\s+(?:tag\s+)?v(\d+\.\d+\.\d+)(?!\w|\.\d)/g;
 const SPEC_KIT_VERSION_PATTERNS = [
   /specify-cli`?(?:==|\s+)v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
-  /Spec\s+Kit\s*:?\s*\**\[?v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
+  /Spec[\s-]+Kit(?:\s+version)?\s*:?\s*\**\[?v?(\d+\.\d+\.\d+)(?!\w|\.\d)/gi,
   /spec-kit(?:\.git)?@v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
   /spec-kit\/(?:blob|tree|releases\/tag)\/v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
   /must\s+report\s+v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,

@@ -241,6 +241,9 @@ test("a Spec Kit version bump must reach every file that names it", (t) => {
     /docs\/publishing\.md:\d+/, /docs\/best-practices\.md:\d+/, /docs\/spec-kit\.md:\d+/, /evals\/evals\.json:\d+/]) {
     assert.match(errors, where);
   }
+  const seenWith = readFileSync(reference, "utf8").split("\n").findIndex((l) => /seen with Spec Kit 1\.5\.1/.test(l)) + 1;
+  assert.ok(seenWith > 0, "references/spec-kit.md says which Spec Kit init was seen with");
+  assert.match(errors, new RegExp(`references/spec-kit\\.md:${seenWith}: names Spec Kit 1\\.5\\.1`));
   const mustReport = readFileSync(reference, "utf8").split("\n").findIndex((l) => /must report 1\.5\.1/.test(l)) + 1;
   assert.match(errors, new RegExp(`references/spec-kit\\.md:${mustReport}: names Spec Kit 1\\.5\\.1`));
   // The whole bump passes.
@@ -302,6 +305,9 @@ test("the Spec Kit version check reads only Spec Kit versions, also across a lin
   assert.doesNotMatch(errorsOf(dir), /Spec Kit/);
   edit(join(dir, SKILL_REL, "steps", "01-specify.md"), (s) => `${s}\nThis follows GitHub Spec Kit\n1.4.0 and its templates.\n`);
   assert.match(errorsOf(dir), /01-specify\.md:\d+: names Spec Kit 1\.4\.0/);
+  edit(join(dir, SKILL_REL, "steps", "02-feasibility.md"), (s) => `${s}\nSeen with Spec Kit version 1.3.0, spec kit 1.3.1 and Spec-Kit 1.3.2.\n`);
+  const errors = errorsOf(dir);
+  for (const v of ["1.3.0", "1.3.1", "1.3.2"]) assert.match(errors, new RegExp(`02-feasibility\\.md:\\d+: names Spec Kit ${v.replace(/\./g, "\\.")}`));
 });
 
 test("--with checks: uv run stops at its command, -wPKG is --with, backslash continuations are joined", (t) => {
