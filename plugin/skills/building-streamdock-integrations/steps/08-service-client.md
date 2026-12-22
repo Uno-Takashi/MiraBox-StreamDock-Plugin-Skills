@@ -23,7 +23,10 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
 
 **Local application**
 - Prefer the app's documented local API (HTTP or WebSocket on 127.0.0.1). Handle "app not running" as a normal
-  state, not an error loop; upstream `ApplicationsToMonitor` sends `applicationDidLaunch` / `...Terminate`.
+  state, not an error loop; upstream `ApplicationsToMonitor` sends `applicationDidLaunch` / `...Terminate` for a
+  fixed list of apps named in the manifest. A feature tied to a list the user edits, or to the app in front,
+  needs the plugin's own foreground-app watcher (an adapter polling the OS for the foreground window's process,
+  off the WebSocket thread).
 
 **USB / HID device**
 - Use hidapi; open the exact interface the protocol documents. One request at a time per process (a lock), and

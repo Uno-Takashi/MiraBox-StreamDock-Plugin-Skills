@@ -39,7 +39,7 @@
 | `SDKVersion` | `3` | verified |
 | `OS` | `[{"Platform": "windows", "MinimumVersion": "10"}, {"Platform": "mac", "MinimumVersion": "11"}]` | platforms are `windows` and `mac` |
 | `Software` | `{"MinimumVersion": "3.10.188.226"}` | upstream marks it required; the verified plugins omit it |
-| `ApplicationsToMonitor` | `{"windows": ["Spotify.exe"], "mac": ["com.spotify.client"]}` | upstream; enables `applicationDidLaunch` / `applicationDidTerminate` |
+| `ApplicationsToMonitor` | `{"windows": ["Spotify.exe"], "mac": ["com.spotify.client"]}` | upstream; a fixed list in the manifest (read at start-up, the user cannot edit it) that sends `applicationDidLaunch` / `applicationDidTerminate` only when a listed app starts or quits; it says nothing about which app is in front |
 | `Nodejs` | `{"Version": "20"}` | upstream; only for plugins run by Stream Dock's built-in Node |
 | `PropertyInspectorPath` | `"propertyInspector/index.html"` | default for actions without their own |
 

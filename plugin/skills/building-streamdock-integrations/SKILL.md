@@ -151,6 +151,8 @@ documentation) or "CI only" (built and smoke-tested in CI, never tried on a Mac)
   Remove keys before the assignment that saves.
 - Coalesce fast knob turns: keep only the last requested value while a write is in flight.
 - One process owns a USB device. Two plugins sharing one dongle mixed up replies.
+- `ApplicationsToMonitor` is a fixed manifest list that reports only start and quit (upstream): for a
+  user-edited list or "the app in front", the plugin watches the foreground app itself.
 - WSL cannot see USB devices: probe hardware with the Windows host's Python.
 
 ## Reference files

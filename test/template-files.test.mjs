@@ -296,3 +296,11 @@ test("design steps: subject in icon names, ordered file lists, headless fallback
   assert.match(bar, /theme's own `"flags"`/);
   assert.match(bar, /SVG text collapses repeated spaces/);
 });
+
+test("ApplicationsToMonitor is described as a fixed list with start and quit only", () => {
+  const manifest = read("references", "manifest.md").replace(/\s+/g, " ");
+  assert.match(manifest, /`ApplicationsToMonitor`[^|]*\|[^|]*\| upstream; a fixed list in the manifest[^|]*only when a listed app starts or quits/);
+  const client = read("steps", "08-service-client.md").replace(/\s+/g, " ");
+  assert.match(client, /plugin.s own foreground-app watcher/);
+  assert.match(read("SKILL.md"), /ApplicationsToMonitor[^\n]*\(upstream\)/);
+});
