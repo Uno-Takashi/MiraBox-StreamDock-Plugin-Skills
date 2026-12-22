@@ -157,7 +157,8 @@ test("documents follow the Spec Kit layout: no step or template still writes the
 
 test("the constitution template holds every safety rule", () => {
   const text = read("assets", "speckit-constitution.md").replace(/\s+/g, " ");
-  for (const rule of [/never call the real/, /allow-list in the domain layer \(the write gate\)/, /are never sent/, /owner present/,
+  for (const rule of [/never call the real/, /allow-list in the domain layer \(the write gate\)/, /are never sent/, /Writes to real hardware and to the real cloud service happen only with the user present and agreeing/,
+    /never open a credentials file they did not create/, /another app's token store only with the user's explicit consent/,
     /never logged, printed, committed/, /Tests are written before the code/, /network off and no device/, /inner layer imports an outer one/,
     /labelled "upstream"/, /not affiliated with or endorsed by MiraBox/, /English/]) {
     assert.match(text, rule, String(rule));

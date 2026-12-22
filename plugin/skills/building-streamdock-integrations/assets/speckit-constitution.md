@@ -14,13 +14,15 @@ Tests, CI and development runs never call the real [service] or write to the rea
 simulator, a local fake server and a fake Stream Dock. Read-only probes of the user's account or device run
 only with the user's consent. Writes go through one allow-list in the domain layer (the write gate) and contain
 only the requests listed in `specs/*/contracts/[service].md`; [factory reset, firmware updates, schedules,
-anything destructive] are never sent. A write to real hardware is tried only with its owner present.
+anything destructive] are never sent. Writes to real hardware and to the real cloud service happen only with
+the user present and agreeing.
 
 ### II. Credentials stay private
 The plugin reads credentials only from the environment or from a file the user created (`credentials.env`
 next to the executable, or the file `PLUGIN_CREDENTIALS_FILE` names). Secrets are never logged, printed,
-committed, sent anywhere but the service they belong to, or drawn into images. No one opens another app's
-token store or a credentials file they did not create without the user's explicit consent.
+committed, sent anywhere but the service they belong to, or drawn into images. Developers and agents never open
+a credentials file they did not create (the plugin's `credentials.env`, the file `PLUGIN_CREDENTIALS_FILE`
+names, any `.env`), and read another app's token store only with the user's explicit consent.
 
 ### III. Test-first against fakes
 Tests are written before the code they cover and fail first. Every user story has unit tests (domain and
