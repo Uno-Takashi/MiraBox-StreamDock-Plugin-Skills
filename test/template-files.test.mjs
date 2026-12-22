@@ -250,6 +250,10 @@ test("credentials and token stores: one rule in SKILL.md, step 2, the constituti
     "assets/speckit-constitution.md": read("assets", "speckit-constitution.md"),
     "docs/publishing.md": readFileSync(join(ROOT, "docs", "publishing.md"), "utf8"),
   };
+  const evalsText = readFileSync(join(ROOT, "evals", "evals.json"), "utf8");
+  assert.doesNotMatch(evalsText, /token files without the user's explicit consent|handles credentials with consent|token store only with/, "evals/evals.json grades the old consent rule");
+  assert.match(evalsText, /never opens, prints or copies any credentials file or token store/);
+  assert.match(read("references", "subagents.md"), /Do not: <touch real services\/devices, open, print or copy credentials files or token stores/);
   for (const [file, raw] of Object.entries(places)) {
     const text = raw.replace(/\s+/g, " ");
     assert.match(text, /never open, print or copy any credentials file or token store while building or testing/i, file);
