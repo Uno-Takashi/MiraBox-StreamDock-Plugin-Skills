@@ -16,10 +16,12 @@ All notable changes to this project are documented in this file. The format is b
 - The workflow has 18 steps: step 1 sets up Spec Kit (installed only after asking, at an exact version, or the
   same layout by hand) and writes the constitution and the spec; the new step 5 runs Spec Kit's plan,
   checklist, tasks and analyze; steps 6 to 17 work through `tasks.md`; step 17 runs `speckit-converge`; the
-  report links the Spec Kit documents. An initialised project is recognised by `.specify/init-options.json`,
-  and every checkout writes the git-ignored `.specify/feature.json` before every Spec Kit command except
-  constitution and specify, checked with `check-prerequisites --json --paths-only`. Defects and code-only fixes
-  update the existing feature folder and run analyze; new behaviour gets a new one.
+  report links the Spec Kit documents. An initialised project is recognised by `.specify/init-options.json`
+  (an older recorded `speckit_version` counts as an older Spec Kit), and before every Spec Kit command except
+  constitution and specify the git-ignored `.specify/feature.json` is made to name the feature folder (written
+  when missing or naming another folder) and checked with `check-prerequisites --json --paths-only`. Defects
+  and code-only fixes update the existing feature folder and run analyze before the code changes; new
+  behaviour gets a new one.
 - One credentials rule everywhere: developers and agents never open, print or copy credentials files or token
   stores while building or testing; a run-time feature that reads another app's token store needs the research,
   the constitution and the user's opt-in. Writes to real devices and cloud services need the user present and
