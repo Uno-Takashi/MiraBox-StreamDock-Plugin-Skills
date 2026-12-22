@@ -303,3 +303,30 @@ test("the Spec Kit version check reads only Spec Kit versions, also across a lin
   edit(join(dir, SKILL_REL, "steps", "01-specify.md"), (s) => `${s}\nThis follows GitHub Spec Kit\n1.4.0 and its templates.\n`);
   assert.match(errorsOf(dir), /01-specify\.md:\d+: names Spec Kit 1\.4\.0/);
 });
+
+test("--with checks: uv run stops at its command, -wPKG is --with, backslash continuations are joined", (t) => {
+  const dir = copyRepo(t);
+  const toolsErrors = (text) => {
+    writeFileSync(join(dir, "plugin", "tools.md"), text);
+    return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  };
+  assert.deepEqual(toolsErrors([
+    "`uv run --frozen pytest -w`",
+    "`uv run --frozen pyinstaller -w main.py`",
+    "```bash",
+    "uv tool install \\",
+    "  specify-cli==1.5.1",
+    "```",
+    "",
+  ].join("\n")), []);
+  const errors = toolsErrors([
+    "`uv run --frozen -wrich script.py`",
+    "`uv tool install -wrich specify-cli==1.5.1`",
+    "```bash",
+    "uv run --frozen \\",
+    "  --with rich script.py",
+    "```",
+    "",
+  ].join("\n"));
+  assert.equal(errors.length, 3, errors.join("\n"));
+});
