@@ -334,15 +334,27 @@ const LAUNCHER_RULES = [
   // The directory accepts Python code only through `uv run` from a lockfile, never `uvx` or `pipx run`, pinned or not.
   { re: /\b(?:uvx|uv(?:\.exe)? tool run)\b[^\n`]*/g, check: () => false, message: "uvx is not accepted (nor uv tool run); start Python code with uv run --frozen from a lockfile" },
   { re: /\bpipx run\b[^\n`]*/g, check: () => false, message: "pipx run is not accepted; start Python code with uv run --frozen from a lockfile" },
-  { re: /\buv(?:\.exe)? run\b[^\n`]*/g, check: (m) => /--(?:frozen|locked)\b/.test(m[0]) && !/--with\s+(?![\w.-]+==\d)\S+/.test(m[0]), message: "uv run must use --frozen or --locked, and --with packages need ==version" },
+  { re: /\buv(?:\.exe)? run\b[^\n`]*/g, check: (m) => /--(?:frozen|locked)\b/.test(m[0]) && withPinned(m[0]), message: "uv run must use --frozen or --locked, and --with packages need ==version" },
   { re: /\b(?:npm (?:install|i|add)|pnpm add|yarn add|bun add)\b([^\n`]*)/g, check: (m) => packageArgs(m[1]).every((t) => /@\d+\.\d+\.\d+$/.test(t)), message: "install only exact versions (pkg@1.2.3)" },
   { re: /\buv(?:\.exe)? tool install\b([^\n`]*)/g, check: (m) => uvToolPinned(m[1]), message: "uv tool install only exact versions (pkg==1.2.3, or --from git+URL@vX.Y.Z)" },
   { re: /\bpip3? install\b([^\n`]*)/g, check: (m) => m[1].split(/\s+/).filter((t) => t && !t.startsWith("-")).every((t) => /==\d/.test(t)), message: "install only exact versions (pkg==1.2.3)" },
   { re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh)\b/g, check: () => false, message: "do not pipe a download into a shell" },
 ];
 
+/** Every `--with` / `-w` package (also `--with=a,b` comma lists) is pinned to `==x.y.z`. */
+function withPinned(args) {
+  const tokens = args.trim().split(/\s+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i++) {
+    const [flag, inline] = tokens[i].split(/=(.*)/s);
+    if (flag !== "--with" && flag !== "-w") continue;
+    const value = inline ?? tokens[++i] ?? "";
+    if (!value.split(",").every((p) => /==\d+\.\d+\.\d+$/.test(p))) return false;
+  }
+  return true;
+}
+
 /** Options of `uv tool install` that take a value (the value is not a package). */
-const UV_TOOL_VALUE_FLAGS = new Set(["--from", "--with", "--with-requirements", "--with-editable", "--python", "-p", "--index",
+const UV_TOOL_VALUE_FLAGS = new Set(["--from", "--with", "-w", "--with-requirements", "--with-editable", "--python", "-p", "--index",
   "--index-url", "-i", "--extra-index-url", "--default-index", "--find-links", "-f", "--constraints", "-c", "--overrides",
   "--index-strategy", "--keyring-provider", "--resolution", "--prerelease", "--python-platform", "--python-preference",
   "--cache-dir", "--config-file", "--directory", "--project", "--color", "--exclude-newer"]);
@@ -363,9 +375,9 @@ function uvToolPinned(args) {
     else if (UV_TOOL_VALUE_FLAGS.has(flag)) {
       const value = inline ?? tokens[++i] ?? "";
       if (flag === "--from") from = value;
-      if (flag === "--with" && !exact.test(value)) return false;
     }
   }
+  if (!withPinned(args)) return false;
   if (from !== null) return /==\d+\.\d+\.\d+$|@v?\d+\.\d+\.\d+$/.test(from);
   return pkg !== null && exact.test(pkg);
 }
@@ -513,20 +525,34 @@ function checkSpecKitVersion(report, root, pluginDir) {
   ];
   for (const file of files) {
     if (!existsSync(file)) continue;
-    readFileSync(file, "utf8").split(/\r?\n/).forEach((line, i) => {
-      if (!/spec[- ]?kit|\bspecify\b/i.test(line)) return;
-      // Versions pinned to another package (rich==13.9.4, pkg@2.6.2) on the same line are not Spec Kit's.
-      const versions = [...line.matchAll(/(?<![\w.])v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g)].filter((m) => {
-        const before = line.slice(0, m.index);
-        return !/(?:==|@)$/.test(before) || /(?:specify-cli==|spec-kit(?:\.git)?@)$/.test(before);
-      });
-      const others = new Set(versions.map((m) => m[1]).filter((v) => v !== pinned));
-      for (const v of others) {
-        report.error(`${rel(root, file)}:${i + 1}`, `names Spec Kit ${v}; the skill is based on ${pinned} (references/spec-kit.md): change every mention together`);
+    const text = readFileSync(file, "utf8");
+    const lineOf = (index) => text.slice(0, index).split("\n").length;
+    const lines = text.split(/\r?\n/);
+    const seen = new Set();
+    for (const re of SPEC_KIT_VERSION_PATTERNS) {
+      for (const m of text.matchAll(re)) {
+        const line = lineOf(m.index + m[0].length - m[1].length);
+        if (re === SPEC_KIT_TAG_PATTERN && !/spec[- ]?kit|specify-cli/i.test(lines[line - 1])) continue;
+        if (m[1] === pinned || seen.has(`${line}:${m[1]}`)) continue;
+        seen.add(`${line}:${m[1]}`);
+        report.error(`${rel(root, file)}:${line}`, `names Spec Kit ${m[1]}; the skill is based on ${pinned} (references/spec-kit.md): change every mention together`);
       }
-    });
+    }
   }
 }
+
+// Where a Spec Kit version can stand (whitespace may be a line break): an install pin or "specify-cli x.y.z",
+// "Spec Kit x.y.z" (also "**1.5.1**", ": [1.5.1"), a spec-kit git or GitHub link, "must report x.y.z", and
+// "at / release / tag vX.Y.Z" on a line that names Spec Kit.
+const SPEC_KIT_TAG_PATTERN = /\b(?:at|release|tag)\s+(?:tag\s+)?v(\d+\.\d+\.\d+)(?!\w|\.\d)/g;
+const SPEC_KIT_VERSION_PATTERNS = [
+  /specify-cli`?(?:==|\s+)v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
+  /Spec\s+Kit\s*:?\s*\**\[?v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
+  /spec-kit(?:\.git)?@v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
+  /spec-kit\/(?:blob|tree|releases\/tag)\/v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
+  /must\s+report\s+v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g,
+  SPEC_KIT_TAG_PATTERN,
+];
 
 function readJson(report, root, path) {
   try {

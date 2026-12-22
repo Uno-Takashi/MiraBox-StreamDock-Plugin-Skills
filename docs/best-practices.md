@@ -96,8 +96,10 @@ the skills CLI uses for its "universal" group of agents.
   `bunx`, `pnpm dlx`, `uvx` and `uv tool run` (never accepted), `pipx run`, `uv run` only with `--frozen` / `--locked`, installs only of exact
   versions, `uv tool install` included); no download piped into a shell; nothing that looks like a real credential.
 - Repository: one version in `package.json`, `plugin.json`, `marketplace.json` (metadata and entry), the SKILL.md
-  metadata and the latest CHANGELOG section; one Spec Kit version wherever the plugin folder or
-  `docs/spec-kit.md` names `specify-cli` or "Spec Kit x.y.z"; the marketplace entry name equals `plugin.json`'s; `plugin/LICENSE`
+  metadata and the latest CHANGELOG section; one Spec Kit version (the one `references/spec-kit.md`
+  installs) in every install pin, "specify-cli x.y.z", "Spec Kit x.y.z", spec-kit link or tag and "must report
+  x.y.z" in the plugin folder, README.md, `docs/publishing.md`, `docs/best-practices.md`, `docs/spec-kit.md` and
+  the evaluations; the marketplace entry name equals `plugin.json`'s; `plugin/LICENSE`
   equals `LICENSE`; at least three complete evaluations naming the skill.
 
 Also automated: `npm test` (the scripts, the installer, the Python template's own tests and a fake Stream Dock run

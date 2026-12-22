@@ -272,3 +272,34 @@ test("uv tool install: value flags, --from=, prose; uv tool run is treated like 
   assert.match(errors[1], /uv tool run --from.*is not accepted/);
   assert.match(errors[2], /--with rich.*exact version/);
 });
+
+test("--with and -w packages are pinned one by one, comma lists included (uv tool install and uv run)", (t) => {
+  const dir = copyRepo(t);
+  const toolsErrors = (lines) => {
+    writeFileSync(join(dir, "plugin", "tools.md"), lines.join("\n") + "\n");
+    return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  };
+  assert.deepEqual(toolsErrors([
+    "`uv tool install --with rich==13.9.4,click==8.1.7 specify-cli==1.5.1`",
+    "`uv tool install -w rich==13.9.4 specify-cli==1.5.1`",
+    "`uv run --frozen --with rich==13.9.4,click==8.1.7 script.py`",
+    "`uv run --frozen -w rich==13.9.4 script.py`",
+  ]), []);
+  const errors = toolsErrors([
+    "`uv tool install -w rich==1.0.0 specify-cli`",
+    "`uv tool install specify-cli==1.5.1 --with rich`",
+    "`uv tool install --with rich==13.9.4,click specify-cli==1.5.1`",
+    "`uv run --frozen -w rich script.py`",
+    "`uv run --frozen --with rich==13.9.4,click script.py`",
+    "`uv run --frozen --with=rich script.py`",
+  ]);
+  assert.equal(errors.length, 6, errors.join("\n"));
+});
+
+test("the Spec Kit version check reads only Spec Kit versions, also across a line break", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, SKILL_REL, "steps", "01-specify.md"), (s) => `${s}\nSpecify the Stream Dock version (3.10.206) and the .specify/ folder of release v2.0.0 of the app.\n`);
+  assert.doesNotMatch(errorsOf(dir), /Spec Kit/);
+  edit(join(dir, SKILL_REL, "steps", "01-specify.md"), (s) => `${s}\nThis follows GitHub Spec Kit\n1.4.0 and its templates.\n`);
+  assert.match(errorsOf(dir), /01-specify\.md:\d+: names Spec Kit 1\.4\.0/);
+});

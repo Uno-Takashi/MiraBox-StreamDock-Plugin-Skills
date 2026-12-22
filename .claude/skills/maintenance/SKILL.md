@@ -136,9 +136,11 @@ metadata:
    `uv tool install specify-cli==<x.y.z>`, then in an empty git repository `specify init --here --force
    --non-interactive --integration claude --script sh --ignore-agent-tools` and the dry runs in
    docs/spec-kit.md), then changing the version in one PR. `references/spec-kit.md`'s
-   `uv tool install specify-cli==<x.y.z>` is the source; `npm run check` names every other line that still
-   carries the old one: `references/spec-kit.md` (the "based on", install, "must report" and init lines),
-   SKILL.md (`compatibility`), the templates with a Spec Kit placeholder (`assets/doc-development.md`,
+   `uv tool install specify-cli==<x.y.z>` is the source; `npm run check` names the other mentions it recognises
+   (install pins, "specify-cli x.y.z", "Spec Kit x.y.z", spec-kit links and tags, "must report x.y.z"), and a
+   search for the old version (`grep -rn '<old x.y.z>' plugin docs README.md evals`) finds the rest. Expect
+   them in `references/spec-kit.md` (the "based on", install, "must report" and init lines), SKILL.md
+   (`compatibility`), the templates with a Spec Kit placeholder (`assets/doc-development.md`,
    `assets/report.md`, `assets/speckit-research.md`), `plugin/README.md`, README.md, `docs/publishing.md`,
    `docs/best-practices.md`, `docs/spec-kit.md` (its text and every `github/spec-kit/blob/v…` link) and
    `evals/evals.json`. Add a CHANGELOG entry.
