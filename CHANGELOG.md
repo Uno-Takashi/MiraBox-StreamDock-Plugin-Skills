@@ -6,6 +6,30 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- The skill leaves a plugin project's documents the GitHub Spec Kit way (based on Spec Kit 1.5.1): the safety
+  rules, test bar, layers and constraints in the constitution (`.specify/memory/constitution.md`), and each
+  feature's spec, research (the feasibility check and its go / no-go), design rounds, plan, data model,
+  contracts, quickstart and tasks in `specs/<NNN-name>/`. README, CHANGELOG, AGENTS.md, the development guide
+  and the platform test procedures stay at the repository root.
+- The workflow has 18 steps: step 1 sets up Spec Kit (installed only after asking, at an exact version, or the
+  same layout by hand) and writes the constitution and the spec; the new step 5 runs Spec Kit's plan,
+  checklist, tasks and analyze; steps 6 to 17 work through `tasks.md`; step 17 runs `speckit-converge`; the
+  report links the Spec Kit documents.
+- Document templates: `integration-plan.md`, `doc-feasibility.md`, `doc-design.md` and `doc-protocol.md` are
+  replaced by templates for the Stream Dock parts of `spec.md`, `plan.md`, `research.md`, `design.md` and
+  `contracts/<service>.md`; the README, AGENTS.md and development templates point to the Spec Kit files.
+
+### Added
+
+- `references/spec-kit.md` (version, install with consent, `specify init`, commands per agent, layout, the
+  layout by hand) and templates for the constitution, `data-model.md`, `contracts/streamdock.md` and
+  `quickstart.md`.
+- `npm run check`: `uv tool install` only at exact versions, and one Spec Kit version wherever it is named.
+- Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
+  the sources, what was tried and the mapping.
+
 ## [0.1.0] - 2026-12-22
 
 Not yet released.

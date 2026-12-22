@@ -110,10 +110,14 @@ skill is kept free of those signals:
 
 - the scripts use the Node.js standard library only, make no network requests and never install anything;
 - the optional PNG renderer is an exact npm version that the agent installs only after asking the user;
+- GitHub Spec Kit is optional too: the skill asks before `uv tool install specify-cli==1.5.1` (an exact PyPI
+  version; not `uvx`, which the directory does not accept) and before `specify init`, which writes into the
+  user's plugin repository from files bundled in the package; the plugin README discloses both;
 - no script reads `.env` or other credential files; the skill tells the agent never to open a credentials file
   (the plugin's `credentials.env`, a `.env`, another app's token store) it did not
   create (the Python template reads its own credentials only when the user's Stream Dock plugin runs);
-- no `curl | sh`, no unpinned `npx`, `uvx` or `pip install`; `npm run check` enforces this for the plugin folder.
+- no `curl | sh`, no unpinned `npx`, `uvx`, `pip install` or `uv tool install`; `npm run check` enforces this for
+  the plugin folder.
 
 ## What stays out of the distributable skill
 
