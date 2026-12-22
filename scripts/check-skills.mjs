@@ -336,9 +336,20 @@ const LAUNCHER_RULES = [
   { re: /\bpipx run\b[^\n`]*/g, check: () => false, message: "pipx run is not accepted; start Python code with uv run --frozen from a lockfile" },
   { re: /\buv(?:\.exe)? run\b[^\n`]*/g, check: (m) => /--(?:frozen|locked)\b/.test(m[0]) && !/--with\s+(?![\w.-]+==\d)\S+/.test(m[0]), message: "uv run must use --frozen or --locked, and --with packages need ==version" },
   { re: /\b(?:npm (?:install|i|add)|pnpm add|yarn add|bun add)\b([^\n`]*)/g, check: (m) => packageArgs(m[1]).every((t) => /@\d+\.\d+\.\d+$/.test(t)), message: "install only exact versions (pkg@1.2.3)" },
+  { re: /\buv(?:\.exe)? tool install\b([^\n`]*)/g, check: (m) => uvToolPinned(m[1]), message: "uv tool install only exact versions (pkg==1.2.3, or --from git+URL@vX.Y.Z)" },
   { re: /\bpip3? install\b([^\n`]*)/g, check: (m) => m[1].split(/\s+/).filter((t) => t && !t.startsWith("-")).every((t) => /==\d/.test(t)), message: "install only exact versions (pkg==1.2.3)" },
   { re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh)\b/g, check: () => false, message: "do not pipe a download into a shell" },
 ];
+
+/** `uv tool install` arguments: every package `name==x.y.z`, or one package taken `--from` a pinned spec. */
+function uvToolPinned(args) {
+  const tokens = args.trim().split(/\s+/).filter(Boolean);
+  const from = tokens.indexOf("--from");
+  const source = from >= 0 ? tokens[from + 1] ?? "" : null;
+  const packages = tokens.filter((t, i) => !t.startsWith("-") && !(from >= 0 && i === from + 1));
+  if (source !== null) return /==\d+\.\d+\.\d+$|@v?\d+\.\d+\.\d+$/.test(source);
+  return packages.length > 0 && packages.every((t) => /==\d+\.\d+\.\d+$/.test(t));
+}
 
 const VALUE_FLAGS = new Set(["--prefix", "--cache", "--workspace", "-w", "-C", "--cwd", "--dir"]);
 
@@ -512,6 +523,18 @@ export function checkRepository(root) {
   const distinct = new Set(Object.values(versions));
   if (distinct.size !== 1 || distinct.has(undefined)) {
     report.error("versions", `must agree: ${Object.entries(versions).map(([k, v]) => `${k}=${v}`).join(", ")}`);
+  }
+  // The Spec Kit version the skill is based on: one version wherever specify-cli or "Spec Kit x.y.z" is named.
+  const specKit = new Map();
+  for (const f of [...walk(pluginDir).filter((e) => !e.skipped && /\.(?:md|json|ya?ml)$/.test(e.path)).map((e) => e.path), join(root, "docs", "spec-kit.md")]) {
+    if (!existsSync(f)) continue;
+    for (const m of readFileSync(f, "utf8").matchAll(/\bspecify-cli(?:==| )(\d+\.\d+\.\d+)|\bSpec Kit \**(\d+\.\d+\.\d+)/g)) {
+      const v = m[1] ?? m[2];
+      if (!specKit.has(v)) specKit.set(v, rel(root, f));
+    }
+  }
+  if (specKit.size > 1) {
+    report.error("Spec Kit version", `must agree: ${[...specKit].map(([v, f]) => `${v} (${f})`).join(", ")}`);
   }
   if (existsSync(join(root, "LICENSE")) && existsSync(join(pluginDir, "LICENSE"))) {
     if (readFileSync(join(root, "LICENSE"), "utf8") !== readFileSync(join(pluginDir, "LICENSE"), "utf8")) report.error("plugin/LICENSE", "differs from LICENSE");

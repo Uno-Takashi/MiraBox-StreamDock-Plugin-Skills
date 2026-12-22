@@ -208,3 +208,23 @@ test("ordinary uses of words such as currently are warnings, not errors", (t) =>
   assert.match(warnings, /09-keys\.md: "currently" may describe a moment in time/);
   assert.match(warnings, /09-keys\.md: "is being built" may describe a moment in time/);
 });
+
+test("uv tool install needs an exact version", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "plugin", "tools.md"), [
+    "`uv tool install specify-cli`",
+    "`uv tool install --from git+https://github.com/github/spec-kit.git specify-cli`",
+    "`uv tool install specify-cli==1.5.1` and `uv tool install --force specify-cli==1.5.1`",
+    "`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1` and `uv tool uninstall specify-cli`",
+  ].join("\n") + "\n");
+  const errors = errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  assert.equal(errors.length, 2, errors.join("\n"));
+  assert.match(errors[0], /uv tool install specify-cli".*exact version/);
+  assert.match(errors[1], /spec-kit\.git specify-cli".*exact version/);
+});
+
+test("the Spec Kit version is the same everywhere it is named", (t) => {
+  const dir = copyRepo(t);
+  edit(join(dir, SKILL_REL, "steps", "01-specify.md"), (s) => `${s}\nOr run \`uv tool install specify-cli==1.4.9\`.\n`);
+  assert.match(errorsOf(dir), /Spec Kit version.*must agree.*1\.4\.9.*1\.5\.1|Spec Kit version.*must agree.*1\.5\.1.*1\.4\.9/);
+});
