@@ -116,8 +116,8 @@ skill is kept free of those signals:
 - no script reads `.env` or other credential files; the skill tells the agent never to open a credentials file
   (the plugin's `credentials.env`, a `.env`, another app's token store) it did not
   create (the Python template reads its own credentials only when the user's Stream Dock plugin runs);
-- no `curl | sh`, no unpinned `npx`, `uvx`, `pip install` or `uv tool install`; `npm run check` enforces this for
-  the plugin folder.
+- no `curl | sh`, no `uvx` or `uv tool run`, no unpinned `npx`, `pip install` or `uv tool install`; `npm run
+  check` enforces this for the plugin folder.
 
 ## What stays out of the distributable skill
 

@@ -250,3 +250,25 @@ test("a Spec Kit version bump must reach every file that names it", (t) => {
   for (const f of files) edit(f, (s) => s.replace(/(?<![\d.])1\.5\.1/g, "1.6.0"));
   assert.doesNotMatch(errorsOf(dir), /Spec Kit/);
 });
+
+test("uv tool install: value flags, --from=, prose; uv tool run is treated like uvx", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "plugin", "tools.md"), [
+    "`uv tool install --python 3.12 specify-cli==1.5.1`",
+    "`uv tool install --index-url https://pypi.org/simple specify-cli==1.5.1`",
+    "`uv tool install --from=git+https://github.com/github/spec-kit.git@v1.5.1 specify-cli`",
+    "`uv tool install --with rich==13.9.4 specify-cli==1.5.1`",
+    "Run uv tool install specify-cli==1.5.1 and then specify init in the plugin folder.",
+  ].join("\n") + "\n");
+  assert.equal(errorsOf(dir).split("\n").filter((l) => l.includes("tools.md")).join("\n"), "");
+  writeFileSync(join(dir, "plugin", "tools.md"), [
+    "`uv tool run specify-cli init`",
+    "`uv tool run --from git+https://github.com/github/spec-kit.git specify init`",
+    "`uv tool install --with rich specify-cli==1.5.1`",
+  ].join("\n") + "\n");
+  const errors = errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  assert.equal(errors.length, 3, errors.join("\n"));
+  assert.match(errors[0], /uv tool run specify-cli init.*is not accepted/);
+  assert.match(errors[1], /uv tool run --from.*is not accepted/);
+  assert.match(errors[2], /--with rich.*exact version/);
+});

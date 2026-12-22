@@ -93,7 +93,7 @@ the skills CLI uses for its "universal" group of agents.
   macOS names, case-only name clashes, registry configuration files, `node_modules`, or `package.json` beside a
   lockfile; at most 512 files; files that are not images under 256 KiB; no binaries other than images and fonts;
   images only as Markdown images in the README; every package launcher pinned to an exact version (`npx`,
-  `bunx`, `pnpm dlx`, `uvx`, `pipx run`, `uv run` only with `--frozen` / `--locked`, installs only of exact
+  `bunx`, `pnpm dlx`, `uvx` and `uv tool run` (never accepted), `pipx run`, `uv run` only with `--frozen` / `--locked`, installs only of exact
   versions, `uv tool install` included); no download piped into a shell; nothing that looks like a real credential.
 - Repository: one version in `package.json`, `plugin.json`, `marketplace.json` (metadata and entry), the SKILL.md
   metadata and the latest CHANGELOG section; one Spec Kit version wherever the plugin folder or
