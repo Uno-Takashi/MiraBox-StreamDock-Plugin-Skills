@@ -315,4 +315,6 @@ test("ApplicationsToMonitor is described as a fixed list with start and quit onl
   const client = read("steps", "08-service-client.md").replace(/\s+/g, " ");
   assert.match(client, /plugin.s own foreground-app watcher/);
   assert.match(read("SKILL.md"), /ApplicationsToMonitor[^\n]*\(upstream\)/);
+  assert.match(manifest, /StreamDock-Plugin-Builder@b8b898c/);
+  for (const text of [manifest, read("SKILL.md").replace(/\s+/g, " ")]) assert.doesNotMatch(text, /ApplicationsToMonitor[^|]*read at start-up/);
 });

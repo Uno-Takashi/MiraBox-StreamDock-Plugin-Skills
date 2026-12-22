@@ -39,7 +39,7 @@
 | `SDKVersion` | `3` | verified |
 | `OS` | `[{"Platform": "windows", "MinimumVersion": "10"}, {"Platform": "mac", "MinimumVersion": "11"}]` | platforms are `windows` and `mac` |
 | `Software` | `{"MinimumVersion": "3.10.188.226"}` | upstream marks it required; the verified plugins omit it |
-| `ApplicationsToMonitor` | `{"windows": ["Spotify.exe"], "mac": ["com.spotify.client"]}` | upstream; a fixed list in the manifest (read at start-up, the user cannot edit it) that sends `applicationDidLaunch` / `applicationDidTerminate` only when a listed app starts or quits; it says nothing about which app is in front |
+| `ApplicationsToMonitor` | `{"windows": ["Spotify.exe"], "mac": ["com.spotify.client"]}` | upstream; a fixed list in the manifest (the plugin's users cannot change it) that sends `applicationDidLaunch` / `applicationDidTerminate` only when a listed app starts or quits; it says nothing about which app is in front ([StreamDock-Plugin-Builder@b8b898c manifest.md](https://github.com/MiraboxSpace/StreamDock-Plugin-Builder/blob/b8b898cdcfc9f0f1ec4ab15a8a1e168fa1197fd0/skills/streamdock-plugin-builder/references/manifest.md#L142-L152), [events.md](https://github.com/MiraboxSpace/StreamDock-Plugin-Builder/blob/b8b898cdcfc9f0f1ec4ab15a8a1e168fa1197fd0/skills/streamdock-plugin-builder/references/events.md#L110-L111)) |
 | `Nodejs` | `{"Version": "20"}` | upstream; only for plugins run by Stream Dock's built-in Node |
 | `PropertyInspectorPath` | `"propertyInspector/index.html"` | default for actions without their own |
 
