@@ -24,10 +24,10 @@ because each shell call starts without the variable. Links between the skill's f
 
 - **Never touch the real service or the real device from tests.** Tests use fakes, a simulator and local fake
   servers. The plugin reads its credentials from the environment first, so tests never read the user's secrets.
-- **Ask before anything real.** Read-only probes of the user's account or device, writes to a real device,
-  installing tools outside the project (Spec Kit, the PNG renderer), copying into Stream Dock's plugins folder,
-  quitting Stream Dock, tagging and publishing: only with the user's consent, and writes to hardware only with
-  the user present.
+- **Ask before anything real.** Read-only probes of the user's account or device, installing tools outside the
+  project (Spec Kit, the PNG renderer), copying into Stream Dock's plugins folder, quitting Stream Dock, tagging
+  and publishing: only with the user's consent. Writes to a real device or the real cloud service: only with
+  the user present and agreeing.
 - **The user makes every user-facing choice** (the spec, go / no-go, icons, colours, control-bar layout, the
   plan and tasks, releases). Decide engineering details yourself and say why. In Claude Code ask with `AskUserQuestion` (about
   four options per question; for more candidates, ask for a sheet letter or name as free text).

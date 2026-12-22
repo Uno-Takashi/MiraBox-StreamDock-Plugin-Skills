@@ -325,3 +325,9 @@ test("an initialised project on an older Spec Kit than the pinned one is treated
   assert.match(reference, /SPECIFY_FEATURE` or the git branch name/);
   assert.match(reference, /commit first/i);
 });
+
+test("SKILL.md's ground rule for writes matches the constitution", () => {
+  const skill = read("SKILL.md").replace(/\s+/g, " ");
+  assert.match(skill, /Writes to a real device or the real cloud service: only with the user present and agreeing/);
+  assert.doesNotMatch(skill, /writes to hardware only with the user present\./);
+});
