@@ -34,12 +34,18 @@ it). Then, by the user's answer:
   write `.specify/feature.json` if the checkout lacks it (reference, "The active feature").
 - Declined: create `.specify/memory/` and `specs/` by hand (reference, "Without Spec Kit").
 
+Either way, start the repository's `.gitignore` with `.claude/settings.local.json`, `credentials.env`, `.env`
+and `.env.*` before the first commit (reference, "Initialise").
+
 ## 3. The constitution
 
 Fill [../assets/speckit-constitution.md](../assets/speckit-constitution.md) with the project's names, devices
 and limits, and pass it to `speckit-constitution` (by hand: write it as `.specify/memory/constitution.md`). Check
 the result keeps every safety rule: tests never touch the real service or device, writes only through the
 allow-list, the never-send list, credentials, test-first, the layers, verified facts, the unofficial notice.
+`speckit-constitution` puts a Sync Impact Report (an HTML comment) at the top of the file: leave it as Spec Kit
+writes it, and copy its summary (version change, principles added or changed, follow-ups) into the commit
+message.
 
 ## 4. The spec
 

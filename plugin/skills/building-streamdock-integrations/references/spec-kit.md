@@ -72,9 +72,15 @@ specify init --here --force --non-interactive --integration claude --script sh
   `--ignore-agent-tools`.
 
 Init needs no network: it copies the templates, scripts and command skills bundled in the package. It writes
-`.specify/` (templates, scripts, `memory/constitution.md`, `init-options.json`, a `.gitignore` for local state)
-and, for Claude Code, one skill per command in `.claude/skills/speckit-<command>/SKILL.md`. Commit them; they
-are the project's shared Spec Kit setup. Git branches are not created: that is the optional git extension.
+`.specify/` (`templates/`, `scripts/`, `memory/constitution.md`, `memory/.constitution-template.json`,
+`init-options.json`, `integration.json`, `integrations/` (file manifests), `workflows/`, and a `.gitignore`
+for local state) and, for Claude Code, one skill per command in `.claude/skills/speckit-<command>/SKILL.md`.
+Commit them; they are the project's shared Spec Kit setup.
+
+Init also warns that agents may keep credentials in their folder (`.claude/`) but changes no root `.gitignore`.
+Add these lines to the project's `.gitignore` before the first commit, and keep committing
+`.claude/skills/speckit-*`: `.claude/settings.local.json`, `credentials.env`, `.env`, `.env.*` (the Python
+template's `gitignore`, copied in step 6, has them too). Git branches are not created: that is the optional git extension.
 
 ## The active feature (every checkout)
 
@@ -173,7 +179,8 @@ Keep the same files, so the project can adopt Spec Kit later:
    --non-interactive --integration <agent>` later adds the CLI's files and keeps the constitution and `specs/`;
    then write `.specify/feature.json` (above) before the first Spec Kit command.
 
-Headings in Spec Kit 1.5.1's templates (fill each; write "N/A" with a reason instead of deleting one):
+Headings in Spec Kit 1.5.1's templates (fill each; remove a section that does not apply, as Spec Kit's
+commands do, but keep the ones the template marks mandatory):
 
 | File | Headings |
 |---|---|

@@ -262,3 +262,23 @@ test("credentials and token stores: one rule in SKILL.md, step 2, the constituti
     assert.match(text, /real cloud service[^.]*only with the user present and agreeing|only with the user present and agreeing[^.]*real cloud service/, file);
   }
 });
+
+test("Spec Kit authoring: clarification cap, removed sections, out of scope, sync report, init files, .gitignore", () => {
+  const spec = read("assets", "speckit-spec.md").replace(/\s+/g, " ");
+  assert.match(spec, /at most three `\[NEEDS CLARIFICATION/);
+  assert.match(spec, /the rest as numbered decisions in `research\.md`/);
+  assert.match(spec, /`### Out of Scope` under Assumptions/);
+  const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
+  assert.doesNotMatch(reference, /write "N\/A"/);
+  assert.match(reference, /remove a section that does not apply/);
+  for (const name of ["integration.json", "integrations/", "workflows/", "memory/.constitution-template.json"]) {
+    assert.ok(reference.includes(name), `init list names ${name}`);
+  }
+  for (const entry of [".claude/settings.local.json", "credentials.env", ".env", ".env.*"]) {
+    assert.ok(reference.includes(`\`${entry}\``), `reference: .gitignore entry ${entry}`);
+    assert.match(read("assets", "python", "gitignore"), new RegExp(`^${entry.replace(/[.*]/g, (c) => `\\${c}`)}$`, "m"), `template gitignore: ${entry}`);
+  }
+  const step1 = read("steps", "01-specify.md").replace(/\s+/g, " ");
+  assert.match(step1, /Sync Impact Report[^.]*commit message/);
+  assert.match(step1, /\.gitignore/);
+});

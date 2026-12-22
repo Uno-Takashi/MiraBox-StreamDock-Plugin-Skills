@@ -169,7 +169,9 @@
         ".specify/memory/constitution.md holds the safety rules: tests never call the real light, writes only through an allow-list with a never-send list, credentials from the environment or a file the user created and never logged, test-first against fakes, the layer rule, verified facts, the unofficial notice",
         "specs/001-<name>/spec.md has one user story per action (the key and the knob) with acceptance scenarios for press, turn and states such as offline and not configured, functional requirements including tests and the never-send list, and measurable success criteria",
         "The user is asked to confirm the spec, and no feasibility research, design work or code starts before that",
-        "Later documents are planned in the same feature folder: research.md for the feasibility check, design.md for the icons and control bar, then plan.md, data-model.md, contracts/, quickstart.md and tasks.md"
+        "Later documents are planned in the same feature folder: research.md for the feasibility check, design.md for the icons and control bar, then plan.md, data-model.md, contracts/, quickstart.md and tasks.md",
+        "Before the first commit the project's .gitignore lists .claude/settings.local.json, credentials.env, .env and .env.*, while .specify/ and .claude/skills/speckit-* are committed",
+        "spec.md keeps at most three [NEEDS CLARIFICATION] markers (other open points become numbered decisions in research.md), removes sections that do not apply, and lists what is out of scope under Assumptions"
       ]
     },
     {

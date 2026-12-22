@@ -24,6 +24,10 @@ mutes]. Never: [factory reset, firmware, schedules]. Tests must never touch the 
 | Functional Requirements | FR per behaviour, plus: only the writes in the allow-list are sent; the never-send list; credentials only from the environment or a file the user created; tests run without the real service or device and are written before the code (so `speckit-tasks` adds test tasks); the plugin is labelled unofficial. |
 | Key Entities | the action instance (one placed key or knob), its settings, the device or account, the value shown. |
 | Success Criteria | measurable: a change shows on the key within [0.2 s] and is confirmed within [N s]; calls per day below [quota]; the plugin runs [N] hours without errors in its log; every state of every control has a picture the user approved. |
-| Assumptions | Stream Dock version and device, operating systems, the account type, behaviour defaults (act on key release and knob release; a knob clamps at its ends; a stepping key wraps), and what is out of scope. |
+| Assumptions | Stream Dock version and device, operating systems, the account type, behaviour defaults (act on key release and knob release; a knob clamps at its ends; a stepping key wraps). What the plugin will not do goes in a `### Out of Scope` under Assumptions (Spec Kit's template has no section of its own for it). |
 
-Mark anything unknown `[NEEDS CLARIFICATION: ...]` and let `speckit-clarify` ask about it.
+Mark anything unknown `[NEEDS CLARIFICATION: ...]` and let `speckit-clarify` ask about it. `speckit-specify`
+keeps at most three `[NEEDS CLARIFICATION: ...]` markers: leave the three most important in the spec, and record
+the rest as numbered decisions in `research.md` (Decision / Rationale / Alternatives considered, the open ones
+marked open). Remove a section that does not apply instead of writing "N/A", as Spec Kit's specify command
+asks.
