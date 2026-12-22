@@ -16,7 +16,9 @@ All notable changes to this project are documented in this file. The format is b
 - The workflow has 18 steps: step 1 sets up Spec Kit (installed only after asking, at an exact version, or the
   same layout by hand) and writes the constitution and the spec; the new step 5 runs Spec Kit's plan,
   checklist, tasks and analyze; steps 6 to 17 work through `tasks.md`; step 17 runs `speckit-converge`; the
-  report links the Spec Kit documents.
+  report links the Spec Kit documents. An initialised project is recognised by `.specify/init-options.json`,
+  and every checkout writes the git-ignored `.specify/feature.json` before Spec Kit's later commands. Defects and
+  code-only fixes update the existing feature folder; new behaviour gets a new one.
 - Document templates: `integration-plan.md`, `doc-feasibility.md`, `doc-design.md` and `doc-protocol.md` are
   replaced by templates for the Stream Dock parts of `spec.md`, `plan.md`, `research.md`, `design.md` and
   `contracts/<service>.md`; the README, AGENTS.md and development templates point to the Spec Kit files.
@@ -26,7 +28,8 @@ All notable changes to this project are documented in this file. The format is b
 - `references/spec-kit.md` (version, install with consent, `specify init`, commands per agent, layout, the
   layout by hand) and templates for the constitution, `data-model.md`, `contracts/streamdock.md` and
   `quickstart.md`.
-- `npm run check`: `uv tool install` only at exact versions, and one Spec Kit version wherever it is named.
+- `npm run check`: `uv tool install` only at exact versions, `uv tool run` rejected like `uvx`, and one Spec Kit
+  version (the one `references/spec-kit.md` installs) on every line that names Spec Kit.
 - Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
   the sources, what was tried and the mapping.
 
