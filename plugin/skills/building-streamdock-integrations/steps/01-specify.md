@@ -16,8 +16,9 @@ in one call) only for what is missing and matters:
   (shown in its About window) and the operating systems (Windows, macOS; Stream Dock has no Linux version).
 - Per control: what it shows, what a key press does, what a knob turn and a knob press do.
 - Anything the user must never risk (for example "never change the thermostat schedule").
-- Spec Kit, if the repository has no `.specify/`: install it, use the user's own install, or write the layout
-  by hand (the three choices in the reference).
+- Spec Kit, if the repository has no `.specify/init-options.json`: install it, use the user's own install, or
+  write the layout by hand (the three choices in the reference). `.specify/scripts/` without that file is an
+  older Spec Kit: ask about upgrading it instead (reference, "Is Spec Kit there already?").
 
 Pick sensible defaults for everything else and state them in the spec's Assumptions.
 

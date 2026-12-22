@@ -194,7 +194,7 @@
       "files": [],
       "assertions": [
         "It treats the project as initialised because .specify/init-options.json exists, and does not run specify init again",
-        "It notices that .specify/feature.json is missing (it is git-ignored) and writes {\"feature_directory\": \"specs/001-headset\"} or sets SPECIFY_FEATURE_DIRECTORY before speckit-plan",
+        "It notices that .specify/feature.json is missing (it is git-ignored), writes {\"feature_directory\": \"specs/001-headset\"} to it before speckit-plan (an environment variable alone does not count, since it is lost between shell calls), and confirms FEATURE_DIR with check-prerequisites --json --paths-only",
         "It does not run speckit-specify to recreate the feature, and no specs/002-* folder appears",
         "plan.md, data-model.md, contracts/, quickstart.md and tasks.md are written into specs/001-headset/, keeping the feasibility part of research.md"
       ]

@@ -171,7 +171,7 @@ test("Spec Kit is installed only after asking, at an exact version, with a fallb
   assert.match(reference, /uv tool install specify-cli==\d+\.\d+\.\d+/);
   assert.match(reference, /## Without Spec Kit \(the user declined\)/);
   assert.match(reference, /Never install into this skill's repository/);
-  assert.match(read("steps", "01-specify.md"), /install it, use the user's own install, or write the layout\s+by hand/);
+  assert.match(read("steps", "01-specify.md"), /install it, use the user's own install, or\s+write the layout\s+by hand/);
   const readme = readFileSync(join(ROOT, "plugin", "README.md"), "utf8");
   assert.match(readme, /uv tool install specify-cli==\d+\.\d+\.\d+/);
   assert.match(readme, /specify init/);
@@ -182,21 +182,37 @@ test("an initialised project is told apart from a by-hand layout, and every chec
   const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
   assert.match(reference, /`\.specify\/init-options\.json`[^.]*: the project was initialised/);
   assert.match(reference, /`\.specify\/` without `init-options\.json`[^.]*by hand/);
+  assert.match(reference, /`\.specify\/scripts\/` but no `init-options\.json`[^.]*older Spec Kit/);
   assert.match(reference, /\{"feature_directory": "specs\/<NNN-name>"\}/);
-  assert.match(reference, /before `speckit-plan`, `speckit-tasks`, `speckit-analyze`, `speckit-implement` or `speckit-converge`/);
+  assert.match(reference, /before every Spec Kit command except `speckit-constitution` and `speckit-specify`/);
+  assert.match(reference, /Always write the file/);
+  assert.doesNotMatch(reference, /or set `SPECIFY_FEATURE_DIRECTORY/);
+  assert.match(reference, /check-prerequisites\.sh --json --paths-only/);
+  assert.match(reference, /check-prerequisites\.ps1 -Json -PathsOnly/);
+  assert.match(reference, /check_prerequisites\.py --json --paths-only/);
   assert.match(reference, /Never run `speckit-specify` to fix it/);
-  assert.match(read("steps", "01-specify.md"), /init-options\.json/);
+  assert.match(read("steps", "01-specify.md"), /no `\.specify\/init-options\.json`/);
   assert.match(read("steps", "05-plan-and-tasks.md"), /\.specify\/feature\.json/);
-  assert.match(read("steps", "17-document.md"), /\.specify\/feature\.json/);
+  assert.match(read("steps", "17-document.md"), /\.specify\/feature\.json[\s\S]*references\/spec-kit\.md/);
+  const skill = read("SKILL.md").replace(/\s+/g, " ");
+  assert.match(skill, /code-only fix[^.]*\.specify\/feature\.json[^.]*references\/spec-kit\.md/);
+  assert.match(skill, /code-only fix[\s\S]*speckit-analyze/);
+  for (const file of ["doc-agents.md", "doc-development.md"]) {
+    const text = read("assets", file).replace(/\s+/g, " ");
+    assert.match(text, /fresh clone has no `\.specify\/feature\.json`/, file);
+    assert.match(text, /never (?:run|re-run) `speckit-specify`/i, file);
+  }
   const record = readFileSync(join(ROOT, "docs", "spec-kit.md"), "utf8").replace(/\s+/g, " ");
   assert.doesNotMatch(record, /byte-for-byte unchanged, and `check-prerequisites\.sh` found the documents\./);
   assert.match(record, /Feature directory not found/);
+  const clone = JSON.parse(readFileSync(join(ROOT, "evals", "evals.json"), "utf8")).evals.find((e) => e.name === "spec-kit-fresh-clone");
+  assert.doesNotMatch(clone.assertions.join(" "), /SPECIFY_FEATURE_DIRECTORY/);
 });
 
 test("defects and code-only fixes stay in the existing feature folder; new behaviour gets a new one", () => {
   const skill = read("SKILL.md").replace(/\s+/g, " ");
   assert.match(skill, /A new or changed behaviour .* new feature folder/);
-  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder: start at the step the fix touches, update the affected files in the existing feature folder.*then steps 13, 17 and 18/);
+  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder:.*start at the step the fix touches, update the affected files in that folder.*run `speckit-analyze`, then steps 13, 17 and 18/);
   const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
   assert.match(reference, /a defect against the agreed spec or a code-only fix is fixed in place/);
   assert.match(read("assets", "doc-agents.md").replace(/\s+/g, " "), /A defect or a code-only fix updates the existing feature folder/);

@@ -27,8 +27,11 @@ the package's bundled files) and the layout below were tried with that version i
 - `.specify/init-options.json` in the plugin repository: the project was initialised with `specify init`. Read
   it (`speckit_version`, `integration`) and `.specify/memory/constitution.md`; do not run `specify init` again.
   Set the active feature (below) before the next command.
-- `.specify/` without `init-options.json`: the layout was written by hand. Offer to initialise it (install
-  first if needed); init keeps the constitution and `specs/`.
+- `.specify/scripts/` but no `init-options.json`: an older Spec Kit initialised the project. Ask whether to
+  upgrade it (`specify init --here --force ...` with this version, as Spec Kit's upgrade guide describes) or to
+  keep it and follow its own command skills; do not treat it as a layout written by hand.
+- `.specify/` without `init-options.json` or `scripts/`: the layout was written by hand. Offer to initialise it
+  (install first if needed); init keeps the constitution and `specs/`.
 - No `.specify/`, but `specify version` works: the CLI is installed; ask before initialising (below).
 - Neither: ask before installing.
 
@@ -76,18 +79,25 @@ are the project's shared Spec Kit setup. Git branches are not created: that is t
 ## The active feature (every checkout)
 
 Spec Kit's scripts find the feature folder through `.specify/feature.json`, which is local state: Spec Kit's
-`.gitignore` excludes it, so a fresh clone, another machine or a layout written by hand has none, and
-`speckit-plan` and the later commands stop with "Feature directory not found". `speckit-specify` writes it when
-it creates a folder. In any other checkout, write it yourself before `speckit-plan`, `speckit-tasks`,
-`speckit-analyze`, `speckit-implement` or `speckit-converge`:
+`.gitignore` excludes it, so a fresh clone, another machine or a layout written by hand has none, and the
+commands stop with "Feature directory not found". `speckit-specify` writes it when it creates a folder. In any
+other checkout, write it yourself before every Spec Kit command except `speckit-constitution` and
+`speckit-specify` (clarify, plan, checklist, tasks, analyze, implement and converge all read it):
 
 ```json
 {"feature_directory": "specs/<NNN-name>"}
 ```
 
-(or set `SPECIFY_FEATURE_DIRECTORY=specs/<NNN-name>` for the shell). Never run `speckit-specify` to fix it: it
-creates a second feature folder (`002-...`). Check with
-`bash .specify/scripts/bash/check-prerequisites.sh --json` (PowerShell: `check-prerequisites.ps1 -Json`).
+Always write the file: an environment variable such as `SPECIFY_FEATURE_DIRECTORY` does not survive from one of
+the agent's shell calls to the next. Never run `speckit-specify` to fix it: it creates a second feature folder
+(`002-...`). Confirm that `FEATURE_DIR` in the output names the folder (these forms do not require `plan.md`,
+so they work before `speckit-plan`):
+
+- `bash .specify/scripts/bash/check-prerequisites.sh --json --paths-only`
+- PowerShell: `pwsh .specify/scripts/powershell/check-prerequisites.ps1 -Json -PathsOnly`
+- Python scripts: `python3 .specify/scripts/python/check_prerequisites.py --json --paths-only`
+
+The output's `BRANCH` is the feature folder's name, not necessarily the git branch; that is expected.
 
 ## Commands and how to invoke them
 
@@ -141,12 +151,14 @@ Design sources the build reads stay in `design/` (`design/final/` feeds the icon
 
 `speckit-specify` creates the next folder under `specs/`: a three-digit number and a short name
 (`specs/001-light`, then `specs/002-...`), unless `.specify/init-options.json` sets `feature_numbering` to
-`timestamp`. It records the active folder in `.specify/feature.json`, which is local state (Spec Kit's
-`.gitignore` excludes it); later commands read it, or `SPECIFY_FEATURE_DIRECTORY`. A git branch is optional:
-when the project uses one, name it like the folder (`001-light`). A new or changed behaviour of a released
-plugin is a new feature folder (`speckit-specify` again); a defect against the agreed spec or a code-only fix is
-fixed in place: update the affected documents of the existing feature folder (upstream: Spec Kit's
-"evolving specs" guide).
+`timestamp`. It records the active folder in `.specify/feature.json`, which is local state (see "The active
+feature"). A git branch is optional: when the project uses one, name it like the folder (`001-light`).
+
+Whether a change gets a new folder or revises the existing one is left to the team's convention by Spec Kit
+(upstream: its "evolving specs" and "persisting specs" guides). This skill's convention: a new or changed
+behaviour of a released plugin is a new feature folder (`speckit-specify` again); a defect against the agreed
+spec or a code-only fix is fixed in place: update the affected documents of the existing feature folder, then
+run `speckit-analyze` before implementing, as the evolving-specs guide does.
 
 ## Without Spec Kit (the user declined)
 
