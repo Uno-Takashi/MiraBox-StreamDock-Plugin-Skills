@@ -474,6 +474,36 @@ export function checkPluginFolder(report, root, pluginDir) {
 // ---------------------------------------------------------------------------------------------------------
 // Repository-level consistency
 
+/**
+ * The Spec Kit version the skill is based on is the one `references/spec-kit.md` installs
+ * (`uv tool install specify-cli==x.y.z`). Every other version on a line that names Spec Kit, specify or
+ * spec-kit (prose, backticks, [placeholders], github.com/github/spec-kit/blob/vX links) must be the same, in the
+ * plugin folder and in the repository documents that describe it.
+ */
+function checkSpecKitVersion(report, root, pluginDir) {
+  const references = walk(pluginDir).filter((e) => !e.skipped && /[\\/]references[\\/]spec-kit\.md$/.test(e.path)).map((e) => e.path);
+  if (references.length === 0) return;
+  const pinned = /\buv tool install specify-cli==(\d+\.\d+\.\d+)/.exec(readFileSync(references[0], "utf8"))?.[1];
+  if (!pinned) {
+    report.error(rel(root, references[0]), "must install an exact Spec Kit version: uv tool install specify-cli==x.y.z");
+    return;
+  }
+  const files = [
+    ...walk(pluginDir).filter((e) => !e.skipped && /\.(?:md|json|ya?ml)$/.test(e.path)).map((e) => e.path),
+    ...["README.md", "docs/publishing.md", "docs/best-practices.md", "docs/spec-kit.md", "evals/evals.json"].map((f) => join(root, f)),
+  ];
+  for (const file of files) {
+    if (!existsSync(file)) continue;
+    readFileSync(file, "utf8").split(/\r?\n/).forEach((line, i) => {
+      if (!/spec[- ]?kit|\bspecify\b/i.test(line)) return;
+      const others = new Set([...line.matchAll(/(?<![\w.])v?(\d+\.\d+\.\d+)(?!\w|\.\d)/g)].map((m) => m[1]).filter((v) => v !== pinned));
+      for (const v of others) {
+        report.error(`${rel(root, file)}:${i + 1}`, `names Spec Kit ${v}; the skill is based on ${pinned} (references/spec-kit.md): change every mention together`);
+      }
+    });
+  }
+}
+
 function readJson(report, root, path) {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
@@ -524,18 +554,7 @@ export function checkRepository(root) {
   if (distinct.size !== 1 || distinct.has(undefined)) {
     report.error("versions", `must agree: ${Object.entries(versions).map(([k, v]) => `${k}=${v}`).join(", ")}`);
   }
-  // The Spec Kit version the skill is based on: one version wherever specify-cli or "Spec Kit x.y.z" is named.
-  const specKit = new Map();
-  for (const f of [...walk(pluginDir).filter((e) => !e.skipped && /\.(?:md|json|ya?ml)$/.test(e.path)).map((e) => e.path), join(root, "docs", "spec-kit.md")]) {
-    if (!existsSync(f)) continue;
-    for (const m of readFileSync(f, "utf8").matchAll(/\bspecify-cli(?:==| )(\d+\.\d+\.\d+)|\bSpec Kit \**(\d+\.\d+\.\d+)/g)) {
-      const v = m[1] ?? m[2];
-      if (!specKit.has(v)) specKit.set(v, rel(root, f));
-    }
-  }
-  if (specKit.size > 1) {
-    report.error("Spec Kit version", `must agree: ${[...specKit].map(([v, f]) => `${v} (${f})`).join(", ")}`);
-  }
+  checkSpecKitVersion(report, root, pluginDir);
   if (existsSync(join(root, "LICENSE")) && existsSync(join(pluginDir, "LICENSE"))) {
     if (readFileSync(join(root, "LICENSE"), "utf8") !== readFileSync(join(pluginDir, "LICENSE"), "utf8")) report.error("plugin/LICENSE", "differs from LICENSE");
   }

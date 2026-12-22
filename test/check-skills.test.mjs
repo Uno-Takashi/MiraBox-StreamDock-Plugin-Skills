@@ -226,5 +226,27 @@ test("uv tool install needs an exact version", (t) => {
 test("the Spec Kit version is the same everywhere it is named", (t) => {
   const dir = copyRepo(t);
   edit(join(dir, SKILL_REL, "steps", "01-specify.md"), (s) => `${s}\nOr run \`uv tool install specify-cli==1.4.9\`.\n`);
-  assert.match(errorsOf(dir), /Spec Kit version.*must agree.*1\.4\.9.*1\.5\.1|Spec Kit version.*must agree.*1\.5\.1.*1\.4\.9/);
+  assert.match(errorsOf(dir), /01-specify\.md:\d+: names Spec Kit 1\.4\.9; the skill is based on 1\.5\.1/);
+});
+
+test("a Spec Kit version bump must reach every file that names it", (t) => {
+  const dir = copyRepo(t);
+  for (const part of ["README.md", "docs"]) cpSync(join(ROOT, part), join(dir, part), { recursive: true });
+  const reference = join(dir, SKILL_REL, "references", "spec-kit.md");
+  edit(reference, (s) => s.replace("uv tool install specify-cli==1.5.1", "uv tool install specify-cli==1.6.0"));
+  const errors = errorsOf(dir);
+  for (const where of [/references\/spec-kit\.md:\d+: names Spec Kit 1\.5\.1; the skill is based on 1\.6\.0/,
+    /`specify version` must report|references\/spec-kit\.md:4\d:/, /SKILL\.md:\d+/, /assets\/doc-development\.md:\d+/,
+    /assets\/report\.md:\d+/, /assets\/speckit-research\.md:\d+/, /plugin\/README\.md:\d+/, /^README\.md:\d+/m,
+    /docs\/publishing\.md:\d+/, /docs\/best-practices\.md:\d+/, /docs\/spec-kit\.md:\d+/, /evals\/evals\.json:\d+/]) {
+    assert.match(errors, where);
+  }
+  const mustReport = readFileSync(reference, "utf8").split("\n").findIndex((l) => /must report 1\.5\.1/.test(l)) + 1;
+  assert.match(errors, new RegExp(`references/spec-kit\\.md:${mustReport}: names Spec Kit 1\\.5\\.1`));
+  // The whole bump passes.
+  const files = [reference, join(dir, SKILL_REL, "SKILL.md"), join(dir, "plugin", "README.md"), join(dir, "README.md"),
+    join(dir, "docs", "publishing.md"), join(dir, "docs", "best-practices.md"), join(dir, "docs", "spec-kit.md"),
+    join(dir, "evals", "evals.json"), ...["doc-development.md", "report.md", "speckit-research.md"].map((f) => join(dir, SKILL_REL, "assets", f))];
+  for (const f of files) edit(f, (s) => s.replace(/(?<![\d.])1\.5\.1/g, "1.6.0"));
+  assert.doesNotMatch(errorsOf(dir), /Spec Kit/);
 });

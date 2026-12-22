@@ -132,10 +132,16 @@ metadata:
    what the skill relies on (docs/spec-kit.md, "Facts the skill relies on"): the `specify init` options, the
    command names, the layout under `.specify/` and `specs/`, the template headings listed in
    `references/spec-kit.md`, feature numbering and `feature.json`. Adopting a release means trying it in a
-   temporary folder (temporary HOME and `UV_TOOL_DIR`; `uv tool install specify-cli==<x.y.z>`, `specify init
-   --here --integration claude --script sh`), then updating the version in `references/spec-kit.md`, the
-   steps, the plugin README, `docs/publishing.md` and `docs/spec-kit.md` in one PR (`npm run check` fails while
-   they disagree).
+   temporary folder (temporary HOME, `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR` and `UV_CACHE_DIR`;
+   `uv tool install specify-cli==<x.y.z>`, then in an empty git repository `specify init --here --force
+   --non-interactive --integration claude --script sh --ignore-agent-tools` and the dry runs in
+   docs/spec-kit.md), then changing the version in one PR. `references/spec-kit.md`'s
+   `uv tool install specify-cli==<x.y.z>` is the source; `npm run check` names every other line that still
+   carries the old one: `references/spec-kit.md` (the "based on", install, "must report" and init lines),
+   SKILL.md (`compatibility`), the templates with a Spec Kit placeholder (`assets/doc-development.md`,
+   `assets/report.md`, `assets/speckit-research.md`), `plugin/README.md`, README.md, `docs/publishing.md`,
+   `docs/best-practices.md`, `docs/spec-kit.md` (its text and every `github/spec-kit/blob/v…` link) and
+   `evals/evals.json`. Add a CHANGELOG entry.
 4. **Skill and plugin rules** (the links are in [docs/best-practices.md](../../../docs/best-practices.md)):
    - Anthropic's skill authoring guidance (frontmatter, description style, length, progressive disclosure)
    - the Agent Skills specification at agentskills.io (fields, name rules, limits)
