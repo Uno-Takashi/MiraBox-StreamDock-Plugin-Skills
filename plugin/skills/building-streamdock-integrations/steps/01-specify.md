@@ -31,7 +31,7 @@ it). Then, by the user's answer:
   commit what the folder holds, then
   `specify init --here --force --non-interactive --integration <agent> --script <sh|ps|py>` as in the
   reference, and commit the generated files. A repository with `.specify/init-options.json` needs no init:
-  write `.specify/feature.json` if the checkout lacks it (reference, "The active feature").
+  make `.specify/feature.json` name the feature folder (reference, "The active feature").
 - Declined: create `.specify/memory/` and `specs/` by hand (reference, "Without Spec Kit").
 
 Either way, start the repository's `.gitignore` with `.claude/settings.local.json`, `credentials.env`, `.env`

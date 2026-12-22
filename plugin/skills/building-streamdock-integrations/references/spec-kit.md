@@ -86,9 +86,10 @@ template's `gitignore`, copied in step 6, has them too). Git branches are not cr
 
 Spec Kit's scripts find the feature folder through `.specify/feature.json`, which is local state: Spec Kit's
 `.gitignore` excludes it, so a fresh clone, another machine or a layout written by hand has none, and the
-commands stop with "Feature directory not found". `speckit-specify` writes it when it creates a folder. In any
-other checkout, write it yourself before every Spec Kit command except `speckit-constitution` and
-`speckit-specify` (clarify, plan, checklist, tasks, analyze, implement and converge all read it):
+commands stop with "Feature directory not found". `speckit-specify` writes it when it creates a folder, so
+after a later feature it names the newest folder. Before every Spec Kit command except `speckit-constitution`
+and `speckit-specify` (clarify, plan, checklist, tasks, analyze, implement and converge all read it), make it
+name the folder you work on: write it when it is missing or names another folder:
 
 ```json
 {"feature_directory": "specs/<NNN-name>"}
@@ -163,8 +164,8 @@ feature"). A git branch is optional: when the project uses one, name it like the
 Whether a change gets a new folder or revises the existing one is left to the team's convention by Spec Kit
 (upstream: its "evolving specs" and "persisting specs" guides). This skill's convention: a new or changed
 behaviour of a released plugin is a new feature folder (`speckit-specify` again); a defect against the agreed
-spec or a code-only fix is fixed in place: update the affected documents of the existing feature folder, then
-run `speckit-analyze` before implementing, as the evolving-specs guide does.
+spec or a code-only fix is fixed in place: point `.specify/feature.json` at the existing feature folder (above),
+update its affected documents, run `speckit-analyze`, then change the code, as the evolving-specs guide does.
 
 ## Without Spec Kit (the user declined)
 

@@ -28,8 +28,9 @@ Dependency rule: inner layers never import outer ones (`tests/test_architecture.
 The rules every change is checked against: `.specify/memory/constitution.md`. Each feature has a folder in
 `specs/`: `spec.md`, `research.md` (feasibility and decisions), `design.md`, `plan.md`, `data-model.md`,
 `contracts/`, `quickstart.md` (how to run and try it) and `tasks.md`. New or changed behaviour starts with
-`speckit-specify` (a new feature folder, [or by hand in the same layout]); a defect or a code-only fix updates
-the existing folder's documents and runs `speckit-analyze` before the code changes.
+`speckit-specify` (a new feature folder, [or by hand in the same layout]); for a defect or a code-only fix,
+point `.specify/feature.json` at the existing folder, update its documents, run `speckit-analyze`, then change
+the code.
 
 A fresh clone has no `.specify/feature.json` (it is local state and not committed). Before any Spec Kit command
 other than `speckit-constitution` and `speckit-specify`, write it for the feature you work on, and never re-run

@@ -96,10 +96,10 @@ Stream Dock integration progress:
 Steps 6 to 17 work through `tasks.md` phase by phase and tick each task (step 5 maps the phases to the steps).
 A new or changed behaviour for an existing plugin is a new feature folder: steps 1 and 5 (with step 2 if the
 interface changes, 3 or 4 if the look changes), the steps its tasks touch, then 13, 17 and 18. A defect against
-the agreed spec, or a code-only fix, needs no new folder: write `.specify/feature.json` for the existing folder
-if the checkout lacks it ([references/spec-kit.md](references/spec-kit.md), "The active feature"), start at the
-step the fix touches, update the affected files in that folder (contract, research, tasks), run
-`speckit-analyze`, then steps 13, 17 and 18.
+the agreed spec, or a code-only fix, needs no new folder: point `.specify/feature.json` at that folder
+([references/spec-kit.md](references/spec-kit.md), "The active feature"), update its affected files (contract,
+research, tasks), run `speckit-analyze`, then work from the step the fix touches and finish with steps 13, 17
+and 18.
 
 ## Feedback loops
 
@@ -159,8 +159,8 @@ documentation) or "CI only" (built and smoke-tested in CI, never tried on a Mac)
 
 - [references/spec-kit.md](references/spec-kit.md): the Spec Kit version the skill is based on, how to detect,
   install (with consent) and initialise it, the active feature in a fresh checkout, its commands, the folder
-  layout, and the layout by hand. Read in steps 1, 5 and 17, and before any Spec Kit command in a checkout
-  that has no `.specify/feature.json`.
+  layout, and the layout by hand. Read in steps 1, 5 and 17, and before any Spec Kit command when
+  `.specify/feature.json` is missing or names another feature.
 - [references/protocol.md](references/protocol.md): every event and command with its JSON, verified or
   upstream-only. Read in steps 7 to 12.
 - [references/manifest.md](references/manifest.md): manifest fields, controller values, image sizes. Read in

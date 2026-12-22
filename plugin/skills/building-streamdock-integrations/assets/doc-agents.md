@@ -26,8 +26,9 @@ uv run --frozen ruff check . && uv run --frozen ruff format --check .
 
 - New or changed behaviour starts with a spec: a new feature folder through `speckit-specify`, then
   `speckit-plan`, `speckit-tasks`, `speckit-analyze`, the work, `speckit-converge`. In Claude Code these are
-  `/speckit-<command>`. A defect or a code-only fix updates the existing feature folder's affected documents
-  (contract, research, tasks) instead, then `speckit-analyze` before the code changes.
+  `/speckit-<command>`. A defect or a code-only fix gets no new folder: point `.specify/feature.json` at the
+  existing folder, update its affected documents (contract, research, tasks), run `speckit-analyze`, then
+  change the code.
 - A fresh clone has no `.specify/feature.json` (Spec Kit git-ignores it). Before any Spec Kit command other than
   `speckit-constitution` and `speckit-specify`, write `{"feature_directory": "specs/<NNN-name>"}` to it and
   check `bash .specify/scripts/bash/check-prerequisites.sh --json --paths-only`. Never run `speckit-specify` to

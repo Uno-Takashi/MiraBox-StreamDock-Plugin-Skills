@@ -77,8 +77,10 @@ home):
   the specify command to create .specify/feature.json"), and so did a fresh clone of the initialised dry-run
   project: `.specify/feature.json` is git-ignored. After writing `{"feature_directory": "specs/001-mic-mute"}`
   to it (or setting `SPECIFY_FEATURE_DIRECTORY`) the script found the documents. The skill therefore detects an
-  initialised project by `.specify/init-options.json` and writes `feature.json` in every checkout that lacks it,
-  never by running `speckit-specify` again (that would create a second folder).
+  initialised project by `.specify/init-options.json` and, before each later command, writes `feature.json`
+  when it is missing or naming another folder (after `specs/002-*` exists it names 002, so a fix in 001 needs
+  it pointed back), then confirms `FEATURE_DIR` with `check-prerequisites --json --paths-only`; never by
+  running `speckit-specify` again (that would create a second folder).
 
 ## Mapping: skill step to Spec Kit command and document
 

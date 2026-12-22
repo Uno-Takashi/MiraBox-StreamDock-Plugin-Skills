@@ -184,7 +184,7 @@ test("an initialised project is told apart from a by-hand layout, and every chec
   assert.match(reference, /`\.specify\/` without `init-options\.json`[^.]*by hand/);
   assert.match(reference, /`\.specify\/scripts\/` but no `init-options\.json`[^.]*older Spec Kit/);
   assert.match(reference, /\{"feature_directory": "specs\/<NNN-name>"\}/);
-  assert.match(reference, /before every Spec Kit command except `speckit-constitution` and `speckit-specify`/);
+  assert.match(reference, /[Bb]efore every Spec Kit command except `speckit-constitution` and `speckit-specify`/);
   assert.match(reference, /Always write the file/);
   assert.doesNotMatch(reference, /or set `SPECIFY_FEATURE_DIRECTORY/);
   assert.match(reference, /check-prerequisites\.sh --json --paths-only/);
@@ -212,10 +212,18 @@ test("an initialised project is told apart from a by-hand layout, and every chec
 test("defects and code-only fixes stay in the existing feature folder; new behaviour gets a new one", () => {
   const skill = read("SKILL.md").replace(/\s+/g, " ");
   assert.match(skill, /A new or changed behaviour .* new feature folder/);
-  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder:.*start at the step the fix touches, update the affected files in that folder.*run `speckit-analyze`, then steps 13, 17 and 18/);
+  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder: point `\.specify\/feature\.json` at that folder.*update its affected files.*run `speckit-analyze`, then work from the step the fix touches and finish with steps 13, 17 and 18/);
+  const activeFeature = read("references", "spec-kit.md").replace(/\s+/g, " ");
+  assert.match(activeFeature, /when it is missing or names another folder/);
+  assert.match(activeFeature, /after a later feature it names the newest folder/);
+  for (const file of ["doc-agents.md", "doc-development.md"]) {
+    assert.match(read("assets", file).replace(/\s+/g, " "), /point `\.specify\/feature\.json` at (?:that|the existing) folder/, file);
+  }
+  const record = readFileSync(join(ROOT, "docs", "spec-kit.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(record, /missing or naming another folder/);
   const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
   assert.match(reference, /a defect against the agreed spec or a code-only fix is fixed in place/);
-  assert.match(read("assets", "doc-agents.md").replace(/\s+/g, " "), /A defect or a code-only fix updates the existing feature folder/);
+  assert.match(read("assets", "doc-agents.md").replace(/\s+/g, " "), /A defect or a code-only fix gets no new folder/);
 });
 
 test("every step file named in the repository exists, and the documented sizes are current", () => {
