@@ -176,3 +176,18 @@ test("Spec Kit is installed only after asking, at an exact version, with a fallb
   assert.match(readme, /specify init/);
   assert.match(readme, /If you decline/);
 });
+
+test("an initialised project is told apart from a by-hand layout, and every checkout gets the active feature", () => {
+  const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
+  assert.match(reference, /`\.specify\/init-options\.json`[^.]*: the project was initialised/);
+  assert.match(reference, /`\.specify\/` without `init-options\.json`[^.]*by hand/);
+  assert.match(reference, /\{"feature_directory": "specs\/<NNN-name>"\}/);
+  assert.match(reference, /before `speckit-plan`, `speckit-tasks`, `speckit-analyze`, `speckit-implement` or `speckit-converge`/);
+  assert.match(reference, /Never run `speckit-specify` to fix it/);
+  assert.match(read("steps", "01-specify.md"), /init-options\.json/);
+  assert.match(read("steps", "05-plan-and-tasks.md"), /\.specify\/feature\.json/);
+  assert.match(read("steps", "17-document.md"), /\.specify\/feature\.json/);
+  const record = readFileSync(join(ROOT, "docs", "spec-kit.md"), "utf8").replace(/\s+/g, " ");
+  assert.doesNotMatch(record, /byte-for-byte unchanged, and `check-prerequisites\.sh` found the documents\./);
+  assert.match(record, /Feature directory not found/);
+});

@@ -15,6 +15,7 @@ the package's bundled files) and the layout below were tried with that version i
 - Is Spec Kit there already?
 - Install (ask first)
 - Initialise
+- The active feature (every checkout)
 - Commands and how to invoke them
 - Layout
 - Feature folders and branches
@@ -23,8 +24,11 @@ the package's bundled files) and the layout below were tried with that version i
 
 ## Is Spec Kit there already?
 
-- `.specify/` in the plugin repository: the project uses Spec Kit. Read `.specify/init-options.json`
-  (`speckit_version`, `integration`) and `.specify/memory/constitution.md`; do not run `specify init` again.
+- `.specify/init-options.json` in the plugin repository: the project was initialised with `specify init`. Read
+  it (`speckit_version`, `integration`) and `.specify/memory/constitution.md`; do not run `specify init` again.
+  Set the active feature (below) before the next command.
+- `.specify/` without `init-options.json`: the layout was written by hand. Offer to initialise it (install
+  first if needed); init keeps the constitution and `specs/`.
 - No `.specify/`, but `specify version` works: the CLI is installed; ask before initialising (below).
 - Neither: ask before installing.
 
@@ -68,6 +72,22 @@ Init needs no network: it copies the templates, scripts and command skills bundl
 `.specify/` (templates, scripts, `memory/constitution.md`, `init-options.json`, a `.gitignore` for local state)
 and, for Claude Code, one skill per command in `.claude/skills/speckit-<command>/SKILL.md`. Commit them; they
 are the project's shared Spec Kit setup. Git branches are not created: that is the optional git extension.
+
+## The active feature (every checkout)
+
+Spec Kit's scripts find the feature folder through `.specify/feature.json`, which is local state: Spec Kit's
+`.gitignore` excludes it, so a fresh clone, another machine or a layout written by hand has none, and
+`speckit-plan` and the later commands stop with "Feature directory not found". `speckit-specify` writes it when
+it creates a folder. In any other checkout, write it yourself before `speckit-plan`, `speckit-tasks`,
+`speckit-analyze`, `speckit-implement` or `speckit-converge`:
+
+```json
+{"feature_directory": "specs/<NNN-name>"}
+```
+
+(or set `SPECIFY_FEATURE_DIRECTORY=specs/<NNN-name>` for the shell). Never run `speckit-specify` to fix it: it
+creates a second feature folder (`002-...`). Check with
+`bash .specify/scripts/bash/check-prerequisites.sh --json` (PowerShell: `check-prerequisites.ps1 -Json`).
 
 ## Commands and how to invoke them
 
@@ -136,7 +156,8 @@ Keep the same files, so the project can adopt Spec Kit later:
 3. Do the commands' work by hand: the user still confirms the spec and approves the plan; check consistency
    yourself where `speckit-analyze` would.
 4. Say in the report that the layout was written by hand. Running `specify init --here --force
-   --non-interactive --integration <agent>` later adds the CLI's files and keeps the constitution and `specs/`.
+   --non-interactive --integration <agent>` later adds the CLI's files and keeps the constitution and `specs/`;
+   then write `.specify/feature.json` (above) before the first Spec Kit command.
 
 Headings in Spec Kit 1.5.1's templates (fill each; write "N/A" with a reason instead of deleting one):
 

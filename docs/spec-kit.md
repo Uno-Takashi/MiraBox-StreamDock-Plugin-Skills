@@ -43,7 +43,8 @@ Based on **Spec Kit 1.5.1** (release v1.5.1, 2026-12-15; `specify-cli` 1.5.1 on 
   per feature `specs/<NNN-name>/` with `spec.md`, `checklists/requirements.md`, `plan.md`, `research.md`,
   `data-model.md`, `contracts/`, `quickstart.md`, `tasks.md`.
 - Feature folders are numbered sequentially (`001-name`) unless `feature_numbering` is `timestamp`; the active
-  one is recorded in `.specify/feature.json` (git-ignored by Spec Kit). Branches belong to the optional git
+  one is recorded in `.specify/feature.json` (git-ignored by Spec Kit, so each checkout needs its own; the core
+  scripts stop without it unless `SPECIFY_FEATURE_DIRECTORY` is set). Branches belong to the optional git
   extension; folder and branch names are independent.
 - `speckit-tasks` adds test tasks only when the spec or the user asks for tests.
 - `specify init --here --force` merges into an existing folder and keeps an existing constitution and `specs/`.
@@ -71,7 +72,13 @@ home):
   contracts/, quickstart.md and tasks.md; `.specify/feature.json` was git-ignored. The documents were the
   unfilled templates: an agent fills them when it follows the skill.
 - The layout by hand (no Spec Kit), then `specify init --here --force` as a later adoption: the constitution and
-  `specs/001-mic-mute/` were byte-for-byte unchanged, and `check-prerequisites.sh` found the documents.
+  `specs/001-mic-mute/` were byte-for-byte unchanged. `check-prerequisites.sh --json --require-tasks
+  --include-tasks` then stopped with exit 1 ("Feature directory not found. Set SPECIFY_FEATURE_DIRECTORY or run
+  the specify command to create .specify/feature.json"), and so did a fresh clone of the initialised dry-run
+  project: `.specify/feature.json` is git-ignored. After writing `{"feature_directory": "specs/001-mic-mute"}`
+  to it (or setting `SPECIFY_FEATURE_DIRECTORY`) the script found the documents. The skill therefore detects an
+  initialised project by `.specify/init-options.json` and writes `feature.json` in every checkout that lacks it,
+  never by running `speckit-specify` again (that would create a second folder).
 
 ## Mapping: skill step to Spec Kit command and document
 

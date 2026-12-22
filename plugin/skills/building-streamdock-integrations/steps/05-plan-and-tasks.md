@@ -5,7 +5,9 @@ consistent with the spec, the research and the design; `speckit-analyze` finds n
 approved the plan and the tasks. Steps 6 to 17 then work through `tasks.md`.
 
 Without Spec Kit, write the same files by hand with the headings in
-[../references/spec-kit.md](../references/spec-kit.md) and do each check below yourself.
+[../references/spec-kit.md](../references/spec-kit.md) and do each check below yourself. With Spec Kit, make
+sure `.specify/feature.json` names the feature folder first (a fresh clone has none: see "The active feature" in
+the reference; never run `speckit-specify` again for it).
 
 ## 1. Plan
 

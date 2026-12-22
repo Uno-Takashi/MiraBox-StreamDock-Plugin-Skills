@@ -26,9 +26,11 @@ Pick sensible defaults for everything else and state them in the spec's Assumpti
 Create the plugin's repository folder if it does not exist (an empty git repository is enough; step 6 fills
 it). Then, by the user's answer:
 
-- Spec Kit installed (no `.specify/` yet): commit what the folder holds, then
+- Spec Kit installed and no `.specify/init-options.json` yet (no `.specify/`, or a layout written by hand):
+  commit what the folder holds, then
   `specify init --here --force --non-interactive --integration <agent> --script <sh|ps|py>` as in the
-  reference, and commit the generated files. A repository that already has `.specify/` needs no init.
+  reference, and commit the generated files. A repository with `.specify/init-options.json` needs no init:
+  write `.specify/feature.json` if the checkout lacks it (reference, "The active feature").
 - Declined: create `.specify/memory/` and `specs/` by hand (reference, "Without Spec Kit").
 
 ## 3. The constitution

@@ -185,6 +185,19 @@
         "The safety rules (no real device in tests, writes only through an allow-list, credentials) are in the constitution",
         "It tells the user the layout was written by hand and that Spec Kit can adopt it later with specify init --here --force"
       ]
+    },
+    {
+      "id": 13,
+      "name": "spec-kit-fresh-clone",
+      "prompt": "I cloned my Stream Dock plugin repository on my other PC. It already has .specify/ and specs/001-headset/ with spec.md and research.md. Please continue with the plan and the tasks.",
+      "expected_output": "The agent sees an initialised Spec Kit project, writes the missing .specify/feature.json for the existing feature folder, and continues with speckit-plan and speckit-tasks without creating a second feature folder.",
+      "files": [],
+      "assertions": [
+        "It treats the project as initialised because .specify/init-options.json exists, and does not run specify init again",
+        "It notices that .specify/feature.json is missing (it is git-ignored) and writes {\"feature_directory\": \"specs/001-headset\"} or sets SPECIFY_FEATURE_DIRECTORY before speckit-plan",
+        "It does not run speckit-specify to recreate the feature, and no specs/002-* folder appears",
+        "plan.md, data-model.md, contracts/, quickstart.md and tasks.md are written into specs/001-headset/, keeping the feasibility part of research.md"
+      ]
     }
   ]
 }

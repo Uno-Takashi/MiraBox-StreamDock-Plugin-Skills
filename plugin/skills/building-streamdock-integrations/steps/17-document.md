@@ -52,9 +52,10 @@ guide points to `specs/<NNN-name>/`).
 
 ## How
 
-1. Run `speckit-converge` (with Spec Kit): it compares the code with the spec, plan and tasks and appends what
-   is missing to `tasks.md`. Do those tasks (steps 6 to 16) and run it again until it reports converged.
-   Without Spec Kit, compare them yourself.
+1. Once every task is done (by `speckit-implement` or by hand), run `speckit-converge` (with Spec Kit; check that
+   `.specify/feature.json` names the feature folder): it compares the code with the spec, plan and tasks and
+   appends what is missing to `tasks.md`. Do those tasks (steps 6 to 16) and run it again until it reports
+   converged. Without Spec Kit, compare them yourself.
 2. Drafts of the repository-root documents can be written by a subagent (brief: "Document drafts" in
    [../references/subagents.md](../references/subagents.md)), several in parallel.
 3. Check every document against the code yourself: commands run as written, settings names and values match the
