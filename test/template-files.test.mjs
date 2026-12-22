@@ -201,3 +201,28 @@ test("defects and code-only fixes stay in the existing feature folder; new behav
   assert.match(reference, /a defect against the agreed spec or a code-only fix is fixed in place/);
   assert.match(read("assets", "doc-agents.md").replace(/\s+/g, " "), /A defect or a code-only fix updates the existing feature folder/);
 });
+
+test("every step file named in the repository exists, and the documented sizes are current", () => {
+  const { readdirSync, statSync } = require("node:fs");
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (["node_modules", ".git", "CHANGELOG.md"].includes(name)) continue;
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(?:md|ya?ml|json)$/.test(name)) files.push(path);
+    }
+  };
+  walk(ROOT);
+  const stepsDir = join(SKILL, "steps");
+  for (const file of files) {
+    for (const [, step] of readFileSync(file, "utf8").matchAll(/steps\/(\d\d-[a-z-]+\.md)/g)) {
+      assert.ok(readdirSync(stepsDir).includes(step), `${file.slice(ROOT.length + 1)} names steps/${step}, which does not exist`);
+    }
+  }
+  const practices = readFileSync(join(ROOT, "docs", "best-practices.md"), "utf8");
+  const evals = JSON.parse(readFileSync(join(ROOT, "evals", "evals.json"), "utf8")).evals.length;
+  assert.equal(Number(/`evals\/evals\.json` \((\d+) scenarios/.exec(practices)?.[1]), evals, "docs/best-practices.md: number of evaluation scenarios");
+  const budget = Number(/file index \(under (\d+) lines\)/.exec(practices)?.[1]);
+  assert.ok(read("SKILL.md").split("\n").length < budget, `docs/best-practices.md: SKILL.md is longer than "under ${budget} lines"`);
+});

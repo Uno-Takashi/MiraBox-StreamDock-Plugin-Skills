@@ -39,7 +39,7 @@ Based on **Spec Kit 1.5.1** (release v1.5.1, 2026-12-15; `specify-cli` 1.5.1 on 
 - Commands (dotted names in Spec Kit's references, skills `speckit-<command>`): constitution, specify, clarify,
   plan, checklist, tasks, analyze, implement, converge. Clarify, checklist and analyze are optional gates;
   analyze is read-only; converge only appends tasks.
-- Layout: `.specify/memory/constitution.md`, `.specify/templates/`, `.specify/scripts/<sh|powershell|python>/`;
+- Layout: `.specify/memory/constitution.md`, `.specify/templates/`, `.specify/scripts/<bash|powershell|python>/`;
   per feature `specs/<NNN-name>/` with `spec.md`, `checklists/requirements.md`, `plan.md`, `research.md`,
   `data-model.md`, `contracts/`, `quickstart.md`, `tasks.md`.
 - Feature folders are numbered sequentially (`001-name`) unless `feature_numbering` is `timestamp`; the active
