@@ -1,0 +1,150 @@
+# Template from the building-streamdock-integrations skill: build the plugin on Windows and macOS on every push,
+# and publish one zip with both binaries, checksums and build provenance on a v* tag.
+# Before use: set PLUGIN_ID and BINARY, copy the skill's scripts/fake-streamdock.mjs into scripts/ and
+# scripts/lib/images.mjs into scripts/lib/, commit uv.lock (`uv lock`), update the pinned action SHAs (keep the
+# version comments), and run actionlint.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  PLUGIN_ID: com.example.light   # the plugin folder is $PLUGIN_ID.sdPlugin
+  BINARY: Light                  # CodePathWin = Light.exe, CodePathMac = Light
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            suffix: .exe
+          - os: macos-latest      # arm64 (Apple silicon) only; Intel Macs need an x86_64 runner or universal2 (step 14)
+            suffix: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - run: uv sync --frozen
+      - name: Tests (fakes only, no device or network)
+        run: uv run --frozen pytest -q
+      - name: Build the binary (PyInstaller does not cross-build)
+        run: uv run --frozen pyinstaller --noconfirm main.spec
+      - name: End-to-end check of the binary against a fake Stream Dock
+        shell: bash
+        env:
+          PLUGIN_FAKE_SERVICE: "1"
+        run: node scripts/fake-streamdock.mjs --plugin-dir "$PLUGIN_ID.sdPlugin" -- "dist/$BINARY${{ matrix.suffix }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: binary-${{ matrix.os }}
+          path: dist/${{ env.BINARY }}${{ matrix.suffix }}
+          if-no-files-found: error
+
+  package:
+    name: Package
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: binary-*
+          path: dist
+          merge-multiple: true
+      - name: Zip with both binaries (the macOS one stays executable), version checked against the tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          uv run --frozen python - <<'PY'
+          import json, os, pathlib, sys, tomllib, zipfile
+          plugin = os.environ["PLUGIN_ID"] + ".sdPlugin"
+          binary = os.environ["BINARY"]
+          manifest = json.loads(pathlib.Path(plugin, "manifest.json").read_text(encoding="utf-8"))
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          if manifest["Version"] != project:
+              sys.exit(f"manifest.json says {manifest['Version']}, pyproject.toml says {project}")
+          if os.environ["REF_TYPE"] == "tag" and os.environ["REF_NAME"] != "v" + project:
+              sys.exit(f"tag {os.environ['REF_NAME']} does not match version {project}")
+          binaries = {binary + ".exe": pathlib.Path("dist", binary + ".exe"), binary: pathlib.Path("dist", binary)}
+          missing = [str(p) for p in binaries.values() if not p.exists()]
+          if missing:
+              sys.exit(f"missing binaries: {missing}")
+          notices = [pathlib.Path(n) for n in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
+          missing_notices = [str(n) for n in notices if not n.exists()]
+          if missing_notices:
+              sys.exit(f"missing {missing_notices}: the zip must carry the licence and the third-party notices")
+          with zipfile.ZipFile(f"dist/{plugin}.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for path in sorted(pathlib.Path(plugin).rglob("*")):
+                  if path.is_file() and "logs" not in path.parts:
+                      z.write(path, path.as_posix())
+              for notice in notices:
+                  z.write(notice, f"{plugin}/{notice.name}")
+              for name, path in binaries.items():
+                  info = zipfile.ZipInfo(f"{plugin}/{name}")
+                  info.external_attr = 0o755 << 16  # executable after unzipping on macOS
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  z.writestr(info, path.read_bytes())
+          print(f"dist/{plugin}.zip")
+          PY
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum "$PLUGIN_ID.sdPlugin.zip" > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # create the release
+      id-token: write     # build provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: dist/*.zip
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" 'index($0, "## [" v "]") == 1 {found=1; next} found && /^## \[/ {exit} found' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "no CHANGELOG.md section for $version" >&2; exit 1; fi
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

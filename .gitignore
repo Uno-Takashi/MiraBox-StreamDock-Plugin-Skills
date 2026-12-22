@@ -3,3 +3,8 @@ node_modules/
 .DS_Store
 .maintenance/
 coverage/
+.venv/
+__pycache__/
+.pytest_cache/
+logs/
+*.pyc

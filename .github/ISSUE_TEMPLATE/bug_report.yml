@@ -1,0 +1,52 @@
+name: Bug report
+description: The skill, the Python template, a script or the installer did something wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste API keys, tokens or other secrets. For a security problem, use the security link on the
+        "New issue" page instead of a public issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked the agent to build, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: Claude Code 2.1.x, Codex CLI 0.x, Cursor 1.x, ...
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install method
+      options:
+        - Claude Code plugin (marketplace or the Claude plugin directory)
+        - npx mirabox-streamdock-plugin-skills (npm installer)
+        - npx skills add (skills.sh)
+        - Copied by hand
+        - Other (say which below)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Skill version
+      description: The `metadata.version` in SKILL.md, the npm package version, or the commit.
+      placeholder: 0.1.0
+  - type: input
+    id: device
+    attributes:
+      label: MiraBox Stream Dock device and software version (if relevant)
+      placeholder: N4 Pro, Stream Dock 3.10.x, Windows 11
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or transcript excerpt
+      description: The failing command and its output, the plugin log, or the part of the agent's transcript that went wrong.
+      render: text

@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-22
+
+Not yet released.
+
+### Added
+
+- The `building-streamdock-integrations` skill: a 17-step workflow for MiraBox Stream Dock plugins whose keys and
+  knobs connect to other services, from planning and a feasibility check (several sources and clients, official
+  versus undocumented data, credentials, elevation) through icon and control-bar design choices, the manifest,
+  the WebSocket protocol, service clients (including read-only system metrics), keys, knobs, the property
+  inspector, images, tests against fakes, packaging and release, to the plugin's documentation, a written test
+  procedure for every platform that could not be tried, and a final report.
+- References for the protocol, the manifest, hardware notes (verified on a real device, CI only, or upstream)
+  and subagent briefs; templates for the plan, the documents, the platform test procedure and the report.
+- Templates: a manifest, a Python plugin (runtime, actions with coalesced knob writes, confirmed toggles and the
+  user's chosen key icons drawn under the value, a service port with an HTTP adapter and a fake, credentials only
+  from places the user configured (UTF-8 with or without a byte-order mark), a Pillow renderer that never
+  overwrites existing images and can check its placeholders in CI, a PyInstaller spec,
+  unit and end-to-end tests, a .gitignore and the third-party notices of the SDK-derived runtime), a
+  dependency-free property inspector and a release workflow.
+- Scripts: `check-plugin.mjs` (manifest and plugin folder), `fake-streamdock.mjs` (end-to-end check against a
+  fake Stream Dock) and `svg-tools.mjs` (icon lint, colour treatments, control-bar mockups, preview sheets, PNG
+  rendering with an optional renderer, and export of the chosen icons at the manifest's sizes).
+- Three ways to install: the Claude Code plugin `mirabox-streamdock-plugin-skills-unofficial` (marketplace
+  `uno-takashi`, with its directory listing icon), the `skills` CLI, and the npm package
+  `mirabox-streamdock-plugin-skills`, whose installer stages each attempt in its own folder inside the skills
+  folder, rolls back a failed swap and never deletes a folder it had to keep.
+- Evaluations (`evals/`), repository checks, CI on Linux, macOS and Windows, a Dev Container with locked
+  features, and runbooks for maintenance and releases.
+
+[Unreleased]: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/releases/tag/v0.1.0

@@ -1,0 +1,19 @@
+# Copy this file to the plugin repository's root as .gitignore (it ships without the dot because npm drops files
+# named .gitignore from packages).
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# PyInstaller
+build/
+dist/
+
+# The plugin's log folder (next to the executable, or next to main.py in development)
+logs/
+
+# Credentials the user creates for a local run; never commit them
+credentials.env

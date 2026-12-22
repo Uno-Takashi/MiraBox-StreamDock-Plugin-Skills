@@ -1,0 +1,45 @@
+# AGENTS.md
+
+Guidance for AI coding agents working on this repository. Humans: see README.md and docs/development.md.
+`CLAUDE.md` contains only `@AGENTS.md`.
+
+## What this is
+
+[One paragraph: a MiraBox Stream Dock plugin in Python, packaged with PyInstaller as [Name].exe / [Name]; what it
+reads and controls; which actions; which devices and OSes.]
+
+## Commands
+
+```bash
+uv sync --frozen
+uv run --frozen pytest -q       # no device, network or credentials needed
+uv run --frozen ruff check . && uv run --frozen ruff format --check .
+[uv run --frozen python scripts/make_images.py]   # after changing the renderer
+```
+
+## Layers
+
+[domain, application, adapters, composition root; what lives where; enforced by tests/test_architecture.py]
+
+## Rules
+
+- **Safety.** Only the writes in `docs/protocol.md` ("Requests used") are sent, through [the gate]. Never send
+  [factory reset, firmware, ...]. Do not add writes without a source and tests. Never write to real hardware or
+  call the real service without the user present and agreeing.
+- **Tests never touch the real service or device.** Use [the fakes, the simulator, the local fake server].
+  Credentials in tests come from the environment set by the test; never read `credentials.env` (or the file
+  `PLUGIN_CREDENTIALS_FILE` names).
+- **Secrets** are never logged, printed or committed.
+- **Threads.** Service and device calls run off the WebSocket thread.
+- **Pictures.** Change drawing only in [the renderer]; regenerate and commit the PNGs. Mono (white on black) is
+  the default control-bar theme.
+- **Versions** agree in [files] (a test checks); add a CHANGELOG entry for user-visible changes.
+- **UUIDs** in manifest.json never change (placed keys would lose their settings).
+- **Language.** [English] for code, comments, docs and commit messages.
+
+## Gotchas
+
+- Stream Dock must be quit before replacing the binary, and reads manifest.json only at start-up.
+- `setImage` has no per-state picture: resend the whole picture after any change.
+- The packaged Windows plugin has no console; logs are in `logs/plugin.log` next to the executable.
+- [Service or device specifics: status lag, sleep, exclusive access, WSL has no USB.]

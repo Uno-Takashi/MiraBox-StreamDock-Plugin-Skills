@@ -1,0 +1,61 @@
+# Development
+
+## Set-up
+
+```bash
+uv sync --frozen               # Python [3.12] and the dependencies
+uv run --frozen pytest -q      # all tests; no device, no network, no credentials needed
+uv run --frozen ruff check . && uv run --frozen ruff format --check .
+```
+
+## Layout
+
+```
+main.py, main.spec             entry point and PyInstaller build
+[package]/domain/              pure rules
+[package]/application/         use cases, ports, monitors
+[package]/adapters/            service client, Stream Dock runtime and controllers, renderer, simulator
+[plugin].sdPlugin/             manifest, property inspector, images (what Stream Dock loads)
+design/, docs/                 design sources, documents
+tests/                         unit, adapter and end-to-end tests
+```
+
+Dependency rule: inner layers never import outer ones (`tests/test_architecture.py`).
+
+## Running without the real service or device
+
+- `[PLUGIN_FAKE_SERVICE=1]` makes the plugin use the in-memory fake (also inside Stream Dock).
+- `[tests/fake_server.py]` is the local fake [API]; the end-to-end test starts `main.py` between it and a fake
+  Stream Dock.
+- Smoke test with any command: `PLUGIN_FAKE_SERVICE=1 node scripts/fake-streamdock.mjs --plugin-dir [plugin].sdPlugin -- uv run --frozen python main.py`
+
+## Talking to the real [service / device]
+
+[How to run read-only checks by hand; on Windows from WSL use the Windows Python. Writes only with the owner
+present. Never from tests.]
+
+## Building
+
+PyInstaller does not cross-compile: build on each OS, or let CI do it.
+
+```bash
+uv run --frozen pyinstaller --noconfirm main.spec     # dist/[Name].exe on Windows, dist/[Name] on macOS
+[uv run --frozen python scripts/exe_smoke.py]          # end-to-end test against the binary
+[uv run --frozen python scripts/package.py --win dist/Name.exe --mac dist/Name]
+```
+
+To try a build: quit Stream Dock, unzip into the plugins folder, start Stream Dock (manifest changes are read
+only at start-up). Logs: `logs/plugin.log` next to the executable.
+
+## Images
+
+`[scripts/make_images.py]` writes `[plugin].sdPlugin/static/img` and `docs/images`. Run it after changing the
+renderer and commit the PNGs; CI fails when they are out of date. Design sources and sheets: `docs/design.md`.
+
+## Releasing
+
+1. Bump the version in [pyproject.toml, manifest.json, the version module] (a test checks they agree) and move
+   the CHANGELOG entries into a dated section.
+2. Merge with green CI, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The release workflow builds Windows and macOS, checks the tag, publishes the zip, `SHA256SUMS.txt` and
+   provenance. Check: `sha256sum -c SHA256SUMS.txt`, `gh attestation verify [zip] --repo [owner/repo]`.

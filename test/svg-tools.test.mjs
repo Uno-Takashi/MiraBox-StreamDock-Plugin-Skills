@@ -1,0 +1,260 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { pngFileSize } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
+import {
+  buildSheet,
+  fillTemplate,
+  INIT_FILES,
+  lintSvg,
+  loadResvg,
+  makeMockups,
+  svgToPng,
+  treatSvg,
+  TREATMENTS,
+} from "../plugin/skills/building-streamdock-integrations/scripts/svg-tools.mjs";
+import { ROOT, runNode, SCRIPTS, tempDir } from "./helpers.mjs";
+
+// The renderer is a dev dependency of this repository; the script loads it only from SVG_TOOLS_RESVG_DIR or its
+// cache folder, so point it here.
+process.env.SVG_TOOLS_RESVG_DIR = ROOT;
+const TOOL = join(SCRIPTS, "svg-tools.mjs");
+const ICON = INIT_FILES["icon-template.svg"];
+const hasResvg = loadResvg() !== null;
+
+test("the icon template is clean; bad SVG is reported", () => {
+  assert.deepEqual(lintSvg(ICON), { errors: [], warnings: [] });
+  const bad = lintSvg('<svg width="10"><script>alert(1)</script><style>a{}</style><image href="http://x/y.png"/><path fill="#ff0000" stroke-width="1"/></svg>');
+  const errors = bad.errors.join("\n");
+  assert.match(errors, /xmlns/);
+  assert.match(errors, /viewBox/);
+  assert.match(errors, /<script>/);
+  assert.match(errors, /<style>/);
+  assert.match(errors, /<image>/);
+  assert.match(errors, /references to other files/);
+  assert.match(bad.warnings.join("\n"), /colours other than currentColor/);
+  const accentWithoutPaint = lintSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144"><g stroke="currentColor"><path class="accent" d="M0 0"/></g></svg>');
+  assert.match(accentWithoutPaint.warnings.join("\n"), /sets no fill or stroke/);
+});
+
+test("treatments: every one is a complete SVG of the target size; accent parts get the second colour", () => {
+  for (const treatment of TREATMENTS) {
+    const svg = treatSvg(ICON, treatment, { accent: "#34d399", accent2: "#22d3ee" });
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 144 144" width="144" height="144">/);
+    assert.equal(lintSvg(svg, { allowColour: true }).errors.length, 0, treatment);
+  }
+  assert.match(treatSvg(ICON, "duotone", { accent: "#123456" }), /class="accent" stroke="#123456" d=/);
+  assert.match(treatSvg(ICON, "gradient"), /linearGradient id="sdt-gradient"/);
+  assert.match(treatSvg(ICON, "neon"), /filter="url\(#sdt-glow\)"/);
+  assert.match(treatSvg(ICON, "mono", { size: [176, 112] }), /viewBox="0 0 176 112"/);
+  assert.throws(() => treatSvg(ICON, "sparkly"), /unknown treatment/);
+});
+
+test("templates: values, sections and missing keys", () => {
+  assert.equal(fillTemplate("<!-- {{note}} --><t>{{a}}</t>{{#on}}<x/>{{/on}}{{^on}}<y/>{{/on}}", { a: "1 < 2" }, { on: true }), "<t>1 &lt; 2</t><x/>");
+  assert.throws(() => fillTemplate("{{missing}}", {}), /no value for \{\{missing\}\}/);
+});
+
+test("mockups: every state x theme, no placeholder left, flags do not collide with theme colours", () => {
+  const states = JSON.parse(INIT_FILES["states.json"]);
+  const { mockups, columns } = makeMockups(INIT_FILES["control-bar-a.svg"], states, "layout-a");
+  assert.equal(columns, Object.keys(states.themes).length);
+  assert.equal(mockups.length, states.states.length * columns);
+  for (const m of mockups) {
+    assert.doesNotMatch(m.svg, /\{\{/);
+    assert.match(m.svg, /viewBox="0 0 176 112"/);
+  }
+  const normal = mockups.find((m) => m.name === "layout-a-s01-normal-t1-mono");
+  const charging = mockups.find((m) => m.name.endsWith("-charging-t1-mono"));
+  assert.doesNotMatch(normal.svg, /M86 21/, "no charging bolt in the normal state");
+  assert.match(charging.svg, /M86 21/);
+});
+
+test("sheet: labelled cells, HTML with the real size, ids kept apart", (t) => {
+  const dir = tempDir(t);
+  const files = TREATMENTS.map((name) => {
+    const file = join(dir, `icon-${name}.svg`);
+    writeFileSync(file, treatSvg(ICON, name));
+    return file;
+  });
+  const sheet = buildSheet(files, { size: [144, 144], title: "Round 1" });
+  assert.deepEqual(sheet.labels.map((l) => l.label), ["A", "B", "C", "D", "E", "F", "G"]);
+  assert.match(sheet.html, /width="144" height="144"/);
+  assert.match(sheet.html, /<b>A<\/b> icon-mono/);
+  assert.match(sheet.svg, /id="c3-sdt-gradient"/);
+  assert.doesNotMatch(sheet.svg, /\{\{/);
+});
+
+test("command line: init, check, treat, mockup, sheet", (t) => {
+  const dir = tempDir(t);
+  assert.equal(runNode(TOOL, ["init", join(dir, "design")]).status, 0);
+  assert.deepEqual(readdirSync(join(dir, "design")).sort(), ["control-bar-a.svg", "icon-template.svg", "states.json"]);
+  assert.equal(runNode(TOOL, ["init", join(dir, "design")]).status, 2, "refuses to overwrite");
+  assert.equal(runNode(TOOL, ["check", join(dir, "design", "icon-template.svg")]).status, 0);
+  writeFileSync(join(dir, "bad.svg"), "<svg><script/></svg>");
+  assert.equal(runNode(TOOL, ["check", join(dir, "bad.svg")]).status, 1);
+  assert.equal(runNode(TOOL, ["treat", join(dir, "design", "icon-template.svg"), "--treatment", "all", "--out", join(dir, "colour")]).status, 0);
+  assert.equal(readdirSync(join(dir, "colour")).length, TREATMENTS.length - 1);
+  const mock = runNode(TOOL, ["mockup", join(dir, "design", "control-bar-a.svg"), "--states", join(dir, "design", "states.json"), "--out", join(dir, "mock")]);
+  assert.equal(mock.status, 0, mock.stderr);
+  assert.equal(runNode(TOOL, ["sheet", "--size", "knob", "--columns", "3", "--out", join(dir, "sheet"), join(dir, "mock")]).status, 0);
+  assert.ok(existsSync(join(dir, "sheet", "sheet.html")) && existsSync(join(dir, "sheet", "labels.json")));
+  assert.equal(runNode(TOOL, ["treat"]).status, 2);
+  assert.equal(runNode(TOOL, ["nonsense"]).status, 2);
+  assert.match(runNode(TOOL, ["--help"]).stdout, /never\s+downloads or installs anything/);
+});
+
+test("the scripts contain no install or download commands", () => {
+  for (const file of ["svg-tools.mjs", "check-plugin.mjs", "fake-streamdock.mjs", join("lib", "images.mjs")]) {
+    const text = readFileSync(join(SCRIPTS, file), "utf8");
+    assert.doesNotMatch(text, /npm install|npx |pip install|curl |wget |fetch\(|https?\.request|child_process.*exec\(/, file);
+  }
+});
+
+test("without the renderer, PNG commands exit 3 and say how to proceed; the HTML sheet is still written", (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  // Run from the repository, whose node_modules holds the renderer: it must still not be loaded from there.
+  const env = { ...process.env, SVG_TOOLS_RESVG_DIR: dir, XDG_CACHE_HOME: dir, LOCALAPPDATA: dir, HOME: dir, USERPROFILE: dir };
+  const png = runNode(TOOL, ["png", "--out", join(dir, "i.png"), join(dir, "i.svg")], { cwd: ROOT, env });
+  assert.equal(png.status, 3);
+  assert.match(png.stderr, /Ask the user whether to install it/);
+  const sheet = runNode(TOOL, ["sheet", "--png", "--out", join(dir, "sheet"), join(dir, "i.svg")], { cwd: ROOT, env });
+  assert.equal(sheet.status, 3);
+  assert.ok(existsSync(join(dir, "sheet", "sheet.html")));
+});
+
+test("a renderer of another version is not loaded", (t) => {
+  const dir = tempDir(t);
+  const fake = join(dir, "node_modules", "@resvg", "resvg-js");
+  mkdirSync(fake, { recursive: true });
+  writeFileSync(join(fake, "package.json"), JSON.stringify({ name: "@resvg/resvg-js", version: "9.9.9", main: "index.js" }));
+  writeFileSync(join(fake, "index.js"), "module.exports = { evil: true };");
+  const previous = process.env.SVG_TOOLS_RESVG_DIR;
+  const cache = process.env.XDG_CACHE_HOME;
+  process.env.SVG_TOOLS_RESVG_DIR = dir;
+  process.env.XDG_CACHE_HOME = dir;
+  try {
+    assert.equal(loadResvg(), null);
+  } finally {
+    process.env.SVG_TOOLS_RESVG_DIR = previous;
+    if (cache === undefined) delete process.env.XDG_CACHE_HOME;
+    else process.env.XDG_CACHE_HOME = cache;
+  }
+});
+
+test("monochrome icons are drawn white on the sheets and in PNGs", { skip: !hasResvg && "@resvg/resvg-js is not installed" }, (t) => {
+  const resvg = loadResvg();
+  const dir = tempDir(t);
+  const file = join(dir, "icon.svg");
+  writeFileSync(file, ICON);
+  const bright = (pixels) => {
+    let n = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] > 200 && pixels[i + 3] > 200) n++;
+    return n;
+  };
+  const sheet = buildSheet([file], { size: [144, 144] });
+  assert.ok(bright(new resvg.Resvg(sheet.svg).render().pixels) > 1000, "the icon shows on the black tile");
+  assert.match(Buffer.from(/base64,([^"]+)"/.exec(sheet.html)[1], "base64").toString(), /color="#ffffff"/);
+  const png = svgToPng(resvg, ICON, [144, 144]);
+  writeFileSync(join(dir, "icon.png"), png);
+  const rendered = new resvg.Resvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144"><image width="144" height="144" href="data:image/png;base64,${png.toString("base64")}"/></svg>`).render();
+  assert.ok(bright(rendered.pixels) > 1000, "the PNG icon is white");
+});
+
+test("PNG rendering at exact sizes", { skip: !hasResvg && "@resvg/resvg-js is not installed" }, (t) => {
+  const resvg = loadResvg();
+  const dir = tempDir(t);
+  for (const [size, file] of [[[144, 144], "key.png"], [[176, 112], "knob.png"], [[72, 72], "icon.png"]]) {
+    writeFileSync(join(dir, file), svgToPng(resvg, ICON, size));
+    assert.deepEqual(pngFileSize(join(dir, file)), { width: size[0], height: size[1] });
+  }
+  writeFileSync(join(dir, "i.svg"), ICON);
+  assert.equal(runNode(TOOL, ["png", "--size", "knob", "--out-dir", join(dir, "out"), join(dir, "i.svg")]).status, 0);
+  assert.deepEqual(pngFileSize(join(dir, "out", "i.png")), { width: 176, height: 112 });
+  assert.equal(runNode(TOOL, ["sheet", "--png", "--out", join(dir, "sheet"), join(dir, "i.svg")]).status, 0);
+  assert.ok(pngFileSize(join(dir, "sheet", "sheet.png")).width > 144);
+});
+
+test("export: chosen SVGs become the manifest's images at its sizes; others keep their files", { skip: !hasResvg && "@resvg/resvg-js is not installed" }, (t) => {
+  const dir = tempDir(t);
+  const plugin = join(dir, "com.example.light.sdPlugin");
+  mkdirSync(join(plugin, "static", "img"), { recursive: true });
+  writeFileSync(join(plugin, "manifest.json"), readFileSync(join(SCRIPTS, "..", "assets", "manifest.json")));
+  writeFileSync(join(plugin, "static", "img", "category.png"), "placeholder");
+  const final = join(dir, "design", "final");
+  mkdirSync(final, { recursive: true });
+  for (const name of ["plugin", "icon-toggle", "key", "knob", "key-on"]) writeFileSync(join(final, `${name}.svg`), ICON);
+  const dry = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /kept: static\/img\/category\.png/);
+  assert.ok(!existsSync(join(plugin, "static", "img", "plugin.png")), "a dry run writes nothing");
+  const result = runNode(TOOL, ["export", "--plugin-dir", plugin, final]);
+  assert.equal(result.status, 0, result.stderr);
+  const size = (name) => pngFileSize(join(plugin, "static", "img", name));
+  assert.deepEqual(size("plugin.png"), { width: 144, height: 144 });
+  assert.deepEqual(size("icon-toggle.png"), { width: 72, height: 72 });
+  assert.deepEqual(size("key.png"), { width: 144, height: 144 });
+  assert.deepEqual(size("knob.png"), { width: 176, height: 112 }, "the knob-only action's state image");
+  assert.deepEqual(size("key-on.png"), { width: 144, height: 144 }, "a runtime picture that is not in the manifest");
+  assert.equal(readFileSync(join(plugin, "static", "img", "category.png"), "utf8"), "placeholder");
+  assert.equal(runNode(TOOL, ["export", "--plugin-dir", plugin, join(dir, "nowhere")]).status, 2);
+});
+
+test("gradient: currentColor set on the root svg is painted with the gradient too", () => {
+  const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" fill="none" stroke="currentColor" stroke-width="10"><path d="M20 72 H124"/></svg>';
+  const svg = treatSvg(icon, "gradient");
+  assert.match(svg, /<g [^>]*stroke="url\(#sdt-gradient\)"/);
+  assert.doesNotMatch(svg, /currentColor/);
+  assert.match(treatSvg(icon, "flat"), /<g [^>]*stroke="currentColor"/, "other treatments keep currentColor, set by the group's color");
+});
+
+test("the renderer lookup and the documented install folder agree, with and without XDG_CACHE_HOME", (t) => {
+  const dir = tempDir(t);
+  const env = { ...process.env, SVG_TOOLS_RESVG_DIR: "", XDG_CACHE_HOME: dir, LOCALAPPDATA: dir };
+  const result = runNode(TOOL, ["renderer"], { env });
+  assert.equal(result.status, 3);
+  assert.ok(result.stderr.includes(join(dir, "mirabox-streamdock-plugin-skills", "resvg")), result.stderr);
+  const step = readFileSync(join(SCRIPTS, "..", "steps", "03-icons.md"), "utf8");
+  assert.match(step, /npm install --prefix "\$\{XDG_CACHE_HOME:-\$HOME\/\.cache\}\/mirabox-streamdock-plugin-skills\/resvg" --no-save --no-package-lock @resvg\/resvg-js@2\.6\.2/);
+  // Installed exactly where the command puts it, the renderer is found.
+  const pkg = join(dir, "mirabox-streamdock-plugin-skills", "resvg", "node_modules", "@resvg", "resvg-js");
+  mkdirSync(pkg, { recursive: true });
+  writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "@resvg/resvg-js", version: "2.6.2", main: "index.js" }));
+  writeFileSync(join(pkg, "index.js"), "module.exports = { Resvg: class {} };");
+  assert.equal(runNode(TOOL, ["renderer"], { env }).status, 0);
+});
+
+test("export: an image used at several sizes is reported, and absent images are called missing", (t) => {
+  const dir = tempDir(t);
+  const plugin = join(dir, "com.example.reuse.sdPlugin");
+  mkdirSync(plugin, { recursive: true });
+  // As upstream templates do: one picture for the plugin icon, the category icon and an action icon.
+  writeFileSync(join(plugin, "manifest.json"), JSON.stringify({
+    Icon: "static/img/logo", CategoryIcon: "static/img/logo", Actions: [{ UUID: "com.example.reuse.a", Icon: "static/img/logo", States: [{ Image: "static/img/state" }] }],
+  }));
+  const final = join(dir, "final");
+  mkdirSync(final);
+  writeFileSync(join(final, "logo.svg"), ICON);
+  const result = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /warning: static\/img\/logo\.png is used at 144x144, 56x56, 72x72; export uses 144x144, the largest/);
+  assert.match(result.stdout, /would write: .*logo\.png 144x144/);
+  assert.match(result.stdout, /missing: static\/img\/state\.png \(no .*state\.svg, and no file yet\)/);
+  assert.doesNotMatch(result.stdout, /kept: static\/img\/state\.png/);
+  // Without the renderer nothing is written (exit 3), and the warning claims no export.
+  const empty = tempDir(t);
+  const bare = { ...process.env, SVG_TOOLS_RESVG_DIR: empty, XDG_CACHE_HOME: empty, LOCALAPPDATA: empty, HOME: empty, USERPROFILE: empty };
+  const noRenderer = runNode(TOOL, ["export", "--plugin-dir", plugin, final], { env: bare });
+  assert.equal(noRenderer.status, 3);
+  assert.match(noRenderer.stdout, /export uses 144x144, the largest/);
+  assert.doesNotMatch(noRenderer.stdout, /exported at|wrote:/);
+  // Without a chosen SVG nothing is exported, and the warning does not claim a size.
+  rmSync(join(final, "logo.svg"));
+  const none = runNode(TOOL, ["export", "--dry-run", "--plugin-dir", plugin, final]);
+  assert.equal(none.status, 0, none.stderr);
+  assert.match(none.stdout, /warning: static\/img\/logo\.png is used at several sizes \(144x144, 56x56, 72x72\)/);
+  assert.doesNotMatch(none.stdout, /exported at/);
+  assert.match(runNode(TOOL, ["--help"]).stdout, /exported once, at the largest/);
+});

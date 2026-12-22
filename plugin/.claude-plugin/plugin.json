@@ -1,0 +1,15 @@
+{
+  "name": "mirabox-streamdock-plugin-skills-unofficial",
+  "displayName": "MiraBox Stream Dock Plugin Skills (Unofficial)",
+  "icon": "./.claude-plugin/icon.png",
+  "version": "0.1.0",
+  "description": "Unofficial; not affiliated with or endorsed by MiraBox. A skill for building MiraBox Stream Dock plugins whose keys and knobs connect to cloud APIs, local apps, USB/HID devices and OS settings: feasibility check, icon and control-bar design choices, manifest, protocol, service client, tests against fakes, packaging, release, docs and a final report.",
+  "author": {
+    "name": "Uno-Takashi",
+    "url": "https://github.com/Uno-Takashi"
+  },
+  "homepage": "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills",
+  "repository": "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills",
+  "license": "MIT",
+  "keywords": ["stream-dock", "streamdock", "mirabox", "plugin-development", "skills", "unofficial"]
+}

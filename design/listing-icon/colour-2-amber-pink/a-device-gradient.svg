@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+<defs><linearGradient id="sdt-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="144" y2="144"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect width="144" height="144" fill="#111418"/>
+<g color="#ffffff" transform="translate(0 0) scale(1)" fill="none">
+
+  <rect x="16" y="34" width="112" height="76" rx="14" stroke="url(#sdt-gradient)" stroke-width="7"/>
+  <rect x="30" y="49" width="16" height="16" rx="4" fill="url(#sdt-gradient)"/>
+  <rect x="52" y="49" width="16" height="16" rx="4" fill="url(#sdt-gradient)"/>
+  <rect x="74" y="49" width="16" height="16" rx="4" fill="url(#sdt-gradient)"/>
+  <rect x="30" y="79" width="16" height="16" rx="4" fill="url(#sdt-gradient)"/>
+  <rect x="52" y="79" width="16" height="16" rx="4" fill="url(#sdt-gradient)"/>
+  <rect x="74" y="79" width="16" height="16" rx="4" fill="url(#sdt-gradient)"/>
+  <circle cx="108" cy="72" r="11" stroke="url(#sdt-gradient)" stroke-width="6"/>
+  <path class="accent" d="M108 72 V63" stroke="url(#sdt-gradient)" stroke-width="6" stroke-linecap="round"/>
+
+</g>
+</svg>

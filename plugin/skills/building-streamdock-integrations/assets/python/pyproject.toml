@@ -1,0 +1,17 @@
+[project]
+name = "streamdock-light-plugin"
+version = "0.1.0"
+description = "Template: a MiraBox Stream Dock plugin with a key and a knob for a light behind an HTTP API."
+requires-python = ">=3.12"
+dependencies = [
+    "websocket-client>=1.8",
+    "pillow>=10.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "websockets>=13",
+    "pyinstaller>=6",
+    "ruff>=0.8",
+]

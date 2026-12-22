@@ -1,0 +1,42 @@
+{
+  "Name": "Light",
+  "Version": "0.1.0",
+  "Author": "Your Name",
+  "Description": "Shows a light's power and level on a key or an N4 Pro knob, and changes them.",
+  "URL": "https://github.com/your-name/streamdock-light-plugin",
+  "Icon": "static/img/plugin.png",
+  "Category": "Light",
+  "CategoryIcon": "static/img/category.png",
+  "CodePath": "Light.exe",
+  "CodePathWin": "Light.exe",
+  "CodePathMac": "Light",
+  "SDKVersion": 3,
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "11" }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.example.light.toggle",
+      "Name": "Light power (key)",
+      "Tooltip": "Press to switch the light on or off. The key shows its power and level.",
+      "Icon": "static/img/icon-toggle.png",
+      "States": [{ "Image": "static/img/key.png" }],
+      "Controllers": ["Keypad"],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    },
+    {
+      "UUID": "com.example.light.level",
+      "Name": "Light level (knob)",
+      "Tooltip": "Turn to change the level, press to switch the light on or off.",
+      "Icon": "static/img/icon-level.png",
+      "States": [{ "Image": "static/img/knob.png" }],
+      "Controllers": ["Knob"],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    }
+  ]
+}

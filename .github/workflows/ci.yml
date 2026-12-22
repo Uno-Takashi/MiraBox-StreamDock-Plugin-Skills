@@ -1,0 +1,88 @@
+name: CI
+
+# Also called by release.yml (workflow_call) before anything is published.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  checks:
+    name: Skill checks, tests, package and plugin validation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # The Claude Code version whose `claude plugin validate` checks the plugin and the marketplace.
+      CLAUDE_CODE_VERSION: 2.1.354
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      # uv runs the Python plugin template's tests and the fake Stream Dock smoke run (npm test).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+      - run: npm ci
+      - name: Skill rules, links and versions
+        run: npm run check
+      - name: Tests (node:test, the Python template's pytest suite, fake Stream Dock smoke run)
+        run: npm test
+      - name: npm package contents
+        run: npm run pack:check
+      - name: actionlint
+        run: uvx --from actionlint-py==1.7.12.25 actionlint .github/workflows/*.yml
+      - name: Claude Code plugin and marketplace validation
+        # A temporary HOME and config directory, so the validation never reads or writes a real Claude config.
+        run: |
+          claude_home="$(mktemp -d "$RUNNER_TEMP/claude-home.XXXXXX")"
+          export HOME="$claude_home"
+          export CLAUDE_CONFIG_DIR="$claude_home/.claude"
+          export DISABLE_AUTOUPDATER=1
+          npx -y "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin validate ./plugin
+          npx -y "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin validate .
+
+  node-compat:
+    name: Installer on ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        # 18 stays while package.json "engines" allows it: the installer must run there.
+        node: ["18", "24"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Installer smoke test (into a temporary directory)
+        run: |
+          node bin/cli.mjs --help
+          node bin/cli.mjs install --dir "$RUNNER_TEMP/skills-smoke"
+          node bin/cli.mjs list --dir "$RUNNER_TEMP/skills-smoke"
+          node bin/cli.mjs uninstall --dir "$RUNNER_TEMP/skills-smoke"
+      - name: Tests (Node 22 or later; the Python parts skip without uv)
+        if: matrix.node == '24'
+        run: npm test

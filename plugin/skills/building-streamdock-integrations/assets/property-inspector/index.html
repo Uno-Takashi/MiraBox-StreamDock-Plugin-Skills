@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Light settings</title>
+  <link rel="stylesheet" href="pi.css" />
+</head>
+
+<body>
+  <!-- Every element with data-setting="name" is bound to the action's settings.name and saved on change.
+       data-source="devices" fills a select from the plugin (sendToPlugin {"request": "listDevices"}).
+       data-controller="Knob" or "Keypad" shows a row only for that placement. -->
+  <div class="row">
+    <label for="device">Device</label>
+    <select id="device" data-setting="device" data-default="" data-source="devices">
+      <option value="">First device found</option>
+    </select>
+    <button type="button" id="rescan" title="Look for devices again">&#x21bb;</button>
+  </div>
+  <div class="row" data-controller="Knob">
+    <label for="step">Step</label>
+    <select id="step" data-setting="step" data-default="2">
+      <option value="1">1 %</option>
+      <option value="2">2 %</option>
+      <option value="5">5 %</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="theme">Look</label>
+    <select id="theme" data-setting="theme" data-default="mono">
+      <option value="mono">White (like Stream Dock's own controls)</option>
+      <option value="status">Status colours</option>
+      <option value="accent">Colour accent</option>
+    </select>
+  </div>
+  <p class="message" id="message"></p>
+  <script src="pi.js"></script>
+</body>
+
+</html>
