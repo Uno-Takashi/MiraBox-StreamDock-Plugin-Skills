@@ -24,12 +24,16 @@ the package's bundled files) and the layout below were tried with that version i
 
 ## Is Spec Kit there already?
 
-- `.specify/init-options.json` in the plugin repository: the project was initialised with `specify init`. Read
-  it (`speckit_version`, `integration`) and `.specify/memory/constitution.md`; do not run `specify init` again.
-  Set the active feature (below) before the next command.
-- `.specify/scripts/` but no `init-options.json`: an older Spec Kit initialised the project. Ask whether to
-  upgrade it (`specify init --here --force ...` with this version, as Spec Kit's upgrade guide describes) or to
-  keep it and follow its own command skills; do not treat it as a layout written by hand.
+- `.specify/init-options.json` in the plugin repository: the project was initialised with `specify init`.
+  Read it (`speckit_version`, `integration`) and `.specify/memory/constitution.md`. With `speckit_version` at
+  Spec Kit 1.5.1 or newer, do not run `specify init` again; set the active feature (below) before the next
+  command. If `speckit_version` is missing or older than Spec Kit 1.5.1, treat it as the older case below:
+  init-options.json is older than `feature.json`, and older scripts find the feature by `SPECIFY_FEATURE` or
+  the git branch name.
+- `.specify/scripts/` but no `init-options.json` (or an older `speckit_version`): an older Spec Kit initialised
+  the project. Ask whether to upgrade it (commit first, then `specify init --here --force ...` with this
+  version, as Spec Kit's upgrade guide describes) or to keep it and follow its own command skills; do not
+  treat it as a layout written by hand.
 - `.specify/` without `init-options.json` or `scripts/`: the layout was written by hand. Offer to initialise it
   (install first if needed); init keeps the constitution and `specs/`.
 - No `.specify/`, but `specify version` works: the CLI is installed; ask before initialising (below).

@@ -318,3 +318,10 @@ test("ApplicationsToMonitor is described as a fixed list with start and quit onl
   assert.match(manifest, /StreamDock-Plugin-Builder@b8b898c/);
   for (const text of [manifest, read("SKILL.md").replace(/\s+/g, " ")]) assert.doesNotMatch(text, /ApplicationsToMonitor[^|]*read at start-up/);
 });
+
+test("an initialised project on an older Spec Kit than the pinned one is treated as older", () => {
+  const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
+  assert.match(reference, /`speckit_version` is missing or older than Spec Kit 1\.5\.1/);
+  assert.match(reference, /SPECIFY_FEATURE` or the git branch name/);
+  assert.match(reference, /commit first/i);
+});
