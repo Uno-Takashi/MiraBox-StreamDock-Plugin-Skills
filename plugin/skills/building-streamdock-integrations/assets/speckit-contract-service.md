@@ -45,7 +45,7 @@ Rate limits: [quota]. Polling: [intervals]. Status lag measured: [values, date].
 - Only the writes in the table above are sent, enforced by [the allow-list in `domain/gate.py`] (constitution
   principle I).
 - Never sent: [factory reset, firmware, ...].
-- Writes to real hardware are tried only with the owner present.
+- Writes to real hardware or the real cloud service happen only with the user present and agreeing.
 
 ## Untested
 

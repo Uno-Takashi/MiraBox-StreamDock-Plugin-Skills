@@ -86,7 +86,7 @@ test("no instruction or template still names .env as the plugin's credentials fi
       assert.match(line, /credentials\.env|any `?\.env/, `${file}: ${line.trim()}`);
     }
   }
-  assert.match(read("SKILL.md"), /Never open a credentials file you did\s+not create: the plugin's `credentials\.env`/);
+  assert.match(read("SKILL.md"), /never open, print\s+or copy any credentials file or token store while building or testing: the plugin's `credentials\.env`/);
 });
 
 test("every macOS statement in the instructions and template code is labelled as unverified", () => {
@@ -158,7 +158,7 @@ test("documents follow the Spec Kit layout: no step or template still writes the
 test("the constitution template holds every safety rule", () => {
   const text = read("assets", "speckit-constitution.md").replace(/\s+/g, " ");
   for (const rule of [/never call the real/, /allow-list in the domain layer \(the write gate\)/, /are never sent/, /Writes to real hardware and to the real cloud service happen only with the user present and agreeing/,
-    /never open a credentials file they did not create/, /another app's token store only with the user's explicit consent/,
+    /never open, print or copy any credentials file or token store while building or testing/, /the user explicitly opts in at run time/,
     /never logged, printed, committed/, /Tests are written before the code/, /network off and no device/, /inner layer imports an outer one/,
     /labelled "upstream"/, /not affiliated with or endorsed by MiraBox/, /English/]) {
     assert.match(text, rule, String(rule));
@@ -241,4 +241,24 @@ test("every step file named in the repository exists, and the documented sizes a
   assert.equal(Number(/`evals\/evals\.json` \((\d+) scenarios/.exec(practices)?.[1]), evals, "docs/best-practices.md: number of evaluation scenarios");
   const budget = Number(/file index \(under (\d+) lines\)/.exec(practices)?.[1]);
   assert.ok(read("SKILL.md").split("\n").length < budget, `docs/best-practices.md: SKILL.md is longer than "under ${budget} lines"`);
+});
+
+test("credentials and token stores: one rule in SKILL.md, step 2, the constitution and the publishing notes", () => {
+  const places = {
+    "SKILL.md": read("SKILL.md"),
+    "steps/02-feasibility.md": read("steps", "02-feasibility.md"),
+    "assets/speckit-constitution.md": read("assets", "speckit-constitution.md"),
+    "docs/publishing.md": readFileSync(join(ROOT, "docs", "publishing.md"), "utf8"),
+  };
+  for (const [file, raw] of Object.entries(places)) {
+    const text = raw.replace(/\s+/g, " ");
+    assert.match(text, /never open, print or copy any credentials file or token store while building or testing/i, file);
+    assert.match(text, /reads another app's token store at run time[^.]*only if (?:the )?research records it, the constitution names it,? and the user (?:explicitly )?opts in at run time/i, file);
+    assert.doesNotMatch(text, /token store only with the user's explicit consent|without the user's explicit consent/, file);
+  }
+  for (const file of ["speckit-contract-service.md", "doc-development.md"]) {
+    const text = read("assets", file).replace(/\s+/g, " ");
+    assert.doesNotMatch(text, /owner present/, file);
+    assert.match(text, /real cloud service[^.]*only with the user present and agreeing|only with the user present and agreeing[^.]*real cloud service/, file);
+  }
 });

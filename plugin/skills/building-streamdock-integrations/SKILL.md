@@ -31,9 +31,11 @@ because each shell call starts without the variable. Links between the skill's f
 - **The user makes every user-facing choice** (the spec, go / no-go, icons, colours, control-bar layout, the
   plan and tasks, releases). Decide engineering details yourself and say why. In Claude Code ask with `AskUserQuestion` (about
   four options per question; for more candidates, ask for a sheet letter or name as free text).
-- **Secrets** are never printed, logged, committed or put into images. Never open a credentials file you did
-  not create: the plugin's `credentials.env` (or the file `PLUGIN_CREDENTIALS_FILE` names), any `.env`, or
-  another app's token store.
+- **Secrets** are never printed, logged, committed or put into images. Developers and agents never open, print
+  or copy any credentials file or token store while building or testing: the plugin's `credentials.env` (or the
+  file `PLUGIN_CREDENTIALS_FILE` names), any `.env`, another app's token store. A plugin feature that reads
+  another app's token store at run time (for example asking `gh` for its token) is allowed only if the research
+  records it, the constitution names it, and the user explicitly opts in at run time.
 - **Default stack**: Python 3.12, websocket-client, Pillow, PyInstaller, built per OS in CI. The plugins this
   skill is based on used it and ran on a real device on Windows; their macOS builds were made and smoke-tested by
   CI only. For a Node.js plugin use the official MiraboxSpace templates instead of `assets/python/` and keep the

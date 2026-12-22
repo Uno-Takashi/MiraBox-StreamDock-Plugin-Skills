@@ -20,9 +20,12 @@ the user present and agreeing.
 ### II. Credentials stay private
 The plugin reads credentials only from the environment or from a file the user created (`credentials.env`
 next to the executable, or the file `PLUGIN_CREDENTIALS_FILE` names). Secrets are never logged, printed,
-committed, sent anywhere but the service they belong to, or drawn into images. Developers and agents never open
-a credentials file they did not create (the plugin's `credentials.env`, the file `PLUGIN_CREDENTIALS_FILE`
-names, any `.env`), and read another app's token store only with the user's explicit consent.
+committed, sent anywhere but the service they belong to, or drawn into images. Developers and agents never open,
+print or copy any credentials file or token store while building or testing (the plugin's `credentials.env`,
+the file `PLUGIN_CREDENTIALS_FILE` names, any `.env`, another app's token store). A plugin feature that reads
+another app's token store at run time ([for example asking `gh` for its token]) is allowed only if the research
+records it, the constitution names it, and the user explicitly opts in at run time. Named here: [the feature, or
+"none"].
 
 ### III. Test-first against fakes
 Tests are written before the code they cover and fail first. Every user story has unit tests (domain and

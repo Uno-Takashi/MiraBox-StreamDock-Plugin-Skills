@@ -47,8 +47,8 @@ other than `speckit-constitution` and `speckit-specify`, write it for the featur
 
 ## Talking to the real [service / device]
 
-[How to run read-only checks by hand; on Windows from WSL use the Windows Python. Writes only with the owner
-present. Never from tests.]
+[How to run read-only checks by hand; on Windows from WSL use the Windows Python. Writes to the real device or
+the real cloud service only with the user present and agreeing. Never from tests.]
 
 ## Building
 
