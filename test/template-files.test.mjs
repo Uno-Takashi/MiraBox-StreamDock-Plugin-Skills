@@ -282,3 +282,17 @@ test("Spec Kit authoring: clarification cap, removed sections, out of scope, syn
   assert.match(step1, /Sync Impact Report[^.]*commit message/);
   assert.match(step1, /\.gitignore/);
 });
+
+test("design steps: subject in icon names, ordered file lists, headless fallback, several segment kinds, key faces", () => {
+  const icons = read("steps", "03-icons.md").replace(/\s+/g, " ");
+  assert.match(icons, /<family>-<subject>\[-<state>\]\.svg/);
+  assert.match(icons, /files named one by one keep the order given/);
+  assert.match(icons, /--user-data-dir/);
+  assert.match(icons, /chmod 644/);
+  assert.match(read("references", "subagents.md"), /<family>-<subject>\[-<state>\]\.svg/);
+  const bar = read("steps", "04-control-bar.md").replace(/\s+/g, " ");
+  assert.match(bar, /one states file and one sheet per kind/);
+  assert.match(bar, /sheet --size key/);
+  assert.match(bar, /theme's own `"flags"`/);
+  assert.match(bar, /SVG text collapses repeated spaces/);
+});

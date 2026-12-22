@@ -258,3 +258,33 @@ test("export: an image used at several sizes is reported, and absent images are 
   assert.doesNotMatch(none.stdout, /exported at/);
   assert.match(runNode(TOOL, ["--help"]).stdout, /exported once, at the largest/);
 });
+
+test("sheet: a long title wraps instead of being clipped", (t) => {
+  const dir = tempDir(t);
+  const files = [0, 1, 2].map((i) => {
+    const f = join(dir, `k${i}.svg`);
+    writeFileSync(f, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 112"><rect width="176" height="112"/></svg>');
+    return f;
+  });
+  const short = buildSheet(files, { size: [176, 112], columns: 3, title: "Round 1" });
+  const long = buildSheet(files, { size: [176, 112], columns: 3, title: "Control bar round 1: browser, queue and heatmap layouts" });
+  const height = (svg) => Number(/height="(\d+)"/.exec(svg)[1]);
+  assert.ok(height(long.svg) > height(short.svg), "the wrapped title takes a second line");
+  assert.ok(long.titleLines.every((line) => line.length * 18 <= 3 * 208 - 32), long.titleLines.join(" | "));
+  assert.equal(long.titleLines.join(" "), "Control bar round 1: browser, queue and heatmap layouts");
+});
+
+test("mockup: themes can switch flagged sections, and the hint names the key size for key-face templates", (t) => {
+  const template = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">{{#glow}}<g id="glow"/>{{/glow}}<text fill="{{caption}}">{{label}}</text></svg>';
+  const states = { themes: { mono: { fg: "#fff", caption: "#999" }, neon: { fg: "#0ff", caption: "#f0f", flags: { glow: true } } }, states: [{ name: "normal", values: { label: "A" } }] };
+  const { mockups } = makeMockups(template, states, "key-a");
+  assert.doesNotMatch(mockups[0].svg, /id="glow"/);
+  assert.match(mockups[1].svg, /id="glow"/);
+  assert.match(mockups[1].svg, /fill="#f0f"/);
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "key-a.svg"), template);
+  writeFileSync(join(dir, "states.json"), JSON.stringify(states));
+  const result = runNode(join(SCRIPTS, "svg-tools.mjs"), ["mockup", join(dir, "key-a.svg"), "--states", join(dir, "states.json"), "--out", join(dir, "out")]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /sheet --size key --columns 2/);
+});

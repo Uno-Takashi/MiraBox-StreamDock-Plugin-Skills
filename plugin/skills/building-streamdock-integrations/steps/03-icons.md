@@ -29,16 +29,18 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
    - no text (titles carry text), no `<style>`, `<script>`, filters or raster images;
    - 12 px of margin and strokes of at least 6 px: the same file is shown at 72x72 in the actions list.
 3. Draw 3 to 6 style families (for example outline, filled, rounded, geometric, line-and-dot), one file per icon
-   and state, named `design/icons/<action>/<family>-<state>.svg`. Use the same family names for every icon so
-   the user picks a family once. Hand one action per subagent (brief: "Icon candidates" in
+   and state, named `design/icons/<action>/<family>-<subject>[-<state>].svg` (for example
+   `outline-plug-on.svg`): the sheet captions show only the file name, so the subject must be in it. Use the
+   same family names for every icon so the user picks a family once. Hand one action per subagent (brief: "Icon candidates" in
    [../references/subagents.md](../references/subagents.md)).
 4. Lint, fix every error, read every warning (colours, thin strokes, another viewBox), repeat. Margins and
    balance are for your own eyes:
    ```bash
    node $SKILL_DIR/scripts/svg-tools.mjs check design/icons
    ```
-5. Build the sheet at the real key size (pass folders, not globs; the order is by file name, labels A, B, C...
-   are per file and `labels.json` maps them):
+5. Build the sheet at the real key size (labels A, B, C... are per file and `labels.json` maps them). A folder
+   is read in file-name order; files named one by one keep the order given, so for a grid with one row per
+   subject and one column per family list the files row by row and set `--columns` to the number of families:
    ```bash
    node $SKILL_DIR/scripts/svg-tools.mjs sheet --size key --png --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
    ```
@@ -54,8 +56,8 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
 
 1. Make treatments of the chosen icons, plus a dim off-state:
    ```bash
-   node $SKILL_DIR/scripts/svg-tools.mjs treat design/icons/plug/rounded-on.svg --treatment all --accent "#34d399" --accent2 "#22d3ee" --out design/colour/plug
-   node $SKILL_DIR/scripts/svg-tools.mjs treat design/icons/plug/rounded-off.svg --treatment off --out design/colour/plug
+   node $SKILL_DIR/scripts/svg-tools.mjs treat design/icons/plug/rounded-plug-on.svg --treatment all --accent "#34d399" --accent2 "#22d3ee" --out design/colour/plug
+   node $SKILL_DIR/scripts/svg-tools.mjs treat design/icons/plug/rounded-plug-off.svg --treatment off --out design/colour/plug
    ```
    Treatments: `mono` (white on black), `flat` (accent lines on a dark tile), `duotone` (white with the
    `class="accent"` parts in the accent), `gradient` (lines painted with an accent gradient), `pastel` (a pale
@@ -96,7 +98,18 @@ npm install --prefix "${XDG_CACHE_HOME:-$HOME/.cache}/mirabox-streamdock-plugin-
 
 Then run `svg-tools.mjs renderer` again: it must say OK.
 
-If the user declines: show the HTML sheets, and make the device PNGs another way. Pillow cannot read SVG, so
+Without the renderer, an installed Chrome or Edge can make the PNG of a sheet in headless mode (no install
+needed; it worked for agents that used this skill):
+
+- Read the sheet's size from the `width` and `height` of `sheet.svg`'s root element and pass exactly that, as
+  in `chrome --headless=new --disable-gpu --user-data-dir=<new temporary folder> --window-size=<W>,<H>
+  --screenshot=<sheet.png> file:///<path>/sheet.svg`: a smaller window crops the picture without a warning.
+- Give every run its own `--user-data-dir`: with a shared profile, parallel screenshots failed without a
+  message.
+- From WSL, copy the sheet to a Windows temporary folder and run the Windows browser there; PNGs copied back
+  from `/mnt/c` arrive with mode 755: `chmod 644` them before committing.
+
+If the user declines the renderer: show the HTML sheets, and make the device PNGs another way. Pillow cannot read SVG, so
 either the user exports PNGs from the chosen SVGs with a vector editor, or you redraw the chosen icon with the
 plugin's Pillow renderer from the SVG's shapes, as the verified plugins drew their icons.
 

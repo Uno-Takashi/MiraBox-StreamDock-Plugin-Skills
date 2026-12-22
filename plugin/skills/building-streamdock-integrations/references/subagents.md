@@ -71,7 +71,7 @@ Goal: Draw <3-6> monochrome SVG candidates for the <action> icon, one file per s
 Context: style families to cover: <outline, filled, rounded, geometric, ...>; same family names across actions.
 Rules: viewBox="0 0 144 144", stroke/fill="currentColor" only, accent parts marked class="accent",
 no text, no <style>, <script>, filters or raster images, at least 12 px margin, strokes >= 6 px.
-Write to: <design/icons/<action>/<family>-<state>.svg>
+Write to: <design/icons/<action>/<family>-<subject>[-<state>].svg>, for example outline-plug-on.svg
 Done when: node <skill>/scripts/svg-tools.mjs check <dir> reports no errors, and every warning is fixed or
 explained (margins and balance: look at the sheet).
 Return: the file list grouped by family, one line per family describing it.
