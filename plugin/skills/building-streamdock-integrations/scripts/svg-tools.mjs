@@ -585,7 +585,7 @@ export function buildSheet(files, { size = [144, 144], columns, title = "" } = {
   const cellH = H + pad + labelHeight;
   const rows = Math.ceil(files.length / cols);
   const sheetW = cols * cellW;
-  const titleLines = title ? wrapWords(title, Math.max(8, Math.floor((sheetW - 2 * pad) / (6 * 3)))) : [];
+  const titleLines = title ? wrapWords(title, Math.max(1, Math.floor((sheetW - 2 * pad) / (6 * 3)))) : [];
   const titleHeight = title ? titleLines.length * (7 * 3 + 6) + 18 : pad;
   const sheetH = titleHeight + rows * cellH + pad;
   const parts = [`<rect width="${sheetW}" height="${sheetH}" fill="#202124"/>`];

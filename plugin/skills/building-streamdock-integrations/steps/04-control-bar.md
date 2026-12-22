@@ -70,7 +70,7 @@ What templates can and cannot do:
   by the theme's own `"flags"`, or in a theme value used in an attribute. A caption colour other than the
   state's tone is a theme value of its own (`"caption": "#9aa0a6"`, used as `{{caption}}`).
 - SVG text collapses repeated spaces: place separate parts with their own `<text>` element or `x`.
-- Sheet titles wrap at the sheet's width (about 34 characters per line on a three-column knob sheet): keep them
+- Sheet titles wrap at the sheet's width (about 32 characters per line on a three-column knob sheet): keep them
   short.
 
 ## 3. Ask

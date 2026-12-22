@@ -288,3 +288,13 @@ test("mockup: themes can switch flagged sections, and the hint names the key siz
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /sheet --size key --columns 2/);
 });
+
+test("sheet: titles fit narrow sheets too", (t) => {
+  const dir = tempDir(t);
+  const file = join(dir, "i.svg");
+  writeFileSync(file, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><rect width="72" height="72"/></svg>');
+  const sheet = buildSheet([file], { size: [72, 72], columns: 1, title: "Icons round 1" });
+  const room = 72 + 32 - 32;
+  assert.ok(sheet.titleLines.every((line) => line.length * 18 <= room), sheet.titleLines.join(" | "));
+  assert.equal(sheet.titleLines.join("").replace(/ /g, ""), "Iconsround1");
+});
