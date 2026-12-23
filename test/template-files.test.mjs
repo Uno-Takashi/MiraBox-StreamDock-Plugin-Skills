@@ -221,6 +221,9 @@ test("defects and code-only fixes stay in the existing feature folder; new behav
   }
   const record = readFileSync(join(ROOT, "docs", "spec-kit.md"), "utf8").replace(/\s+/g, " ");
   assert.match(record, /missing or naming another folder/);
+  for (const [file, text] of [["references/spec-kit.md", activeFeature], ["assets/doc-agents.md", read("assets", "doc-agents.md")], ["assets/doc-development.md", read("assets", "doc-development.md")]]) {
+    assert.match(text.replace(/\s+/g, " "), /speckit-analyze`, then change the code, run the tests and `speckit-converge`/, file);
+  }
   const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
   assert.match(reference, /a defect against the agreed spec or a code-only fix is fixed in place/);
   assert.match(read("assets", "doc-agents.md").replace(/\s+/g, " "), /A defect or a code-only fix gets no new folder/);

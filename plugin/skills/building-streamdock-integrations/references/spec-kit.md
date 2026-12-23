@@ -169,7 +169,9 @@ Whether a change gets a new folder or revises the existing one is left to the te
 (upstream: its "evolving specs" and "persisting specs" guides). This skill's convention: a new or changed
 behaviour of a released plugin is a new feature folder (`speckit-specify` again); a defect against the agreed
 spec or a code-only fix is fixed in place: point `.specify/feature.json` at the existing feature folder (above),
-update its affected documents, run `speckit-analyze`, then change the code, as the evolving-specs guide does.
+update its affected documents, run `speckit-analyze`, then change the code, run the tests and
+`speckit-converge`, and finish the documents and the report (steps 13, 17 and 18), as the evolving-specs guide
+does.
 
 ## Without Spec Kit (the user declined)
 

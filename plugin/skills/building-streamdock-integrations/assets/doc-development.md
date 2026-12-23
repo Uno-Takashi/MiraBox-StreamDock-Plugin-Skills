@@ -30,7 +30,7 @@ The rules every change is checked against: `.specify/memory/constitution.md`. Ea
 `contracts/`, `quickstart.md` (how to run and try it) and `tasks.md`. New or changed behaviour starts with
 `speckit-specify` (a new feature folder, [or by hand in the same layout]); for a defect or a code-only fix,
 point `.specify/feature.json` at the existing folder, update its documents, run `speckit-analyze`, then change
-the code.
+the code, run the tests and `speckit-converge`, and update README.md and CHANGELOG.md.
 
 A fresh clone has no `.specify/feature.json` (it is local state and not committed). Before any Spec Kit command
 other than `speckit-constitution` and `speckit-specify`, write it for the feature you work on, and never re-run
