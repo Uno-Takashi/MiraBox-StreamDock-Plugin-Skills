@@ -332,13 +332,14 @@ function checkLinks(report, root, file, text) {
 const LAUNCHER_RULES = [
   { re: /\b(?:npx|bunx|pnpm dlx|yarn dlx|npm exec)((?:\s+-{1,2}[\w-]+)*)\s+(@?[\w./-]+(?:@[^\s`'"]+)?)/g, check: (m) => /--no-install/.test(m[1]) || /^@?[\w./-]+@\d+\.\d+\.\d+$/.test(m[2]) || m[2].startsWith("-"), message: "pin the package to an exact version (pkg@1.2.3)" },
   // The directory accepts Python code only through `uv run` from a lockfile, never `uvx` or `pipx run`, pinned or not.
-  { re: /\b(?:uvx|uv(?:\.exe)? tool run)\b[^\n`]*/g, check: () => false, message: "uvx is not accepted (nor uv tool run); start Python code with uv run --frozen from a lockfile" },
+  { re: /\buvx\b[^\n`]*/g, check: () => false, message: "uvx is not accepted (nor uv tool run); start Python code with uv run --frozen from a lockfile" },
+  { re: /\buv(?:\.exe)?\s[^\n`]*/g, check: (m) => uvCommand(m[0]).sub !== "tool run", message: "uvx is not accepted (nor uv tool run); start Python code with uv run --frozen from a lockfile" },
   { re: /\bpipx run\b[^\n`]*/g, check: () => false, message: "pipx run is not accepted; start Python code with uv run --frozen from a lockfile" },
-  { re: /\buv(?:\.exe)? run\b[^\n`]*/g, check: (m) => uvRunPinned(m[0].replace(/^\S*uv(?:\.exe)? run\b/, "")), message: "uv run must use --frozen or --locked, and --with packages need ==version" },
+  { re: /\buv(?:\.exe)?\s[^\n`]*/g, check: (m) => { const c = uvCommand(m[0]); return c.sub !== "run" || uvRunPinned(c.args); }, message: "uv run must use --frozen or --locked, and --with packages need ==version" },
   { re: /\b(?:npm (?:install|i|add)|pnpm add|yarn add|bun add)\b([^\n`]*)/g, check: (m) => packageArgs(m[1]).every((t) => /@\d+\.\d+\.\d+$/.test(t)), message: "install only exact versions (pkg@1.2.3)" },
-  { re: /\buv(?:\.exe)? tool install\b([^\n`]*)/g, check: (m) => uvToolPinned(m[1]), message: "uv tool install only exact versions (pkg==1.2.3, or --from git+URL@vX.Y.Z)" },
+  { re: /\buv(?:\.exe)?\s[^\n`]*/g, check: (m) => { const c = uvCommand(m[0]); return c.sub !== "tool install" || uvToolPinned(c.args); }, message: "uv tool install only exact versions (pkg==1.2.3, or --from git+URL@vX.Y.Z)" },
   { re: /\bpip3? install\b([^\n`]*)/g, check: (m) => m[1].split(/\s+/).filter((t) => t && !t.startsWith("-")).every((t) => /==\d/.test(t)), message: "install only exact versions (pkg==1.2.3)" },
-  { re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh)\b/g, check: () => false, message: "do not pipe a download into a shell" },
+  { re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh)\b/g, check: () => false, message: "do not pipe a download into a shell", wholeLine: true },
 ];
 
 /** Short options uv accepts without a value (-q -v -n -U -m -s -e -h); any other letter takes one. */
@@ -398,17 +399,55 @@ function parseUvArgs(args, { flags, stopAtCommand }) {
   return { options, positionals };
 }
 
-/** Every `--with` / `-w` package (also comma lists) is pinned to `==x.y.z`; a missing value fails. */
+/**
+ * Every `--with` / `-w` / `--with-executables-from` package (also comma lists) is pinned to `==x.y.z`; a missing
+ * value fails, and `--with-requirements` (a file of unpinned specs as far as this check can see) is refused.
+ */
 function withPinned(options) {
+  if (options.some((o) => o.name === "--with-requirements")) return false;
   return options
-    .filter((o) => o.name === "--with" || o.name === "-w")
+    .filter((o) => ["--with", "-w", "--with-executables-from"].includes(o.name))
     .every((o) => (o.value ?? "").split(",").every((p) => /==\d+\.\d+\.\d+$/.test(p)));
 }
+
+/**
+ * The uv subcommand of a line and its arguments: {sub: "run" | "tool install" | "tool run" | null, args}. Global
+ * options between `uv` and the subcommand are kept in front of the subcommand's own arguments. A word "run" or
+ * "tool" after them is always the subcommand (fail closed); another word ends the search unless it is the value
+ * of the option before it.
+ */
+function uvCommand(line) {
+  const tokens = line.trim().split(/\s+/).slice(1);
+  const globals = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token === "run") return { sub: "run", args: [...globals, ...tokens.slice(i + 1)].join(" ") };
+    if (token === "tool" && (tokens[i + 1] === "install" || tokens[i + 1] === "run")) {
+      return { sub: `tool ${tokens[i + 1]}`, args: [...globals, ...tokens.slice(i + 2)].join(" ") };
+    }
+    if (token.startsWith("-")) globals.push(token);
+    else if (globals.length && takesValue(globals[globals.length - 1])) globals.push(token);
+    else break;
+  }
+  return { sub: null, args: "" };
+}
+
+/** Whether a global option written alone (no =value) is followed by its value. */
+function takesValue(option) {
+  if (option.includes("=")) return false;
+  if (option.startsWith("--")) return !UV_RUN_FLAGS.has(option) && !UV_TOOL_FLAGS.has(option) && !UV_GLOBAL_FLAGS.has(option);
+  return [...option.slice(1)].some((letter) => !UV_SHORT_FLAGS.has(letter));
+}
+
+/** uv's global options without a value that neither list above has. */
+const UV_GLOBAL_FLAGS = new Set(["--native-tls", "--no-native-tls", "--version", "--show-settings"]);
 
 /** `uv run` from a lockfile (--frozen or --locked among its options, before the command) with every --with pinned. */
 function uvRunPinned(args) {
   const { options } = parseUvArgs(args, { flags: UV_RUN_FLAGS, stopAtCommand: true });
-  return options.some((o) => o.name === "--frozen" || o.name === "--locked") && withPinned(options);
+  // The last of --frozen / --locked / --no-frozen / --no-locked decides; a flag written with =value does not count.
+  const lock = options.filter((o) => o.value === null && ["--frozen", "--locked", "--no-frozen", "--no-locked"].includes(o.name)).pop();
+  return Boolean(lock && !lock.name.startsWith("--no-")) && withPinned(options);
 }
 
 /** `uv run` long options that take no value; any other option is read as taking one. */
@@ -421,14 +460,15 @@ const UV_RUN_FLAGS = new Set(["--frozen", "--locked", "--no-sync", "--offline", 
   "--no-sources", "--no-binary", "--require-build-hashes", "--no-require-build-hashes", "--system-certs", "--pre",
   "--no-upgrade", "--no-reinstall", "--build-isolation", "--no-compile-bytecode", "--no-all-extras", "--editable",
   "--show-resolution", "--no-color", "--no-offline", "--no-frozen", "--no-locked", "--no-preview",
-  "--no-system-certs"]);
+  "--no-system-certs", "--no-installer-metadata"]);
 
 /** `uv tool install` long options that take no value; any other option is read as taking one. */
 const UV_TOOL_FLAGS = new Set(["--force", "--editable", "--upgrade", "--reinstall", "--quiet", "--verbose", "--no-cache",
   "--offline", "--pre", "--no-sources", "--no-build", "--no-binary", "--compile-bytecode", "--no-progress",
   "--system-certs", "--refresh", "--no-index", "--no-config", "--managed-python", "--no-managed-python",
   "--no-python-downloads", "--no-build-isolation", "--lfs", "--help", "--no-color", "--no-upgrade", "--no-reinstall",
-  "--no-compile-bytecode", "--no-offline", "--preview", "--no-preview"]);
+  "--no-compile-bytecode", "--no-offline", "--preview", "--no-preview", "--require-build-hashes",
+  "--no-require-build-hashes", "--no-installer-metadata"]);
 
 /**
  * `uv tool install` arguments: the package (the first positional) is `name==x.y.z`, or comes `--from` a spec pinned
@@ -547,8 +587,9 @@ export function checkPluginFolder(report, root, pluginDir) {
     const text = buffer.toString("utf8");
     for (const pattern of SECRET_PATTERNS) if (pattern.test(text)) report.error(r, "looks like it contains a real credential");
     const joined = text.replace(/\\\r?\n[ \t]*/g, " "); // shell line continuations
+    const commands = joined.replace(/[ \t]*(?:&&|\|\||;|\|)[ \t]*/g, "\n"); // one command per line
     for (const rule of LAUNCHER_RULES) {
-      for (const m of joined.matchAll(rule.re)) {
+      for (const m of (rule.wholeLine ? joined : commands).matchAll(rule.re)) {
         if (!rule.check(m)) report.error(r, `"${m[0].trim().slice(0, 80)}": ${rule.message}`);
       }
     }

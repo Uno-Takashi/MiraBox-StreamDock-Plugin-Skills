@@ -418,3 +418,38 @@ test("short options are walked letter by letter, as uv parses them (uv run and u
   ];
   for (const line of rejected) assert.equal(toolsErrors([line]).length, 1, line);
 });
+
+test("uv lines: --with-executables-from, --with-requirements, shell operators, global options, build-hash flags, last frozen flag", (t) => {
+  const dir = copyRepo(t);
+  const toolsErrors = (lines) => {
+    writeFileSync(join(dir, "plugin", "tools.md"), lines.join("\n") + "\n");
+    return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  };
+  const accepted = [
+    "`uv tool install --with-executables-from rich==13.7.1 specify-cli==1.5.1`",
+    "`uv run --frozen ruff check . && uv run --frozen pytest`",
+    "`uv --directory plugin run --frozen main.py`",
+    "`uv -q tool install specify-cli==1.5.1`",
+    "`uv tool install --require-build-hashes specify-cli==1.5.1`",
+    "`uv tool install --no-require-build-hashes --no-installer-metadata specify-cli==1.5.1`",
+    "`uv run --frozen --no-installer-metadata main.py`",
+    "`uv run --no-frozen --locked main.py`",
+    "| `uv run --frozen pytest` | tests |",
+  ];
+  assert.deepEqual(toolsErrors(accepted), []);
+  const rejected = [
+    "`uv tool install --with-executables-from rich specify-cli==1.5.1`",
+    "`uv tool install --with-requirements req.txt specify-cli==1.5.1`",
+    "`uv run --frozen --with-requirements req.txt main.py`",
+    "`uv run --frozen ruff check . && uv run pytest`",
+    "`uv tool install specify-cli==1.5.1 && uv tool install ruff`",
+    "`uv run --frozen ruff check . ; uv run pytest`",
+    "`uv run --frozen ruff check . | uv run pytest`",
+    "`uv --directory plugin run main.py`",
+    "`uv -q tool install ruff`",
+    "`uv --native-tls tool run ruff`",
+    "`uv run --frozen --no-frozen main.py`",
+    "`uv run --frozen=false main.py`",
+  ];
+  for (const line of rejected) assert.equal(toolsErrors([line]).length, 1, line);
+});
