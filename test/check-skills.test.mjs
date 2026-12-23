@@ -337,3 +337,27 @@ test("--with checks: uv run stops at its command, -wPKG is --with, backslash con
   ].join("\n"));
   assert.equal(errors.length, 3, errors.join("\n"));
 });
+
+test("uv run options fail closed: unknown options take a value, -- ends the options, --frozen must be an option", (t) => {
+  const dir = copyRepo(t);
+  const toolsErrors = (lines) => {
+    writeFileSync(join(dir, "plugin", "tools.md"), lines.join("\n") + "\n");
+    return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  };
+  assert.deepEqual(toolsErrors([
+    "`uv run --frozen -- pytest -w`",
+    "`uv run --frozen -- --with rich`",
+    "`uv run --frozen --no-sync -q pytest -w`",
+    "`uv run --locked --prerelease allow --with rich==1.0.0 x.py`",
+    "`uv run --frozen --exclude-newer=2025-01-01 python main.py`",
+  ]), []);
+  const errors = toolsErrors([
+    "`uv run --frozen --exclude-newer 2025-01-01 --with rich x.py`",
+    "`uv run --frozen --index-strategy unsafe-best-match --with rich x.py`",
+    "`uv run --frozen -C k=v --with rich x.py`",
+    "`uv run --frozen --no-extra foo --with rich x.py`",
+    "`uv run --frozen -P foo --with rich x.py`",
+    "`uv run python main.py --frozen`",
+  ]);
+  assert.equal(errors.length, 6, errors.join("\n"));
+});

@@ -334,7 +334,7 @@ const LAUNCHER_RULES = [
   // The directory accepts Python code only through `uv run` from a lockfile, never `uvx` or `pipx run`, pinned or not.
   { re: /\b(?:uvx|uv(?:\.exe)? tool run)\b[^\n`]*/g, check: () => false, message: "uvx is not accepted (nor uv tool run); start Python code with uv run --frozen from a lockfile" },
   { re: /\bpipx run\b[^\n`]*/g, check: () => false, message: "pipx run is not accepted; start Python code with uv run --frozen from a lockfile" },
-  { re: /\buv(?:\.exe)? run\b[^\n`]*/g, check: (m) => /--(?:frozen|locked)\b/.test(m[0]) && withPinned(uvRunOptions(m[0].replace(/^\S*uv(?:\.exe)? run\b/, ""))), message: "uv run must use --frozen or --locked, and --with packages need ==version" },
+  { re: /\buv(?:\.exe)? run\b[^\n`]*/g, check: (m) => uvRunPinned(m[0].replace(/^\S*uv(?:\.exe)? run\b/, "")), message: "uv run must use --frozen or --locked, and --with packages need ==version" },
   { re: /\b(?:npm (?:install|i|add)|pnpm add|yarn add|bun add)\b([^\n`]*)/g, check: (m) => packageArgs(m[1]).every((t) => /@\d+\.\d+\.\d+$/.test(t)), message: "install only exact versions (pkg@1.2.3)" },
   { re: /\buv(?:\.exe)? tool install\b([^\n`]*)/g, check: (m) => uvToolPinned(m[1]), message: "uv tool install only exact versions (pkg==1.2.3, or --from git+URL@vX.Y.Z)" },
   { re: /\bpip3? install\b([^\n`]*)/g, check: (m) => m[1].split(/\s+/).filter((t) => t && !t.startsWith("-")).every((t) => /==\d/.test(t)), message: "install only exact versions (pkg==1.2.3)" },
@@ -354,22 +354,38 @@ function withPinned(args) {
   return true;
 }
 
-/** The options of a `uv run` line: everything before its command (later words belong to the command). */
+/**
+ * The options of a `uv run` line: everything before its command or `--` (later words belong to the command).
+ * Fails closed: an option that is not a known flag is taken to have a value, so an unknown option never hides a
+ * later `--with`.
+ */
 function uvRunOptions(args) {
   const tokens = args.trim().split(/\s+/).filter(Boolean);
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
-    if (!tokens[i].startsWith("-")) break;
-    out.push(tokens[i]);
-    if (UV_RUN_VALUE_FLAGS.has(tokens[i]) && i + 1 < tokens.length) out.push(tokens[++i]);
+    const token = tokens[i];
+    if (token === "--" || !token.startsWith("-")) break;
+    out.push(token);
+    const attached = token.includes("=") || /^-[^-]./.test(token); // --opt=value, -wrich, -Ck=v
+    const flag = UV_RUN_FLAGS.has(token) || /^-[qv]+$/.test(token);
+    if (!attached && !flag && i + 1 < tokens.length) out.push(tokens[++i]);
   }
   return out.join(" ");
 }
 
-/** Options of `uv run` that take a value. */
-const UV_RUN_VALUE_FLAGS = new Set(["--with", "-w", "--with-requirements", "--with-editable", "--python", "-p", "--project",
-  "--directory", "--extra", "--group", "--only-group", "--no-group", "--package", "--env-file", "--index", "--index-url",
-  "-i", "--extra-index-url", "--default-index", "--find-links", "-f", "--cache-dir", "--config-file", "--color"]);
+/** `uv run` from a lockfile (--frozen or --locked among its options) with every --with package pinned. */
+function uvRunPinned(args) {
+  const options = uvRunOptions(args);
+  return /(?:^|\s)--(?:frozen|locked)(?=\s|$)/.test(options) && withPinned(options);
+}
+
+/** `uv run` options that take no value; any other option is read as taking one. */
+const UV_RUN_FLAGS = new Set(["--frozen", "--locked", "--no-sync", "--offline", "--isolated", "--no-project", "--quiet",
+  "-q", "--verbose", "-v", "--active", "--no-active", "--dev", "--no-dev", "--only-dev", "--all-extras", "--all-groups",
+  "--all-packages", "--no-default-groups", "--no-editable", "--exact", "--inexact", "--module", "-m", "--script", "-s",
+  "--gui-script", "--no-cache", "-n", "--refresh", "--upgrade", "-U", "--reinstall", "--compile-bytecode",
+  "--no-build-isolation", "--no-build", "--no-index", "--no-config", "--native-tls", "--no-progress",
+  "--no-python-downloads", "--managed-python", "--no-managed-python", "--no-env-file", "--preview", "--help", "-h"]);
 
 /** Options of `uv tool install` that take a value (the value is not a package). */
 const UV_TOOL_VALUE_FLAGS = new Set(["--from", "--with", "-w", "--with-requirements", "--with-editable", "--python", "-p", "--index",
