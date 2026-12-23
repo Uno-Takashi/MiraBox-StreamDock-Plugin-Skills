@@ -16,6 +16,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
+from PIL import Image
+
 from controls import LatestValueWriter, Runner, confirm, start_thread, step_level
 from render import IconCache, Picture, data_url, draw_key, draw_knob
 from service import LightService, LightState
@@ -139,7 +141,7 @@ class LightAction(Action):
     def _read_once(self) -> None:
         try:
             state = self.services.service.read(self.resolve_device())
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- any failure must leave the poller running: show offline, retry
             message = f"read failed for {self.context}: {e}"
             if message != self.last_error:  # a device that stays offline is logged once, not every poll
                 log.warning(message)
@@ -183,7 +185,7 @@ class LightAction(Action):
             image = draw_knob(picture) if self.is_knob else draw_key(picture, self.key_icon(picture))
             self.set_image(data_url(image))
 
-    def key_icon(self, picture: Picture):
+    def key_icon(self, picture: Picture) -> Image.Image | None:
         """The user's icon for a key picture (None: a text-only key). The knob's control bar uses step 4's layout."""
         return None
 
@@ -198,7 +200,7 @@ class LightAction(Action):
         def job() -> None:
             try:
                 devices = self.services.service.list_devices()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- a worker thread: report any failure to the inspector
                 self.send_to_property_inspector({"error": str(e)})
                 return
             self.send_to_property_inspector({"devices": [{"id": d.id, "name": d.name} for d in devices]})
@@ -226,7 +228,7 @@ class LightAction(Action):
                 seen = confirm(
                     lambda: service.read(device).on, want, CONFIRM_ATTEMPTS, CONFIRM_INTERVAL, self.services.sleep
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- a worker thread: any failure must clear the pending state
                 log.error("power %s failed: %s", want, e)
                 with self.lock:
                     self.pending_power = None
@@ -244,7 +246,7 @@ class LightAction(Action):
 
 
 class ToggleKey(LightAction):
-    def key_icon(self, picture: Picture):
+    def key_icon(self, picture: Picture) -> Image.Image | None:
         state = {True: "key-on.png", False: "key-off.png"}.get(picture.on)
         return self.services.icon(*([state] if state else []), "key.png")
 

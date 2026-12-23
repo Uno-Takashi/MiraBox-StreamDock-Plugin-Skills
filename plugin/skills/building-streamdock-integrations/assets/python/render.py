@@ -86,7 +86,9 @@ class _Canvas:
         d.rounded_rectangle([x * S, y * S, (x + width) * S, (y + h) * S], radius=3 * S, fill=colours["dim"])
         filled = width * max(0, min(100, level)) / 100
         if filled > 0:
-            d.rounded_rectangle([x * S, y * S, (x + max(filled, h)) * S, (y + h) * S], radius=3 * S, fill=colours["accent"])
+            d.rounded_rectangle(
+                [x * S, y * S, (x + max(filled, h)) * S, (y + h) * S], radius=3 * S, fill=colours["accent"]
+            )
 
     def dot(self, x: float, y: float, r: float, fill) -> None:
         self.d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=fill)
@@ -315,8 +317,11 @@ def main(argv: list[str]) -> int:
         return 2
     if options["--check"]:
         if design_final is None:
-            print("--check needs --design-final <folder of the chosen SVGs> (an empty folder when no icon was chosen),"
-                  " so chosen icons are never taken for placeholders", file=sys.stderr)
+            print(
+                "--check needs --design-final <folder of the chosen SVGs> (an empty folder when no icon was chosen),"
+                " so chosen icons are never taken for placeholders",
+                file=sys.stderr,
+            )
             return 2
         try:
             stale = check_static_images(args[0], design_final)
@@ -327,8 +332,10 @@ def main(argv: list[str]) -> int:
             if problem == "missing":
                 print(f"missing: {name} (run render.py to create it)")
             else:
-                print(f"out of date: {name} (a placeholder: delete it and run render.py again; "
-                      f"a chosen icon: add its SVG to {design_final})")
+                print(
+                    f"out of date: {name} (a placeholder: delete it and run render.py again; "
+                    f"a chosen icon: add its SVG to {design_final})"
+                )
         return 1 if stale else 0
     for path, written in write_static_images(args[0], force=options["--force"]):
         print(f"{path} {'written' if written else 'kept (exists; --force overwrites)'}")

@@ -17,5 +17,7 @@ dev = [
 ]
 
 [tool.ruff]
+# 120 as in the verified plugins; CI runs `ruff check .` and `ruff format --check .` with these settings.
+line-length = 120
 # Spec Kit's own scripts (.specify/scripts) are not this project's code: `ruff format` would rewrite them.
 extend-exclude = [".specify"]

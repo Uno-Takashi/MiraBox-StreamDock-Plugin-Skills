@@ -31,14 +31,14 @@ jobs:
         with:
           node-version: "26"
           cache: npm
-      # uv runs the Python plugin template's tests and the fake Stream Dock smoke run (npm test).
+      # uv runs the Python plugin template's tests, ruff on a copy of it and the fake Stream Dock smoke run (npm test).
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
       - run: npm ci
       - name: Skill rules, links and versions
         run: npm run check
-      - name: Tests (node:test, the Python template's pytest suite, fake Stream Dock smoke run)
+      - name: Tests (node:test, the Python template's pytest suite and ruff, fake Stream Dock smoke run)
         run: npm test
       - name: npm package contents
         run: npm run pack:check

@@ -47,7 +47,7 @@ metadata:
    The installer and the skill's scripts use only the Node.js standard library, so `--omit=dev` has nothing to
    report; a finding there means a runtime dependency crept in, which is a bug of its own.
 2. The Python template's dependencies. The template ships no lockfile (each plugin locks its own project); the
-   versions it is tested with are the exact pins in `test/template.test.mjs` (`WITH`). Audit those:
+   versions it is tested with are the exact pins in `test/template.test.mjs` (`WITH` and `RUFF`). Audit those:
    ```bash
    node -e "const t=require('fs').readFileSync('test/template.test.mjs','utf8');console.log([...t.matchAll(/\"([\w.-]+==[\w.]+)\"/g)].map(m=>m[1]).join('\n'))" > .maintenance/template-req.txt
    uvx pip-audit -r .maintenance/template-req.txt
@@ -116,10 +116,13 @@ metadata:
      `npm run` does not put the running npm there: `npm --version`, `npm publish --dry-run --provenance --access
      public` and `node scripts/check-pack.mjs`). The `publish` job runs `npm run pack:check` with the npm it
      publishes with. Update the version in docs/publishing.md as well.
-   - The Python packages of the template and its tests: the exact pins in `test/template.test.mjs` (`WITH`)
-     and the lower bounds in `<TPL>/pyproject.toml`. Find the latest of each
+   - The Python packages of the template and its tests: the exact pins in `test/template.test.mjs` (`WITH`, and
+     `RUFF`, which checks the template with ruff as a plugin project would) and the lower bounds in
+     `<TPL>/pyproject.toml`. Find the latest of each
      (`node -e "fetch('https://pypi.org/pypi/<name>/json').then(r => r.json()).then(j => console.log(j.info.version))"`),
-     update the pins, then `npm test` (it runs the template's pytest suite and the fake Stream Dock smoke run).
+     update the pins, then `npm test` (it runs the template's pytest suite, ruff and the fake Stream Dock smoke
+     run). A newer ruff can bring new default rules or format changes: fix the template, or mark a deliberate
+     catch-all with `# noqa: <rule> -- <reason>`, in the same pull request.
      Raise a lower bound only when the template needs the newer version. Majors deserve care: Pillow (key images
      and control-bar rendering), websocket-client (the runtime), PyInstaller (the build steps in
      `steps/14-package-and-install.md`), pytest and websockets (the tests and the fake Stream Dock).
