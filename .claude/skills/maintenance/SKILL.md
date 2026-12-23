@@ -193,8 +193,11 @@ Expected: the installer lists `building-streamdock-integrations` and removes it 
 `mirabox-streamdock-plugin-skills-unofficial@uno-takashi` at the current version; the skills CLI offers
 `building-streamdock-integrations` only, never `maintenance` or `release` (`metadata.internal`). Then check what
 users get from the published sources the same way: `npx -y mirabox-streamdock-plugin-skills@latest` instead of
-`node bin/cli.mjs`, and `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills` instead of `"$repo"`. If a command or flag
-changed (`--help`), update the READMEs, docs/publishing.md and this section. Remove `$tmp` afterwards.
+`node bin/cli.mjs`, and `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills` instead of `"$repo"`, in the same Bash
+call as the script above (or a new one that sets the same variables and temporary `HOME` first), every command
+run from `$tmp/project` (`cd "$tmp/project"` first). Inside the repository npx takes the repository's own package
+and fails with `sh: 1: mirabox-streamdock-plugin-skills: not found`. If a command or flag changed (`--help`),
+update the READMEs, docs/publishing.md and this section. Remove `$tmp` afterwards.
 
 ## 7. Final checks
 

@@ -147,8 +147,8 @@ Watch the run until it ends: get the id from `gh run list --workflow Release --l
    `npm view mirabox-streamdock-plugin-skills@<V> dist.shasum`. If they differ, compare the file lists
    (`tar -tzf`) and report it; replace nothing.
 5. The three install methods from what was published, each in a temporary directory with a temporary `HOME`
-   (the commands are in the maintenance runbook, §6, with the published sources): the npm installer
-   (`npx -y mirabox-streamdock-plugin-skills@<V>`), the Claude Code plugin from
+   (the commands are in the maintenance runbook, §6, with the published sources, run outside the repository):
+   the npm installer (`npx -y mirabox-streamdock-plugin-skills@<V>`), the Claude Code plugin from
    `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills` (`plugin list` shows `<V>`), and `npx skills add` (offers
    `building-streamdock-integrations` only, never `maintenance` or `release`).
 
@@ -157,12 +157,15 @@ Watch the run until it ends: get the id from `gh run list --workflow Release --l
 These use the user's accounts, so the agent never submits anything. For each target, **ask** separately whether
 to do it now, prepare what the user needs, and write the answer in the report. Details: docs/publishing.md.
 
-1. **Claude plugin directory.** If the plugin is already listed and the listing tracks this repository, the
-   directory picks up `<V>` from the tracked branch or tag by itself; check later that the listing shows `<V>`
-   ("pending" in the report until it does). If it is not listed yet, or the directory asks for a re-validation,
-   the user submits or re-validates it in the developer portal at https://claude.ai/directory/manage. Before
-   asking, go through the pre-submission checklist (https://claude.com/docs/plugins/pre-submission-checklist.md)
-   and run, with `cc_version` and the temporary `HOME` set as in §3.5,
+1. **Claude plugin directory.** **Ask** the user whether the plugin is listed and what the listing tracks. A
+   listing that tracks the default branch picks up `<V>` by itself; one that tracks a release tag stays on the
+   old tag, since tags never move, so the user changes the submission's Settings, Tracked branch or tag, to
+   `<T>`. With auto-publish off, the user also publishes the passing version in the portal. Either way, check
+   later that the listing shows `<V>` ("pending" in the report until it does). If it is not listed yet, or the
+   directory asks for a re-validation, the user submits or re-validates it in the developer portal at
+   https://claude.ai/directory/manage. Before asking the user to submit, go through the pre-submission checklist
+   (https://claude.com/docs/plugins/pre-submission-checklist.md) and run, with `cc_version` and the temporary
+   `HOME` set as in §3.5,
    `npx -y "@anthropic-ai/claude-code@$cc_version" plugin validate ./plugin --profile directory --strict`; give the
    user the results. The listing icon is taken only once, the first time the plugin is saved or submitted.
 2. **skills.sh.** Listed automatically from installs with
@@ -197,8 +200,8 @@ to do it now, prepare what the user needs, and write the answer in the report. D
 - npm: mirabox-streamdock-plugin-skills@<V>, latest (provenance verified / published by hand, no provenance)
 - GitHub release: <url> (tarball matches npm: yes / no)
 - Install checks: npm installer <PASS/FAIL> · Claude Code plugin <PASS/FAIL> · skills CLI <PASS/FAIL>
-- Directories: Claude plugin directory <picked up / submitted by the user / pending / not now> ·
-  skills.sh <listed / not yet> · other <name: done by the user / not now>
+- Directories: Claude plugin directory <picked up / tag changed by the user / submitted by the user / pending /
+  not now> · skills.sh <listed / not yet> · other <name: done by the user / not now>
 - Notes: <anything the user should know: follow-ups, untested parts>
 ```
 
