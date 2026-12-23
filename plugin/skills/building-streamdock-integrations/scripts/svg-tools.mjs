@@ -6,7 +6,20 @@
 // never downloads or installs anything and makes no network requests itself.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
@@ -62,8 +75,8 @@ ${defaultCacheDir()} (each holding node_modules). Everything else works without 
 bundle is resolved to its program): each picture is a local page of exactly its size on a transparent background,
 shot with a throwaway profile and the browser's background networking off, then checked for its size and for not
 being blank. The pages are written to a new folder inside --work (default: the system's temporary folder) and
-removed afterwards. From WSL, a Windows browser needs --work on a Windows drive (/mnt/c/...); a snap or Flatpak
-browser needs --work in your home folder.
+removed afterwards. From WSL, a Windows browser needs --work on a Windows drive (/mnt/c/...); a snap browser needs
+--work in a folder of your home whose name does not start with a dot.
 
 Exit codes: 0 ok, 1 problems found, 2 usage error, 3 PNG renderer missing.`;
 
@@ -753,9 +766,10 @@ export function svgToPng(resvg, svgText, size, colour = "#ffffff") {
 }
 
 const BROWSER_OPTIONS = { browser: "value", work: "value" };
+// One picture: a cold start of the browser with a new profile takes a few seconds; two minutes means it hangs.
 const BROWSER_TIMEOUT_MS = 120_000;
-// Headless, exact pixels and a transparent background, with the browser's background activity turned off (the flags
-// Puppeteer starts Chrome with): the only page it loads is a local file.
+// Headless, exact pixels and a transparent background, with the browser's background activity turned off (after
+// Puppeteer's and chrome-launcher's defaults): the only page it loads is a local file.
 const BROWSER_FLAGS = [
   "--headless=new",
   "--disable-gpu",
@@ -764,9 +778,14 @@ const BROWSER_FLAGS = [
   "--force-color-profile=srgb",
   "--default-background-color=00000000",
   "--disable-background-networking",
+  "--disable-breakpad",
+  "--disable-client-side-phishing-detection",
+  "--disable-component-extensions-with-background-pages",
   "--disable-component-update",
+  "--disable-crash-reporter",
   "--disable-default-apps",
   "--disable-extensions",
+  "--disable-features=Translate,MediaRouter,OptimizationHints",
   "--disable-sync",
   "--metrics-recording-only",
   "--no-default-browser-check",
@@ -775,11 +794,22 @@ const BROWSER_FLAGS = [
   "--password-store=basic",
 ];
 
-/** The program --browser names: a macOS app bundle (Google Chrome.app) is resolved to the program inside it. */
+/**
+ * The program --browser names: a macOS app bundle (Google Chrome.app) is resolved to the program its Info.plist
+ * names (CFBundleExecutable), or to the only program in Contents/MacOS.
+ */
 function browserProgram(path) {
   if (!existsSync(path)) throw new UsageError(`--browser: ${path} does not exist`);
   if (!statSync(path).isDirectory()) return path;
   const inside = join(path, "Contents", "MacOS");
+  let named = null;
+  try {
+    const plist = readFileSync(join(path, "Contents", "Info.plist"), "utf8");
+    named = /<key>CFBundleExecutable<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1] ?? null;
+  } catch {
+    // no Info.plist, or not a text one
+  }
+  if (named && existsSync(join(inside, named))) return join(inside, named);
   const programs = existsSync(inside) ? readdirSync(inside).filter((f) => !f.startsWith(".") && statSync(join(inside, f)).isFile()) : [];
   if (programs.length === 1) return join(inside, programs[0]);
   throw new UsageError(`--browser: ${path} is a folder; name the browser's program${existsSync(inside) ? ` in ${inside}` : ""}`);
@@ -790,7 +820,14 @@ function isWindowsProgram(path) {
   if (process.platform !== "linux") return false;
   try {
     if (/\.exe$/i.test(realpathSync(path))) return true;
-    return readFileSync(path).subarray(0, 2).toString("latin1") === "MZ";
+    const head = Buffer.alloc(2);
+    const fd = openSync(path, "r");
+    try {
+      readSync(fd, head, 0, 2, 0);
+    } finally {
+      closeSync(fd);
+    }
+    return head.toString("latin1") === "MZ";
   } catch {
     return false;
   }
@@ -813,14 +850,16 @@ function browserOptions(options) {
   if (options.work && !options.browser) throw new UsageError("--work goes with --browser");
   if (!options.browser) return null;
   const program = browserProgram(options.browser);
+  const work = options.work ? resolve(options.work) : undefined;
+  if (work && existsSync(work) && !statSync(work).isDirectory()) throw new UsageError(`--work ${options.work} is a file; give a folder`);
   const windows = isWindowsProgram(program);
-  if (windows && !options.work) {
+  if (windows && !work) {
     throw new UsageError("a Windows browser started from WSL needs --work <a folder on a Windows drive, for example /mnt/c/Users/<you>/AppData/Local/Temp>");
   }
-  if (windows && wslWindowsPath(resolve(options.work)).startsWith("\\\\")) {
+  if (windows && wslWindowsPath(work).startsWith("\\\\")) {
     throw new UsageError(`--work must be on a Windows drive (/mnt/<letter>/...), where the Windows browser can write: ${options.work} is not`);
   }
-  return { program, work: options.work, windows };
+  return { program, work, windows };
 }
 
 /**
@@ -854,6 +893,7 @@ function pageUrl(path, windowsPath) {
 /** Remove a folder; false when it (or something in it) could not be removed. */
 function removeFolder(path) {
   try {
+    // A few short retries for files a browser process is just letting go of (Windows); longer would only delay.
     rmSync(path, { recursive: true, force: true, maxRetries: 2, retryDelay: 200 });
     return true;
   } catch {
@@ -898,7 +938,7 @@ function browserRenderer({ program, work, windows }) {
           encoding: "utf8",
           stdio: ["ignore", "ignore", "pipe"],
           timeout: BROWSER_TIMEOUT_MS,
-          maxBuffer: 16 * 1024 * 1024,
+          maxBuffer: 16 * 1024 * 1024, // Chrome can log a lot to stderr; the default 1 MiB would stop it mid-run
         });
         if (result.error?.code === "ETIMEDOUT") throw new Error(`the browser did not finish within ${BROWSER_TIMEOUT_MS / 1000} s`);
         if (result.error) throw new Error(`the browser did not run: ${result.error.message}`);
@@ -906,8 +946,8 @@ function browserRenderer({ program, work, windows }) {
           const said = (result.stderr ?? "").split(/\r?\n/).filter((line) => line.trim()).slice(-3).join(" | ").slice(-400);
           const ended = result.signal ? `stopped by ${result.signal}` : `exit status ${result.status}`;
           throw new Error(
-            `the browser wrote no screenshot (${ended}${said ? `: ${said}` : ""}). A snap or Flatpak browser cannot see ` +
-              "the system's temporary folder: pass --work with a folder in your home",
+            `the browser wrote no screenshot (${ended}${said ? `: ${said}` : ""}). A snap browser cannot see the ` +
+              "system's temporary folder: pass --work with a folder in your home whose name does not start with a dot",
           );
         }
         const bytes = readFileSync(shot);
@@ -917,7 +957,7 @@ function browserRenderer({ program, work, windows }) {
           throw new Error(`the browser wrote a ${size.width}x${size.height} picture, not ${width}x${height}`);
         }
         if (pngAllTransparent(bytes)) {
-          throw new Error("the browser's picture is fully transparent: the SVG did not load as an image (is it well-formed XML?)");
+          throw new Error("the browser's picture is blank (fully transparent): the SVG did not load as an image, or it draws nothing");
         }
         return bytes;
       } finally {

@@ -31,14 +31,16 @@ export function pngAllTransparent(buffer) {
     if (kind === "IEND") break;
     at += 12 + length;
   }
+  const stride = size.width * channels;
+  const expected = size.height * (stride + 1);
+  if (!Number.isSafeInteger(expected) || expected > 2 ** 30) return null; // not a picture a script makes
   let raw;
   try {
-    raw = inflateSync(Buffer.concat(parts));
+    raw = inflateSync(Buffer.concat(parts), { maxOutputLength: expected });
   } catch {
     return null;
   }
-  const stride = size.width * channels;
-  if (raw.length < size.height * (stride + 1)) return null;
+  if (raw.length < expected) return null;
   const line = Buffer.alloc(stride);
   const previous = Buffer.alloc(stride);
   for (let y = 0; y < size.height; y++) {

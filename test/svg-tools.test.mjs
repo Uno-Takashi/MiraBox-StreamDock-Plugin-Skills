@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
 import { test } from "node:test";
-import { pngAllTransparent, pngFileSize, solidPng } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
+import { pngAllTransparent, pngFileSize, pngSize, solidPng } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
 import {
   buildSheet,
   fillTemplate,
@@ -407,15 +408,25 @@ test("--browser: a picture of the wrong size, no picture or no browser fails", {
   const folder = runNode(TOOL, ["png", "--browser", dir, "--out", join(dir, "x.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
   assert.equal(folder.status, 2);
   assert.match(folder.stderr, /is a folder/);
+  const fileWork = runNode(TOOL, ["png", "--browser", fakeBrowser(dir), "--work", join(dir, "i.svg"), "--out", join(dir, "x.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(fileWork.status, 2);
+  assert.match(fileWork.stderr, /--work .* is a file/);
 });
 
-test("--browser: a macOS app bundle is resolved to the program inside it", { skip: noBrowserScript }, (t) => {
+test("--browser: a macOS app bundle is resolved to the program its Info.plist names", { skip: noBrowserScript }, (t) => {
   const dir = tempDir(t);
   writeFileSync(join(dir, "i.svg"), ICON);
-  const inside = join(dir, "Fake Browser.app", "Contents", "MacOS");
+  const contents = join(dir, "Fake Browser.app", "Contents");
+  const inside = join(contents, "MacOS");
   mkdirSync(inside, { recursive: true });
-  copyFileSync(fakeBrowser(dir), join(inside, "Fake Browser"));
+  // A shell wrapper, so the program needs no file name extension for Node.js to load it.
+  writeFileSync(join(inside, "Fake Browser"), `#!/bin/sh\nexec "${process.execPath}" "${fakeBrowser(dir)}" "$@"\n`);
   chmodSync(join(inside, "Fake Browser"), 0o755);
+  writeFileSync(join(inside, "helper"), "not the browser");
+  writeFileSync(
+    join(contents, "Info.plist"),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n<key>CFBundleExecutable</key>\n<string>Fake Browser</string>\n</dict></plist>\n',
+  );
   const result = runNode(TOOL, ["png", "--browser", join(dir, "Fake Browser.app"), "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(pngFileSize(join(dir, "i.png")), { width: 144, height: 144 });
@@ -425,17 +436,19 @@ test("--browser: a folder that cannot be removed is a warning, not a failure", {
   const dir = tempDir(t);
   writeFileSync(join(dir, "i.svg"), ICON);
   const work = join(dir, "work");
-  const result = runNode(TOOL, ["png", "--browser", fakeBrowser(dir, "stuck"), "--work", work, "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(pngFileSize(join(dir, "i.png")), { width: 144, height: 144 });
-  const left = readdirSync(work);
-  if (left.length > 0) assert.match(result.stderr, /could not remove/, "a folder left behind is named"); // as root everything can be removed
-  // Let the test's own clean-up remove what is left.
   const unlock = (folder) => {
     chmodSync(folder, 0o700);
     for (const entry of readdirSync(folder, { withFileTypes: true })) if (entry.isDirectory()) unlock(join(folder, entry.name));
   };
-  unlock(work);
+  try {
+    const result = runNode(TOOL, ["png", "--browser", fakeBrowser(dir, "stuck"), "--work", work, "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pngFileSize(join(dir, "i.png")), { width: 144, height: 144 });
+    const left = readdirSync(work);
+    if (left.length > 0) assert.match(result.stderr, /could not remove/, "a folder left behind is named"); // as root everything can be removed
+  } finally {
+    if (existsSync(work)) unlock(work); // so the test's own clean-up can remove what is left
+  }
 });
 
 test("--browser: png and sheet --png use it too, at their exact sizes", { skip: noBrowserScript }, (t) => {
@@ -478,12 +491,65 @@ test("--browser: a Windows browser started from WSL needs --work on a Windows dr
   assert.ok(!existsSync(join(dir, "i.png")));
 });
 
+/** An 8-bit RGBA PNG whose rows use the given filter types in turn (0 none, 1 Sub, 2 Up, 3 Average, 4 Paeth). */
+function filteredPng(width, height, pixel, filters) {
+  const paeth = (a, b, c) => {
+    const p = a + b - c;
+    const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  };
+  const stride = width * 4;
+  let previous = Buffer.alloc(stride);
+  const rows = [];
+  for (let y = 0; y < height; y++) {
+    const line = Buffer.alloc(stride);
+    for (let x = 0; x < width; x++) line.set(pixel(x, y), x * 4);
+    const filter = filters[y % filters.length];
+    const out = Buffer.alloc(stride + 1);
+    out[0] = filter;
+    for (let i = 0; i < stride; i++) {
+      const [left, up, corner] = [i >= 4 ? line[i - 4] : 0, previous[i], i >= 4 ? previous[i - 4] : 0];
+      const predicted = [0, left, up, (left + up) >> 1, paeth(left, up, corner)][filter];
+      out[i + 1] = (line[i] - predicted) & 0xff;
+    }
+    rows.push(out);
+    previous = line;
+  }
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const typed = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(typed));
+    return Buffer.concat([length, typed, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return Buffer.concat([signature, chunk("IHDR", ihdr), chunk("IDAT", deflateSync(Buffer.concat(rows))), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("pngAllTransparent decodes every PNG filter type", () => {
+  const [width, height] = [7, 6];
+  // Colours vary everywhere, so every filter has something to predict; alpha is 0 except where `drawn` says.
+  const picture = (drawn) => (x, y) => [(x * 37 + y * 11) & 0xff, (x * 5 + y * 101) & 0xff, (x * y * 13) & 0xff, drawn(x, y) ? 1 : 0];
+  for (const filters of [[0], [1], [2], [3], [4], [4, 3, 2, 1, 0]]) {
+    const blank = filteredPng(width, height, picture(() => false), filters);
+    assert.equal(pngSize(blank)?.width, width);
+    assert.equal(pngAllTransparent(blank), true, `blank, filters ${filters}`);
+    const lastPixel = filteredPng(width, height, picture((x, y) => x === width - 1 && y === height - 1), filters);
+    assert.equal(pngAllTransparent(lastPixel), false, `one pixel in the last place, filters ${filters}`);
+  }
+});
+
 test("pngAllTransparent tells a blank picture from a drawn one", (t) => {
   assert.equal(pngAllTransparent(solidPng(5, 3, [255, 255, 255, 0])), true);
   assert.equal(pngAllTransparent(solidPng(5, 3, [0, 0, 0, 1])), false);
   assert.equal(pngAllTransparent(Buffer.from("not a png")), null);
   if (!hasResvg) return t.skip("@resvg/resvg-js is not installed");
-  // The renderer's PNGs use every filter type; an empty drawing is blank, the icon is not.
+  // The renderer's own PNGs: an empty drawing is blank, the icon is not.
   const resvg = loadResvg();
   assert.equal(pngAllTransparent(svgToPng(resvg, ICON, [144, 144])), false);
   assert.equal(pngAllTransparent(svgToPng(resvg, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144"></svg>', [144, 144])), true);
@@ -498,4 +564,28 @@ test("treat --name sets the base of the output file names", (t) => {
   const bad = runNode(TOOL, ["treat", join(dir, "rounded-plug-on.svg"), "--name", "../escape", "--out", join(dir, "out")]);
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /--name/);
+});
+
+// On CI the runners' Chrome renders for real, so the browser path is tried on Windows (Node.js for Windows) and macOS
+// (an app bundle) too. Not run on developer machines: it would start the developer's browser.
+const REAL_BROWSERS = {
+  win32: ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"],
+  darwin: ["/Applications/Google Chrome.app"],
+  linux: ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable"],
+};
+const realBrowser = (REAL_BROWSERS[process.platform] ?? []).find((path) => existsSync(path));
+
+test("--browser with a real Chrome (CI only)", { skip: (!process.env.CI && "CI only") || (!realBrowser && "no Chrome at the usual path"), timeout: 300_000 }, (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  const env = bareEnv(dir);
+  const good = runNode(TOOL, ["png", "--browser", realBrowser, "--size", "knob", "--out", join(dir, "i.png"), join(dir, "i.svg")], { env, timeout: 240_000 });
+  assert.equal(good.status, 0, good.stderr);
+  const png = readFileSync(join(dir, "i.png"));
+  assert.deepEqual(pngSize(png), { width: 176, height: 112 });
+  assert.equal(pngAllTransparent(png), false);
+  writeFileSync(join(dir, "bad.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144"><title>a & b</title><path d="M0 72H144" stroke="currentColor"/></svg>');
+  const bad = runNode(TOOL, ["png", "--browser", realBrowser, "--out", join(dir, "bad.png"), join(dir, "bad.svg")], { env, timeout: 240_000 });
+  assert.equal(bad.status, 1, bad.stderr);
+  assert.match(bad.stderr, /blank/);
 });

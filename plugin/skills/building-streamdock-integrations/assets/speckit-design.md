@@ -58,7 +58,9 @@ when there are none.
 
 - Source SVGs (repository root): `design/icons/`, `design/colour/`, the chosen ones in `design/final/`;
   control-bar layouts and states: `design/control-bar-*.svg`, `design/states.json`
-- PNGs for the plugin: [`svg-tools.mjs export --plugin-dir ... design/final`, with `--browser <path>` when the
-  PNG renderer is not installed; or "drawn by `render.py` from the SVGs' shapes" when neither was available]
+- PNGs for the plugin: [`svg-tools.mjs export --plugin-dir ... design/final`, with `--browser <browser>` (and
+  `--work <Windows temporary folder>` from WSL) when the PNG renderer is not installed; or "drawn by `render.py`
+  from the SVGs' shapes" when neither was available. Write paths as such placeholders: a path with the user's
+  name must not land in the repository]
 - Sheets: [command]
 - Device pictures are rendered by [`render.py`]; screenshots for the README by [command].

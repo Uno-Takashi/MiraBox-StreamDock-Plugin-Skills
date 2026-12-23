@@ -307,7 +307,7 @@ test("design steps: subject in icon names, ordered file lists, headless fallback
   assert.match(icons, /its background networking off/);
   assert.match(icons, /from WSL the same under `\/mnt\/c\/`, with `--work` on a Windows drive/);
   assert.match(icons, /"\/Applications\/Google Chrome\.app"/);
-  assert.match(icons, /A snap or Flatpak browser cannot see the system's temporary folder/);
+  assert.match(icons, /A snap browser cannot see the system's temporary folder/);
   assert.match(read("references", "subagents.md"), /<family>-<subject>\[-<state>\]\.svg/);
   const bar = read("steps", "04-control-bar.md").replace(/\s+/g, " ");
   assert.match(bar, /one states file and one sheet per kind/);

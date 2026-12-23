@@ -55,8 +55,8 @@ All notable changes to this project are documented in this file. The format is b
 - The `ApplicationsToMonitor` limits (a fixed list, start and quit only; upstream).
 - Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
   the sources, what was tried and the mapping.
-- `svg-tools.mjs`: `--browser <path>` renders the PNGs of `png`, `sheet --png` and `export` with an installed
-  Chrome, Chromium or Edge in headless mode when the PNG renderer is not installed: each picture is a local page
+- `svg-tools.mjs`: with `--browser <path>`, the PNGs of `png`, `sheet --png` and `export` are rendered by an
+  installed Chrome, Chromium or Edge in headless mode instead of the PNG renderer: each picture is a local page
   of its exact size on a transparent background, shot with a throwaway profile and the browser's background
   networking off, then checked for its size and for not being blank (an SVG the browser could not load); the
   pages are removed afterwards. A macOS app bundle is resolved to its program; from WSL a Windows browser needs

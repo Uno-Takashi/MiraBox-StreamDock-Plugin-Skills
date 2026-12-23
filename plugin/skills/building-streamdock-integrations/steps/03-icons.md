@@ -109,18 +109,22 @@ that is removed afterwards. Usual paths:
 
 - Windows: `C:\Program Files\Google\Chrome\Application\chrome.exe` or
   `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`; from WSL the same under `/mnt/c/`, with
-  `--work` on a Windows drive (the Windows browser cannot write to a Linux folder):
+  `--work` on a Windows drive (the Windows browser cannot write to a Linux folder), such as Windows' temporary
+  folder, which `wslpath "$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')"` prints:
   ```bash
-  node $SKILL_DIR/scripts/svg-tools.mjs sheet --png --browser "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --work /mnt/c/Users/<you>/AppData/Local/Temp --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
+  node $SKILL_DIR/scripts/svg-tools.mjs sheet --png --browser "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --work "<Windows temporary folder>" --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
   ```
 - macOS: the app bundle, `"/Applications/Google Chrome.app"` (the program inside it is found).
-- Linux: `/usr/bin/google-chrome` or `/usr/bin/chromium`. A snap or Flatpak browser cannot see the system's
-  temporary folder: pass `--work` with a folder in your home. As root (in some containers) Chrome does not start
-  with its sandbox on: run the command as a normal user rather than turning the sandbox off.
+- Linux: `/usr/bin/google-chrome` or `/usr/bin/chromium`. A snap browser cannot see the system's temporary
+  folder: pass `--work` with a folder in your home whose name does not start with a dot (Flatpak browsers are not
+  tried). As root (in some containers) Chrome does not start with its sandbox on: run the command as a normal
+  user rather than turning the sandbox off.
 
 Checked from WSL on Windows 11 with Chrome 159 against the renderer: icons came out at the same sizes with
 transparent corners and the same strokes, only the edge smoothing differed; text uses the browser's fonts, so text
-widths in mockups differ a little. Not tried yet with Windows' own Node.js or on macOS.
+widths in mockups differ a little. The skill's CI renders with the runners' Chrome on Windows, macOS and Linux;
+Edge and Chromium are not tried. Look at the PNGs as before: a browser that may not open local files (a managed
+browser's policy) shoots its own error page, which passes the size check.
 
 With neither the renderer nor a browser: show the HTML sheets, and make the device PNGs another way. Pillow cannot
 read SVG, so either the user exports PNGs from the chosen SVGs with a vector editor, or you redraw the chosen icon
