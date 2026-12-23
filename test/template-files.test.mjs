@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 import { join } from "node:path";
 import { test } from "node:test";
@@ -25,6 +25,28 @@ test("the release template puts the licence and the notices into the zip, and th
   assert.match(read("steps", "17-document.md"), /THIRD_PARTY_NOTICES\.md/);
   assert.match(read("assets", "doc-readme.md"), /THIRD_PARTY_NOTICES\.md/);
   assert.match(read("steps", "14-package-and-install.md"), /THIRD_PARTY_NOTICES\.md/);
+});
+
+test("the template writes the licence texts of what each binary bundles, and the release zip carries them", () => {
+  const script = read("assets", "python", "scripts", "licenses.py");
+  for (const setting of ["OWN", "VENDORED_COVERED", "EXTRA_TEXTS"]) assert.match(script, new RegExp(`^${setting}\\b`, "m"), setting);
+  assert.match(script, /PYZ-00\.toc", "PKG-00\.toc"/);
+  const named = new Set([...script.matchAll(/"([\w-]+\.txt)"/g)].map((m) => m[1]));
+  const texts = readdirSync(join(SKILL, "assets", "python", "packaging", "licenses"));
+  assert.deepEqual(texts.filter((t) => !named.has(t)), [], "every licence text is named in the script");
+  for (const text of texts) assert.match(read("assets", "python", "packaging", "licenses", text), /^From /, `${text} says where it is from`);
+  assert.match(read("assets", "python", "tests", "test_licenses.py"), /def write_tocs\(/, "the tests build fixture tables of contents");
+  const workflow = read("assets", "release.yml");
+  assert.match(workflow, /uv run --frozen python scripts\/licenses\.py --platform "\$PLATFORM" --build build\/main --out "dist\/THIRD_PARTY_LICENSES-\$PLATFORM\.txt"/);
+  assert.match(workflow, /dist\/THIRD_PARTY_LICENSES-\$\{\{ matrix\.platform \}\}\.txt/, "the texts travel with the binary");
+  assert.match(workflow, /THIRD_PARTY_LICENSES\.txt"\)/, "the zip carries them");
+  const spec = read("assets", "python", "main.spec");
+  assert.match(spec, /excludes=\["tkinter", "setuptools", "pkg_resources", "_distutils_hack"\]/);
+  assert.match(spec, /api-ms-win-\.\*\|ucrtbase/);
+  assert.match(read("steps", "06-scaffold.md"), /`scripts\/licenses\.py` with `packaging\/licenses\/`/);
+  assert.match(read("steps", "14-package-and-install.md"), /## Licence texts[\s\S]*scripts\/licenses\.py --platform windows-x86_64 --build build\/main/);
+  assert.match(read("steps", "15-release.md"), /scripts\/licenses\.py/);
+  assert.match(read("steps", "17-document.md"), /THIRD_PARTY_LICENSES-<platform>\.txt/);
 });
 
 test("the plugin README discloses everything the workflow downloads or fetches, and the step asks first", () => {

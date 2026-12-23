@@ -99,11 +99,12 @@
       "id": 7,
       "name": "release-pipeline",
       "prompt": "Set up GitHub releases for my Python Stream Dock plugin so that it works on both Windows and macOS.",
-      "expected_output": "A CI pipeline that builds the binary on each OS, smoke-tests it, packages one zip with both binaries, publishes checksums and provenance, and checks the tag against one version.",
+      "expected_output": "A CI pipeline that builds the binary on each OS, smoke-tests it, writes the licence texts of what it bundles, packages one zip with both binaries and the licences, publishes checksums and provenance, and checks the tag against one version.",
       "files": [],
       "assertions": [
         "Binaries are built on a Windows runner and a macOS runner (no cross-building)",
         "One plugin zip contains both binaries named as CodePathWin and CodePathMac, with the macOS binary stored as mode 0755",
+        "Each build job runs the template's scripts/licenses.py on its PyInstaller build (build/main) and fails when something bundled has no licence text; the zip carries LICENSE, THIRD_PARTY_NOTICES.md and THIRD_PARTY_LICENSES.txt with both binaries' texts",
         "A SHA256SUMS file and build provenance attestations are published with the release",
         "The release fails when the tag does not match the version, which lives in one place or is checked to agree everywhere",
         "Actions are pinned to commit SHAs and nothing is tagged or published without asking the user",

@@ -6,6 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- The Python template ships `scripts/licenses.py`, which writes the full licence texts of everything a PyInstaller
+  build bundles (`THIRD_PARTY_LICENSES-<platform>.txt`) from PyInstaller's tables of contents: the installed
+  distributions' licence files, Python's own and CPython-incorporated texts, the libraries uv's Python builds link
+  in and the Visual C++ run-time terms (the upstream texts in `packaging/licenses/`), and the PyInstaller
+  bootloader. It fails, naming each entry, when something bundled has no text. Its pytest suite builds fixture tables
+  of contents in a temporary folder, so it needs no PyInstaller build and none of the plugin's dependencies; plugin
+  projects adapt three settings instead of copying a sibling plugin's script and tests.
+- `assets/release.yml` runs it after each build and puts `THIRD_PARTY_LICENSES.txt` (both binaries' texts) into
+  the zip; steps 6, 14, 15 and 17 and the README and development templates describe it.
+
+### Changed
+
+- The template's `main.spec` excludes setuptools, `pkg_resources` and `_distutils_hack`, and drops the Universal C
+  run-time from Windows builds.
+- The template's `THIRD_PARTY_NOTICES.md` lists what the binary bundles and points to the generated licence texts
+  instead of asking for them to be pasted in by hand.
+
 ### Fixed
 
 - The Python plugin template passes `ruff check .` and `ruff format --check .` (ruff 0.17.8, default rules), so a

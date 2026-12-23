@@ -1,5 +1,6 @@
 # Template from the building-streamdock-integrations skill: build the plugin on Windows and macOS on every push,
-# and publish one zip with both binaries, checksums and build provenance on a v* tag.
+# write the licence texts of what each binary bundles, and publish one zip with both binaries, the licences,
+# checksums and build provenance on a v* tag.
 # Before use: set PLUGIN_ID and BINARY, copy the skill's scripts/fake-streamdock.mjs into scripts/ and
 # scripts/lib/images.mjs into scripts/lib/, commit uv.lock (`uv lock`), update the pinned action SHAs (keep the
 # version comments), and run actionlint.
@@ -30,8 +31,10 @@ jobs:
         include:
           - os: windows-latest
             suffix: .exe
+            platform: windows-x86_64
           - os: macos-latest      # arm64 (Apple silicon) only; Intel Macs need an x86_64 runner or universal2 (step 15)
             suffix: ""
+            platform: macos-arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -50,10 +53,18 @@ jobs:
         env:
           PLUGIN_FAKE_SERVICE: "1"
         run: node scripts/fake-streamdock.mjs --plugin-dir "$PLUGIN_ID.sdPlugin" -- "dist/$BINARY${{ matrix.suffix }}"
+      - name: Licence texts of everything the binary bundles (fails when one has none)
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        # build/main: PyInstaller's work folder is named after main.spec
+        run: uv run --frozen python scripts/licenses.py --platform "$PLATFORM" --build build/main --out "dist/THIRD_PARTY_LICENSES-$PLATFORM.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: binary-${{ matrix.os }}
-          path: dist/${{ env.BINARY }}${{ matrix.suffix }}
+          path: |
+            dist/${{ env.BINARY }}${{ matrix.suffix }}
+            dist/THIRD_PARTY_LICENSES-${{ matrix.platform }}.txt
           if-no-files-found: error
 
   package:
@@ -72,7 +83,7 @@ jobs:
           pattern: binary-*
           path: dist
           merge-multiple: true
-      - name: Zip with both binaries (the macOS one stays executable), version checked against the tag
+      - name: Zip with both binaries (the macOS one stays executable) and the licences, version checked against the tag
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
@@ -92,15 +103,20 @@ jobs:
           if missing:
               sys.exit(f"missing binaries: {missing}")
           notices = [pathlib.Path(n) for n in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
-          missing_notices = [str(n) for n in notices if not n.exists()]
+          licences = [pathlib.Path("dist", f"THIRD_PARTY_LICENSES-{p}.txt") for p in ("windows-x86_64", "macos-arm64")]
+          missing_notices = [str(n) for n in notices + licences if not n.exists()]
           if missing_notices:
-              sys.exit(f"missing {missing_notices}: the zip must carry the licence and the third-party notices")
+              sys.exit(f"missing {missing_notices}: the zip must carry the licence, the notices and the licence texts")
           with zipfile.ZipFile(f"dist/{plugin}.zip", "w", zipfile.ZIP_DEFLATED) as z:
               for path in sorted(pathlib.Path(plugin).rglob("*")):
                   if path.is_file() and "logs" not in path.parts:
                       z.write(path, path.as_posix())
               for notice in notices:
                   z.write(notice, f"{plugin}/{notice.name}")
+              texts = "\n\n".join(p.read_text(encoding="utf-8").rstrip() for p in licences) + "\n"  # both binaries'
+              info = zipfile.ZipInfo(f"{plugin}/THIRD_PARTY_LICENSES.txt")
+              info.external_attr, info.compress_type = 0o644 << 16, zipfile.ZIP_DEFLATED
+              z.writestr(info, texts)
               for name, path in binaries.items():
                   info = zipfile.ZipInfo(f"{plugin}/{name}")
                   info.external_attr = 0o755 << 16  # executable after unzipping on macOS

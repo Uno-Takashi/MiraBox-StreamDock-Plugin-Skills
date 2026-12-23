@@ -23,7 +23,7 @@ Repository root:
 - [ ] docs/development.md: setup, tests, fakes and simulator, build per OS, smoke tests, release, where the specs are
 - [ ] AGENTS.md (and CLAUDE.md containing @AGENTS.md): commands, layers, rules pointing to the constitution, gotchas
 - [ ] CHANGELOG.md: Keep a Changelog, Unreleased or the released version
-- [ ] THIRD_PARTY_NOTICES.md: the MiraboxSpace SDK notice (from the template) and the licence texts of everything bundled in the binary; shipped in the zip
+- [ ] THIRD_PARTY_NOTICES.md: the MiraboxSpace SDK notice (from the template) and a table of what the binary bundles that matches the THIRD_PARTY_LICENSES-<platform>.txt files scripts/licenses.py wrote; both shipped in the zip
 - [ ] docs/images/: screenshots or rendered pictures of every key and control-bar state used by the README
 - [ ] docs/testing-<platform>.md for every platform or device not tried yet (install, steps with expected results, logs, what to send back), linked from the README's "Untested" note
 ```
@@ -44,7 +44,7 @@ Templates (one file each):
 | `docs/development.md` | [../assets/doc-development.md](../assets/doc-development.md) |
 | `AGENTS.md` | [../assets/doc-agents.md](../assets/doc-agents.md) |
 | `CHANGELOG.md` | [../assets/doc-changelog.md](../assets/doc-changelog.md) |
-| `THIRD_PARTY_NOTICES.md` | copied from `../assets/python/` in step 6; add the bundled packages' licence texts |
+| `THIRD_PARTY_NOTICES.md` | copied from `../assets/python/` in step 6; keep its table in step with the components `scripts/licenses.py` lists (step 14), whose output carries the full texts |
 | `docs/testing-<platform>.md` | [../assets/doc-testing-platform.md](../assets/doc-testing-platform.md) |
 
 Do not copy Spec Kit documents into `docs/`: link them (the README's "How it was built" or the development
@@ -63,7 +63,9 @@ guide points to `specs/<NNN-name>/`).
    [../references/subagents.md](../references/subagents.md)), several in parallel.
 3. Check every document against the code yourself: commands run as written, settings names and values match the
    manifest and the property inspector, the contracts list exactly the requests and events the code uses
-   (search the code for each one), the safety rules match the allow-list in code, sizes and versions match.
+   (search the code for each one), the safety rules match the allow-list in code, sizes and versions match, and
+   the table in `THIRD_PARTY_NOTICES.md` names every component of the latest `THIRD_PARTY_LICENSES-<platform>.txt`
+   (from CI's build artifacts).
 4. Mark unverified statements as such ("not tested on macOS hardware"). Remove placeholders.
 5. Write in the language the project uses (English for public open source unless the user decided otherwise).
 6. Regenerate pictures for the README with the project's script; do not hand-edit them.

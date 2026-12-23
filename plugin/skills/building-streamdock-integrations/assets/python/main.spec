@@ -1,9 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller build of the plugin executable:  pyinstaller --noconfirm main.spec
 # The name must match CodePathWin / CodePathMac in manifest.json. PyInstaller does not cross-build: run this on
-# Windows for Light.exe and on macOS for Light.
+# Windows for Light.exe and on macOS for Light. Then scripts/licenses.py writes the licence texts of what it bundled.
 
+import re
 import sys
+
+
+def is_ucrt(dest):
+    """A forwarder of the Universal C run-time, which ships with Windows 10 and later."""
+    name = dest.replace("\\", "/").rsplit("/", 1)[-1]
+    return re.fullmatch(r"(api-ms-win-.*|ucrtbase)\.dll", name, re.IGNORECASE) is not None
+
 
 a = Analysis(
     ["main.py"],
@@ -14,10 +22,17 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter"],
+    # setuptools reaches a build only through version-guarded imports that never run on Python 3.12 (in one plugin,
+    # keyring's importlib_metadata and jaraco.context's backports.tarfile resolved to setuptools' vendored copies):
+    # leave it out unless the plugin uses it at run time.
+    excludes=["tkinter", "setuptools", "pkg_resources", "_distutils_hack"],
     noarchive=False,
     optimize=0,
 )
+if sys.platform == "win32":
+    # PyInstaller may pick up the Universal C run-time from a folder on PATH (a JDK, for example); Windows 10 and
+    # later ship it, and scripts/licenses.py fails when it is bundled.
+    a.binaries = [b for b in a.binaries if not is_ucrt(b[0])]
 pyz = PYZ(a.pure)
 
 exe = EXE(

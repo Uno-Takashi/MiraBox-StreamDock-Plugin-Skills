@@ -10,9 +10,11 @@ names). Copy this skill's `scripts/fake-streamdock.mjs` and `scripts/lib/images.
 `scripts/` and `scripts/lib/` (the first imports the second). It does:
 
 1. **build** (matrix `windows-latest`, `macos-latest`): install, run the tests, build the binary with
-   PyInstaller, run the end-to-end scenario against the binary, upload it.
-2. **package** (Linux): download both binaries, assemble `<plugin>.sdPlugin.zip` with both inside (fail if one is
-   missing), macOS binary at mode 0755, check the tag against the version, write `SHA256SUMS.txt`.
+   PyInstaller, run the end-to-end scenario against the binary, write its licence texts with
+   `scripts/licenses.py` (step 14; the job fails when something bundled has no text), upload both.
+2. **package** (Linux): download both binaries and their licence texts, assemble `<plugin>.sdPlugin.zip` with both
+   binaries, `LICENSE`, `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.txt` inside (fail if one is missing),
+   macOS binary at mode 0755, check the tag against the version, write `SHA256SUMS.txt`.
 3. **publish** (tags only): `actions/attest-build-provenance` for the zip, then `gh release create` with the
    files and the `CHANGELOG.md` section as notes, `--verify-tag`.
 
