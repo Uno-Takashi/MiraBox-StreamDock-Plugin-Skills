@@ -344,7 +344,12 @@ test("SKILL.md's ground rule for writes matches the constitution", () => {
 test("the evaluations cover the fresh clone, the defect path and an older Spec Kit", () => {
   const evals = JSON.parse(readFileSync(join(ROOT, "evals", "evals.json"), "utf8")).evals;
   const byName = (name) => evals.find((e) => e.name === name);
-  assert.match(byName("spec-kit-fresh-clone").prompt, /speckit_version[^.]*1\.5\.1/);
+  const pinned = /uv tool install specify-cli==(\d+\.\d+\.\d+)/.exec(read("references", "spec-kit.md"))[1].replace(/\./g, "\\.");
+  const clone = byName("spec-kit-fresh-clone");
+  assert.match(clone.prompt, new RegExp(`Spec Kit ${pinned}`), "the prompt names the pinned version where the check sees it");
+  assert.match(clone.assertions[0], new RegExp(`speckit_version[^.]*Spec Kit ${pinned} or newer`));
+  assert.match(byName("spec-kit-defect-fix").prompt, /last worked on 002-scenes/);
+  assert.doesNotMatch(JSON.stringify(byName("spec-kit-older-version")), /the \d+\.\d+\.\d+ flow/);
   const defect = byName("spec-kit-defect-fix");
   assert.ok(defect, "a defect-fix evaluation exists");
   const graded = defect.assertions.join(" ");
