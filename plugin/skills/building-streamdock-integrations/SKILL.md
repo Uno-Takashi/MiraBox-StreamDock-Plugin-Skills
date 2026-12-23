@@ -187,7 +187,7 @@ add the Stream Dock parts to Spec Kit's own documents; they do not replace Spec 
 | [assets/speckit-contract-service.md](assets/speckit-contract-service.md) | 5, 8 (`contracts/<service>.md`) |
 | [assets/speckit-quickstart.md](assets/speckit-quickstart.md) | 5 (`quickstart.md`) |
 | `assets/manifest.json` | 6 |
-| `assets/python/` (runtime, actions, service port, renderer, PyInstaller spec, end-to-end test) | 6 to 14 |
+| `assets/python/` (runtime, actions, service port, renderer, PyInstaller spec, licence script, end-to-end test) | 6 to 14 |
 | `assets/property-inspector/` (`index.html`, `pi.js`, `pi.css`) | 11 |
 | `assets/release.yml` | 15 |
 | [assets/doc-readme.md](assets/doc-readme.md) | 17 (`README.md`) |

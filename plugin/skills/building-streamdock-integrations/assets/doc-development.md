@@ -57,6 +57,7 @@ PyInstaller does not cross-compile: build on each OS, or let CI do it.
 
 ```bash
 uv run --frozen pyinstaller --noconfirm main.spec     # dist/[Name].exe on Windows, dist/[Name] on macOS
+uv run --frozen python scripts/licenses.py --platform [windows-x86_64] --build build/main --out dist/THIRD_PARTY_LICENSES-[windows-x86_64].txt
 [uv run --frozen python scripts/exe_smoke.py]          # end-to-end test against the binary
 [uv run --frozen python scripts/package.py --win dist/Name.exe --mac dist/Name]
 ```

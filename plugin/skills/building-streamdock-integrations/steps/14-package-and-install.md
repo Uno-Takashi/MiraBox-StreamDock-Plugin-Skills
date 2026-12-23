@@ -1,7 +1,16 @@
 # Step 14: Package and install
 
-Goal: a binary per OS that Stream Dock can start, smoke-tested, packed into the plugin folder; installed on
-the user's machine only with consent.
+Goal: a binary per OS that Stream Dock can start, smoke-tested, packed into the plugin folder with the licence
+texts of what it bundles; installed on the user's machine only with consent.
+
+## Contents
+
+- Build (PyInstaller)
+- Licence texts
+- Pack
+- Install (ask first)
+- Platforms you cannot test here
+- Document
 
 ## Build (PyInstaller)
 
@@ -25,9 +34,13 @@ the user's machine only with consent.
 - HTTPS from the binary: use certifi's CA bundle (`ssl.create_default_context(cafile=certifi.where())`); the
   frozen macOS binary may not find the system's certificates. pyinstaller-hooks-contrib's certifi hook bundles
   `cacert.pem`.
-- Exclude setuptools (with `pkg_resources` and `_distutils_hack`) unless the plugin uses it at run time: in one
-  verified plugin PyInstaller followed version-guarded imports that never run on Python 3.12 (keyring's
-  `importlib_metadata`, jaraco.context's `backports.tarfile`) into setuptools' vendored copies and bundled it.
+- Exclude setuptools (with `pkg_resources` and `_distutils_hack`) unless the plugin uses it at run time, as the
+  template's `main.spec` does: in one verified plugin PyInstaller followed version-guarded imports that never run
+  on Python 3.12 (keyring's `importlib_metadata`, jaraco.context's `backports.tarfile`) into setuptools' vendored
+  copies and bundled it.
+- Leave the Universal C run-time out of a Windows build (`api-ms-win-*.dll`, `ucrtbase.dll`; Windows 10 and later
+  ship it): PyInstaller can pick it up from a folder on `PATH`, such as a JDK's, in one verified plugin. The
+  template's `main.spec` drops it.
 
 ```bash
 uv run --frozen pyinstaller --noconfirm main.spec
@@ -46,27 +59,53 @@ the real adapters that cannot reach anything: the base-URL variable pointing at 
 credential). It reaches the imports the fake service skips, as far as start-up gets before the connection
 fails, and the plugin should show the service's "offline" state.
 
+## Licence texts
+
+The zip carries the full licence texts of everything the binary bundles. The template's `scripts/licenses.py`
+(copied in step 6 with `packaging/licenses/` and `tests/test_licenses.py`) writes them after each build, on each OS,
+from the environment that built the binary (CI runs it, step 15):
+
+```bash
+uv run --frozen python scripts/licenses.py --platform windows-x86_64 --build build/main --out dist/THIRD_PARTY_LICENSES-windows-x86_64.txt
+```
+
+`build/main` is PyInstaller's work folder, named after `main.spec`. The script reads what the build really bundles
+from PyInstaller's tables of contents there (`PYZ-00.toc` and `PKG-00.toc`) and traces every entry:
+
+- to the installed distribution that owns it (its RECORD), whose licence files it takes (`License-File` in its
+  `*.dist-info`);
+- to the Python installation: Python's `LICENSE.txt`, CPython's licences for the software it incorporates, and the
+  libraries Python builds link in (bzip2, XZ, HACL\* and others). uv's Python builds ship no texts for those, so they
+  are kept in `packaging/licenses/`;
+- on Windows, to the Visual C++ run-time (`VCRUNTIME140.dll`), whose terms are the "Additional Conditions" of
+  CPython's Windows `LICENSE.txt` (`packaging/licenses/msvc-runtime.txt`);
+- to the project itself (the Python files in its root, `src/`) or PyInstaller's build folder: skipped, since the
+  project's `LICENSE` covers them. The PyInstaller bootloader's licence is always listed.
+
+It exits 1, writing nothing, and names every entry it cannot cover: check that component's licence, then add its
+text or exclude it in `main.spec`. Adapt the three settings at the top of the script, not its rules: `OWN` (folders
+of the project's own files that the build bundles), `VENDORED_COVERED` (distributions whose licence file covers
+the native libraries their wheels vendor, as Pillow's does) and `EXTRA_TEXTS` (a distribution whose metadata has
+no licence file). Its tests build fixture tables of contents in a temporary folder, so they need no PyInstaller
+build and none of the plugin's dependencies; keep them when the dependencies change. What the verified plugins
+ran into, and the script handles:
+
+- A namespace package (such as `jaraco`) is listed as a module whose source is `-`; it bundles no file: skipped.
+- A wheel's vendored native libraries (`*.libs`, `.dylibs`) count only when the distribution's licence file covers
+  them: refused otherwise.
+- A Linux build picks up system libraries no distribution owns (`libz`, `libstdc++`; checked with PyInstaller
+  6.22.3): refused. The template builds for Windows and macOS only.
+
 ## Pack
 
-Copy the plugin folder (manifest, property inspector, images; no `logs/`), the binaries, `LICENSE` and
-`THIRD_PARTY_NOTICES.md` (with the licence texts of the packages bundled in the binary) into a zip whose
-top-level entry is `<plugin>.sdPlugin/`. Store the macOS binary with mode 0755
+Copy the plugin folder (manifest, property inspector, images; no `logs/`), the binaries, `LICENSE`,
+`THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.txt` (the files `scripts/licenses.py` wrote for each binary,
+joined) into a zip whose top-level entry is `<plugin>.sdPlugin/`. Store the macOS binary with mode 0755
 (`ZipInfo.external_attr = 0o755 << 16`), or it will not start after unzipping. Check it:
 
 ```bash
 node $SKILL_DIR/scripts/check-plugin.mjs --require-binaries <unzipped>/<plugin>.sdPlugin
 ```
-
-Licence texts come from what the build really bundles: PyInstaller's tables of contents
-(`build/<name>/PYZ-00.toc` and `PKG-00.toc`). Trace every entry to the installed distribution that owns it, take
-that distribution's licence files (`License-File` in its `*.dist-info`), and fail the build when an entry has no
-owner or no text. What the verified plugins ran into:
-
-- A namespace package (such as `jaraco`) is listed as a module whose source is `-`; it bundles no file: skip it.
-- uv's Python builds ship no licence texts for the libraries linked into them (OpenSSL, expat, libffi, zlib,
-  bzip2, XZ and more): keep those texts in the repository, for example in `packaging/licenses/`.
-- The Visual C++ run-time (`VCRUNTIME140.dll`) that PyInstaller bundles on Windows needs its terms too: the
-  "Additional Conditions" in the LICENSE.txt of CPython's Windows build.
 
 ## Install (ask first)
 
@@ -96,4 +135,5 @@ Write the install, update and uninstall steps (quit Stream Dock, delete the plug
 into the README ([../assets/doc-readme.md](../assets/doc-readme.md)) and the build steps into
 `docs/development.md` ([../assets/doc-development.md](../assets/doc-development.md)).
 
-Done when the binary passes the smoke test and, if the user agreed, the plugin runs in their Stream Dock.
+Done when the binary passes the smoke test, `scripts/licenses.py` wrote its licence texts without a gap and,
+if the user agreed, the plugin runs in their Stream Dock.

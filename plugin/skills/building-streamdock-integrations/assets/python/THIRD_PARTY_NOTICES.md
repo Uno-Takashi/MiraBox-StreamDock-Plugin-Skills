@@ -35,13 +35,18 @@ SOFTWARE.
 
 ## Bundled in the packaged plugin
 
-The PyInstaller binary contains the Python runtime and these packages. Before the first release, append the
-full licence text of each one, taken from the versions you build with (each package's `*.dist-info` folder holds
-it), and list any package you add.
+The PyInstaller binary contains the Python runtime and these packages, unmodified. Every release zip carries this
+file, the plugin's own licence and `THIRD_PARTY_LICENSES.txt`: the full licence texts of everything the binaries
+bundle, with exact versions, written after each build by `scripts/licenses.py` from the build environment (the
+licence files of the installed distributions, Python's `LICENSE.txt`, PyInstaller's `COPYING.txt`) and, for what that
+environment does not carry, from the upstream texts in `packaging/licenses/`. Keep this table in step with what the
+binaries bundle (the script fails the build when something has no text).
 
 | Component | Licence |
 |---|---|
-| Python | Python Software Foundation License |
+| Python | Python Software Foundation License, with the licences of the software it incorporates |
+| Libraries linked into Python (bzip2, XZ Utils, HACL\*, and others by build) | their own licences (`packaging/licenses/`) |
+| Microsoft Visual C++ run-time (`VCRUNTIME140.dll`, Windows only) | Microsoft Distributable Code |
 | websocket-client | Apache License 2.0 |
-| Pillow | MIT-CMU (HPND) |
+| Pillow, with the libraries its wheels bundle | MIT-CMU (HPND); each bundled library under its own licence, listed in Pillow's licence file |
 | PyInstaller bootloader | GPL 2.0 with the bootloader exception (allows distributing the binary under any licence) |

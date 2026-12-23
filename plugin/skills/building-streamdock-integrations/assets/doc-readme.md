@@ -72,5 +72,5 @@ Spec Kit): `specs/[001-name]/` and the constitution in `.specify/memory/constitu
 ## License
 
 [MIT]. Parts of the plugin runtime are derived from the MiraboxSpace StreamDock-Plugin-SDK (MIT); its notice and
-the licences of the packages bundled in the binary are in `THIRD_PARTY_NOTICES.md`. Not affiliated with MiraBox
-or [the service vendor].
+the list of the software bundled in the binary are in `THIRD_PARTY_NOTICES.md`, and the full licence texts of that
+software in the zip's `THIRD_PARTY_LICENSES.txt`. Not affiliated with MiraBox or [the service vendor].
