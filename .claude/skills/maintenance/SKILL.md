@@ -87,8 +87,10 @@ metadata:
 
 1. **Node.js**
    - The `checks` job (`ci.yml`) and the `publish` job (`release.yml`) use the newest Node.js LTS. When a newer
-     even release has become Active LTS, move both, the upper entry of the `node-compat` matrix and the mentions
-     in the READMEs and docs in one PR. `npm test` needs Node 22 or later (globs in `node --test`).
+     even release has become Active LTS, move both, the upper entry of the `node-compat` matrix, the skill's
+     release workflow template (`node-version` in `plugin/skills/building-streamdock-integrations/assets/release.yml`,
+     which reaches users: add a CHANGELOG entry and see §8) and the mentions in the READMEs, docs and runbooks in
+     one PR. `npm test` needs Node 22 or later (globs in `node --test`).
    - The `node-compat` matrix keeps `"18"` while `engines.node` in package.json is `>=18`: the installer and the
      skill's scripts promise Node 18. Dropping it (raising `engines`, the SKILL.md `compatibility` line and the
      matrix) breaks users on older Node.js: **ask** first, do it only when the user agrees, and release it as a
@@ -234,7 +236,7 @@ End with this (when called by bulk-maintenance, put its summary first):
   | --- | --- |
   | npm run check · npm test · npm run pack:check | PASS / FAIL |
   | actionlint · claude plugin validate (plugin, marketplace) | … |
-  | CI matrix (Windows, macOS, Linux; Node 18 and 24) | … |
+  | CI matrix (Windows, macOS, Linux; Node 18 and 26) | … |
   | devcontainer build (base image / feature major only) | … / SKIP |
 - Follow-ups for the user: <rebuild the container · hardware checks for upstream changes · …>
 ```

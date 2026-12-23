@@ -93,7 +93,7 @@ that prepared it), skip to step 6 with that PR merged.
    files, no `.venv`, `__pycache__` or `.pytest_cache`.
 6. Commit `chore(release): <T>`, push, open the PR (fill in `.github/pull_request_template.md`; list the
    user-visible changes). Wait for CI: the checks and the installer matrix (Windows, macOS, Linux on Node 18 and
-   24) must pass. Then merge with `gh pr merge --merge` and `git switch main && git pull --ff-only`.
+   26) must pass. Then merge with `gh pr merge --merge` and `git switch main && git pull --ff-only`.
 
 ## 4. Tag and push (ask)
 

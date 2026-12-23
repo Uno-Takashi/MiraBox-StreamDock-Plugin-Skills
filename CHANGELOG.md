@@ -35,6 +35,8 @@ All notable changes to this project are documented in this file. The format is b
 - Document templates: `integration-plan.md`, `doc-feasibility.md`, `doc-design.md` and `doc-protocol.md` are
   replaced by templates for the Stream Dock parts of `spec.md`, `plan.md`, `research.md`, `design.md` and
   `contracts/<service>.md`; the README, AGENTS.md and development templates point to the Spec Kit files.
+- The release workflow template (`assets/release.yml`) runs the fake Stream Dock check on Node.js 26, the
+  current LTS, instead of 24.
 
 ### Added
 
