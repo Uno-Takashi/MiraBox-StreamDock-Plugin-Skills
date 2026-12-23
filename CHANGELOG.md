@@ -56,9 +56,11 @@ All notable changes to this project are documented in this file. The format is b
 - Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
   the sources, what was tried and the mapping.
 - `svg-tools.mjs`: `--browser <path>` renders the PNGs of `png`, `sheet --png` and `export` with an installed
-  Chrome, Chromium or Edge in headless mode when the PNG renderer is not installed (each picture on a
-  transparent page of its exact size, a temporary profile per picture, the size checked, the pages removed;
-  from WSL a Windows browser with `--work` on a Windows drive); `treat --name` sets the output file names.
+  Chrome, Chromium or Edge in headless mode when the PNG renderer is not installed: each picture is a local page
+  of its exact size on a transparent background, shot with a throwaway profile and the browser's background
+  networking off, then checked for its size and for not being blank (an SVG the browser could not load); the
+  pages are removed afterwards. A macOS app bundle is resolved to its program; from WSL a Windows browser needs
+  `--work` on a Windows drive. `treat --name` sets the output file names.
 - Lessons from building three plugins with the skill:
   - steps 3 and 4: pictures added after the design picks stay "proposed" in `design.md` until the user approves
     them; states for devices the plugin writes to (wait, armed, error, unsupported) and expired logins; a
@@ -73,8 +75,9 @@ All notable changes to this project are documented in this file. The format is b
     composition roots tested on fakes and the suite run once where the real service is installed, end-to-end
     tests that wait for the expected picture, UTF-8 output and `Path.home()` on Windows; the Python template
     keeps ruff out of `.specify/`;
-  - step 14: hidden imports for keyring's backends, certifi for TLS in the frozen binary, a smoke run with the
-    real adapters, setuptools left out, and collecting licence texts from PyInstaller's tables of contents;
+  - step 14: modules chosen at run time (keyring's backends, which PyInstaller's own hook collects), certifi for
+    TLS in the frozen binary, a smoke run with the real adapters, setuptools left out, and collecting licence
+    texts from PyInstaller's tables of contents;
   - steps 15 and 17: resolving the template's action SHAs, rerunning macOS jobs that never got a runner, and
     the format of `speckit-converge` done by hand.
 

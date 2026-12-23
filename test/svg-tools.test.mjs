@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { pngFileSize } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
+import { pngAllTransparent, pngFileSize, solidPng } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
 import {
   buildSheet,
   fillTemplate,
@@ -301,14 +301,15 @@ test("sheet: titles fit narrow sheets too", (t) => {
 });
 
 // A stand-in for Chrome: records its arguments, checks the page it was given, and writes a PNG of the window's size
-// (or of twice the size, or none at all, to test the checks). A script cannot stand in for an .exe on Windows.
+// (or of twice the size, a fully transparent one, or none at all, to test the checks; "stuck" leaves a folder in its
+// profile that cannot be deleted). A script cannot stand in for an .exe on Windows.
 function fakeBrowser(dir, mode = "ok") {
   const file = join(dir, `fake-browser-${mode}.mjs`);
   const images = pathToFileURL(join(SCRIPTS, "lib", "images.mjs")).href;
   writeFileSync(
     file,
     `#!/usr/bin/env node
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { solidPng } from ${JSON.stringify(images)};
@@ -319,9 +320,16 @@ const page = fileURLToPath(args.at(-1));
 const src = /<img src="([^"]+)"/.exec(readFileSync(page, "utf8"))[1];
 if (!existsSync(join(dirname(page), src))) process.exit(5);
 const [w, h] = flag("--window-size").split(",").map(Number);
-if (${JSON.stringify(mode)} === "none") process.exit(0);
-const k = ${JSON.stringify(mode)} === "scaled" ? 2 : 1;
-writeFileSync(flag("--screenshot"), solidPng(w * k, h * k, [255, 255, 255, 0]));
+const mode = ${JSON.stringify(mode)};
+if (mode === "none") process.exit(0);
+const k = mode === "scaled" ? 2 : 1;
+writeFileSync(flag("--screenshot"), solidPng(w * k, h * k, mode === "blank" ? [255, 255, 255, 0] : [255, 255, 255, 255]));
+if (mode === "stuck") {
+  const locked = join(flag("--user-data-dir"), "locked");
+  mkdirSync(locked, { recursive: true });
+  writeFileSync(join(locked, "held"), "");
+  chmodSync(locked, 0o500);
+}
 `,
   );
   chmodSync(file, 0o755);
@@ -354,7 +362,7 @@ test("--browser: export renders each chosen icon in a headless browser at the ma
   const calls = readFileSync(join(dir, "calls.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
   assert.equal(calls.length, 3);
   for (const args of calls) {
-    for (const flag of ["--headless=new", "--default-background-color=00000000", "--force-device-scale-factor=1", "--hide-scrollbars"]) {
+    for (const flag of ["--headless=new", "--default-background-color=00000000", "--force-device-scale-factor=1", "--hide-scrollbars", "--disable-background-networking", "--disable-component-update", "--no-first-run"]) {
       assert.ok(args.includes(flag), `${flag} in ${args.join(" ")}`);
     }
   }
@@ -374,7 +382,7 @@ test("--browser: a picture of the wrong size, no picture or no browser fails", {
   const dir = tempDir(t);
   writeFileSync(join(dir, "i.svg"), ICON);
   const work = join(dir, "work");
-  for (const [mode, message] of [["scaled", /288x288.*not 144x144/], ["none", /wrote no screenshot/]]) {
+  for (const [mode, message] of [["scaled", /288x288.*not 144x144/], ["none", /wrote no screenshot/], ["blank", /fully transparent/]]) {
     const result = runNode(TOOL, ["png", "--browser", fakeBrowser(dir, mode), "--work", work, "--out", join(dir, `${mode}.png`), join(dir, "i.svg")], { env: bareEnv(dir) });
     assert.equal(result.status, 1, `${mode}: ${result.stderr}`);
     assert.match(result.stderr, message);
@@ -384,6 +392,50 @@ test("--browser: a picture of the wrong size, no picture or no browser fails", {
   const missing = runNode(TOOL, ["png", "--browser", join(dir, "no-such-browser"), "--out", join(dir, "x.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
   assert.equal(missing.status, 2);
   assert.match(missing.stderr, /--browser/);
+  // The options are checked before anything else, also on a dry run.
+  const plugin = join(dir, "com.example.light.sdPlugin");
+  mkdirSync(plugin);
+  writeFileSync(join(plugin, "manifest.json"), readFileSync(join(SCRIPTS, "..", "assets", "manifest.json")));
+  const final = join(dir, "final");
+  mkdirSync(final);
+  writeFileSync(join(final, "plugin.svg"), ICON);
+  const dry = runNode(TOOL, ["export", "--dry-run", "--browser", join(dir, "no-such-browser"), "--plugin-dir", plugin, final], { env: bareEnv(dir) });
+  assert.equal(dry.status, 2, dry.stdout);
+  const lone = runNode(TOOL, ["export", "--dry-run", "--work", work, "--plugin-dir", plugin, final], { env: bareEnv(dir) });
+  assert.equal(lone.status, 2);
+  assert.match(lone.stderr, /--work goes with --browser/);
+  const folder = runNode(TOOL, ["png", "--browser", dir, "--out", join(dir, "x.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(folder.status, 2);
+  assert.match(folder.stderr, /is a folder/);
+});
+
+test("--browser: a macOS app bundle is resolved to the program inside it", { skip: noBrowserScript }, (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  const inside = join(dir, "Fake Browser.app", "Contents", "MacOS");
+  mkdirSync(inside, { recursive: true });
+  copyFileSync(fakeBrowser(dir), join(inside, "Fake Browser"));
+  chmodSync(join(inside, "Fake Browser"), 0o755);
+  const result = runNode(TOOL, ["png", "--browser", join(dir, "Fake Browser.app"), "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(pngFileSize(join(dir, "i.png")), { width: 144, height: 144 });
+});
+
+test("--browser: a folder that cannot be removed is a warning, not a failure", { skip: noBrowserScript }, (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  const work = join(dir, "work");
+  const result = runNode(TOOL, ["png", "--browser", fakeBrowser(dir, "stuck"), "--work", work, "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(pngFileSize(join(dir, "i.png")), { width: 144, height: 144 });
+  const left = readdirSync(work);
+  if (left.length > 0) assert.match(result.stderr, /could not remove/, "a folder left behind is named"); // as root everything can be removed
+  // Let the test's own clean-up remove what is left.
+  const unlock = (folder) => {
+    chmodSync(folder, 0o700);
+    for (const entry of readdirSync(folder, { withFileTypes: true })) if (entry.isDirectory()) unlock(join(folder, entry.name));
+  };
+  unlock(work);
 });
 
 test("--browser: png and sheet --png use it too, at their exact sizes", { skip: noBrowserScript }, (t) => {
@@ -408,11 +460,33 @@ test("--browser: a Windows browser started from WSL needs --work on a Windows dr
   const noWork = runNode(TOOL, ["png", "--browser", exe, "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
   assert.equal(noWork.status, 2);
   assert.match(noWork.stderr, /--work/);
-  // A Linux folder is not on a Windows drive (inside WSL wslpath says so; elsewhere there is no wslpath at all).
-  const linuxWork = runNode(TOOL, ["png", "--browser", exe, "--work", join(dir, "work"), "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
-  assert.equal(linuxWork.status, 2);
-  assert.match(linuxWork.stderr, /Windows drive|wslpath/);
+  // A Windows program behind a link without .exe in its name is recognised by its "MZ" header.
+  writeFileSync(join(dir, "browser-program"), "MZ");
+  symlinkSync(join(dir, "browser-program"), join(dir, "chrome"));
+  const linked = runNode(TOOL, ["png", "--browser", join(dir, "chrome"), "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(linked.status, 2);
+  assert.match(linked.stderr, /--work/);
+  // A Linux folder is not on a Windows drive (inside WSL wslpath says so; elsewhere there is no wslpath at all), and
+  // the rejected folder is not created.
+  if (!dir.startsWith("/mnt/")) {
+    const work = join(dir, "work");
+    const linuxWork = runNode(TOOL, ["png", "--browser", exe, "--work", work, "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+    assert.equal(linuxWork.status, 2);
+    assert.match(linuxWork.stderr, /Windows drive|wslpath/);
+    assert.ok(!existsSync(work), "the rejected work folder is not created");
+  }
   assert.ok(!existsSync(join(dir, "i.png")));
+});
+
+test("pngAllTransparent tells a blank picture from a drawn one", (t) => {
+  assert.equal(pngAllTransparent(solidPng(5, 3, [255, 255, 255, 0])), true);
+  assert.equal(pngAllTransparent(solidPng(5, 3, [0, 0, 0, 1])), false);
+  assert.equal(pngAllTransparent(Buffer.from("not a png")), null);
+  if (!hasResvg) return t.skip("@resvg/resvg-js is not installed");
+  // The renderer's PNGs use every filter type; an empty drawing is blank, the icon is not.
+  const resvg = loadResvg();
+  assert.equal(pngAllTransparent(svgToPng(resvg, ICON, [144, 144])), false);
+  assert.equal(pngAllTransparent(svgToPng(resvg, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144"></svg>', [144, 144])), true);
 });
 
 test("treat --name sets the base of the output file names", (t) => {

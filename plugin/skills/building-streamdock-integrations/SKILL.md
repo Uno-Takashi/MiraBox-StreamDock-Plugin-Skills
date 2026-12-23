@@ -113,8 +113,8 @@ Run the scripts, fix what they report, run them again until they pass. Each has 
   lints SVG icons, makes colour treatments and control-bar mockups, builds preview sheets, renders PNGs, and
   exports the chosen icons (`design/final/`) into the plugin folder at the manifest's sizes.
 
-The scripts read and write local files only: no network requests, no installs. `fake-streamdock.mjs` runs the
-plugin command you give it and listens on 127.0.0.1; `svg-tools.mjs --browser` runs the browser you name, headless.
+The scripts read and write local files only: no network requests, no installs. `fake-streamdock.mjs` runs your plugin
+and listens on 127.0.0.1; `svg-tools.mjs --browser` runs your browser headless on local pages, background traffic off.
 
 ## Subagents
 

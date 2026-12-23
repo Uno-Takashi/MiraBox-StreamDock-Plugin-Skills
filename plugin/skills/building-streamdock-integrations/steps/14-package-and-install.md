@@ -18,12 +18,13 @@ the user's machine only with consent.
   README's install steps).
 - List lazily imported modules as hidden imports (for example `hid`, `PIL.ImageFont`). Exclude what you do not
   use (`tkinter`).
-- Modules chosen at run time are invisible to PyInstaller's analysis. keyring finds its backends through entry
-  points: list them as hidden imports (`keyring.backends.Windows` on Windows, `keyring.backends.macOS` on macOS,
-  and `keyring.backends.fail`, `keyring.backends.null`, `keyring.backends.chainer` on both).
+- Modules a library chooses at run time are invisible to PyInstaller's analysis unless a hook names them. keyring
+  finds its backends through entry points; PyInstaller's own hook collects them and keyring's metadata (checked in
+  PyInstaller 6.22.3). For other such libraries, read the build's `build/<name>/warn-<name>.txt` and list what is
+  missing as hidden imports.
 - HTTPS from the binary: use certifi's CA bundle (`ssl.create_default_context(cafile=certifi.where())`); the
-  frozen macOS binary may not find the system's certificates. pyinstaller-hooks-contrib bundles certifi's
-  `cacert.pem` and keyring's metadata.
+  frozen macOS binary may not find the system's certificates. pyinstaller-hooks-contrib's certifi hook bundles
+  `cacert.pem`.
 - Exclude setuptools (with `pkg_resources` and `_distutils_hack`) unless the plugin uses it at run time: in one
   verified plugin PyInstaller followed version-guarded imports that never run on Python 3.12 (keyring's
   `importlib_metadata`, jaraco.context's `backports.tarfile`) into setuptools' vendored copies and bundled it.

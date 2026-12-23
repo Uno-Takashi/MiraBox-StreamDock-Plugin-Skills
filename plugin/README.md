@@ -45,12 +45,15 @@ The skill's scripts are readable Node.js files (Node.js 24 or later, standard li
 - `check-plugin.mjs` reads a plugin folder and reports problems in its manifest and images.
 - `fake-streamdock.mjs` starts the plugin command you give it on your machine, listens on a random port on
   127.0.0.1 for that plugin's WebSocket connection, and checks what the plugin sends.
-- `svg-tools.mjs` reads and writes SVG, HTML, JSON and PNG files in the folders you name.
+- `svg-tools.mjs` reads and writes SVG, HTML, JSON and PNG files in the folders you name. With `--browser <path>`
+  it starts that browser (Chrome, Chromium or Edge, already installed) in headless mode to turn SVG into PNG: the
+  only pages it opens are local files it wrote into a temporary folder, with a throwaway profile and the browser's
+  background networking off; the folder is removed afterwards.
 
 They make no network requests, send no data anywhere, install nothing and read no credential files. PNG
 rendering is optional: it uses the npm package `@resvg/resvg-js` at exactly version 2.6.2, and only if you
 installed it yourself into the folder the scripts name (the skill asks you first; the repository README shows the
-command). Without it the preview sheets are HTML and SVG.
+command), or a browser you already have (`--browser`). Without either the preview sheets are HTML and SVG.
 
 What the workflow may download or fetch, each only after the agent asks you:
 

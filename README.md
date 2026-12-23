@@ -57,7 +57,9 @@ npm install --prefix "${XDG_CACHE_HOME:-$HOME/.cache}/mirabox-streamdock-plugin-
 ```
 
 On Windows the folder is `%LOCALAPPDATA%\mirabox-streamdock-plugin-skills\resvg`; any other folder works when
-`SVG_TOOLS_RESVG_DIR` names it.
+`SVG_TOOLS_RESVG_DIR` names it. Without it, the scripts can use a Chrome, Chromium or Edge you already have
+instead (`--browser <path>`): headless, on local pages only, with a throwaway profile and background networking
+off.
 
 ## What the skill covers
 

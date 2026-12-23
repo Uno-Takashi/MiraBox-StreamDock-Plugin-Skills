@@ -303,8 +303,11 @@ test("design steps: subject in icon names, ordered file lists, headless fallback
   assert.match(icons, /<family>-<subject>\[-<state>\]\.svg/);
   assert.match(icons, /files named one by one keep the order given/);
   assert.match(icons, /add `--browser <path to the browser>` to `sheet --png`, `png` or `export`/);
-  assert.match(icons, /a temporary profile of its own/);
-  assert.match(icons, /From WSL, the Windows browser needs `--work` on a Windows drive/);
+  assert.match(icons, /a throwaway profile/);
+  assert.match(icons, /its background networking off/);
+  assert.match(icons, /from WSL the same under `\/mnt\/c\/`, with `--work` on a Windows drive/);
+  assert.match(icons, /"\/Applications\/Google Chrome\.app"/);
+  assert.match(icons, /A snap or Flatpak browser cannot see the system's temporary folder/);
   assert.match(read("references", "subagents.md"), /<family>-<subject>\[-<state>\]\.svg/);
   const bar = read("steps", "04-control-bar.md").replace(/\s+/g, " ");
   assert.match(bar, /one states file and one sheet per kind/);
@@ -340,7 +343,8 @@ test("lessons from building plugins with the skill stay in the steps", () => {
   assert.match(tests, /`Path\.home\(\)` reads `USERPROFILE` on Windows/);
   assert.match(read("assets", "python", "pyproject.toml"), /^extend-exclude = \["\.specify"\]$/m);
   const pack = flat("steps", "14-package-and-install.md");
-  assert.match(pack, /keyring\.backends\.Windows/);
+  assert.match(pack, /PyInstaller's own hook collects them/);
+  assert.match(pack, /warn-<name>\.txt/);
   assert.match(pack, /certifi\.where\(\)/);
   assert.match(pack, /PYTHON_KEYRING_BACKEND=keyring\.backends\.fail\.Keyring/);
   assert.match(pack, /Exclude setuptools/);

@@ -100,18 +100,27 @@ npm install --prefix "${XDG_CACHE_HOME:-$HOME/.cache}/mirabox-streamdock-plugin-
 
 Then run `svg-tools.mjs renderer` again: it must say OK.
 
-Without the renderer, a Chrome, Chromium or Edge the user already has renders the same PNGs in headless mode: add
-`--browser <path to the browser>` to `sheet --png`, `png` or `export`. Nothing is installed, and the browser runs
-with a temporary profile of its own, so the user's browser profile is not touched. Each picture becomes a page of
-exactly its size on a transparent background, shot and checked for its size; the pages go into a new folder that
-is removed afterwards. From WSL, the Windows browser needs `--work` on a Windows drive:
+Without the renderer, a Chrome, Chromium or Edge the user already has makes the PNGs in headless mode: add
+`--browser <path to the browser>` to `sheet --png`, `png` or `export`. That is not an install: tell the user which
+browser you run. It opens only local pages, with a throwaway profile (the user's own profile is not touched) and
+its background networking off. Each picture becomes a page of exactly its size on a transparent background, shot
+and checked for its size and for not being blank (an SVG the browser cannot load); the pages go into a new folder
+that is removed afterwards. Usual paths:
 
-```bash
-node $SKILL_DIR/scripts/svg-tools.mjs sheet --png --browser "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --work /mnt/c/Users/<you>/AppData/Local/Temp --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
-```
+- Windows: `C:\Program Files\Google\Chrome\Application\chrome.exe` or
+  `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`; from WSL the same under `/mnt/c/`, with
+  `--work` on a Windows drive (the Windows browser cannot write to a Linux folder):
+  ```bash
+  node $SKILL_DIR/scripts/svg-tools.mjs sheet --png --browser "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --work /mnt/c/Users/<you>/AppData/Local/Temp --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
+  ```
+- macOS: the app bundle, `"/Applications/Google Chrome.app"` (the program inside it is found).
+- Linux: `/usr/bin/google-chrome` or `/usr/bin/chromium`. A snap or Flatpak browser cannot see the system's
+  temporary folder: pass `--work` with a folder in your home. As root (in some containers) Chrome does not start
+  with its sandbox on: run the command as a normal user rather than turning the sandbox off.
 
-Checked on Windows 11 from WSL with Chrome against the renderer: the same sizes, transparent corners and strokes;
-only the edge smoothing differed.
+Checked from WSL on Windows 11 with Chrome 159 against the renderer: icons came out at the same sizes with
+transparent corners and the same strokes, only the edge smoothing differed; text uses the browser's fonts, so text
+widths in mockups differ a little. Not tried yet with Windows' own Node.js or on macOS.
 
 With neither the renderer nor a browser: show the HTML sheets, and make the device PNGs another way. Pillow cannot
 read SVG, so either the user exports PNGs from the chosen SVGs with a vector editor, or you redraw the chosen icon

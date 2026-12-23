@@ -56,7 +56,8 @@ Run `speckit-specify` with the description from [../assets/speckit-spec.md](../a
 check every section has its Stream Dock content (the table in that file). Run `speckit-clarify` while the spec
 has open questions; the user answers them and the answers land in the spec. It asks one question at a time and
 at most five per run: run it in the main agent, ask each question as it comes (in Claude Code with
-`AskUserQuestion`, its options as the options, up to four), and run it again when more questions remain. Keep the spec
+`AskUserQuestion`, its options as the options: with five, put its recommended one first and leave one out, which
+the user can still type), and run it again when more questions remain. Keep the spec
 technology-agnostic: endpoints, polling and libraries come in step 5.
 
 Behaviour defaults that worked on real devices (write them as assumptions the user can change):

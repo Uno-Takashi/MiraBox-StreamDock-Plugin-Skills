@@ -2,7 +2,8 @@
 // SVG design helpers for MiraBox Stream Dock plugins: lint icons, make colour treatments and control-bar
 // mockups, build preview sheets (HTML and SVG, PNG with the optional renderer) and render PNGs.
 // Node.js 24+, standard library only. PNG output needs the optional @resvg/resvg-js, or a Chrome, Chromium or Edge
-// already installed (--browser); this script never downloads or installs anything and makes no network requests.
+// already installed (--browser, run headless with its background networking off on local pages only); this script
+// never downloads or installs anything and makes no network requests itself.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { pngSize } from "./lib/images.mjs";
+import { pngAllTransparent, pngSize } from "./lib/images.mjs";
 
 const RESVG_PACKAGE = "@resvg/resvg-js";
 const RESVG_VERSION = "2.6.2";
@@ -57,10 +58,12 @@ PNG output (png, sheet --png, export) needs the npm package ${RESVG_PACKAGE} at 
 never downloads or installs anything: it loads that exact version only from the folder in SVG_TOOLS_RESVG_DIR or from
 ${defaultCacheDir()} (each holding node_modules). Everything else works without it.
 
---browser <path> renders the PNGs with an installed Chrome, Chromium or Edge in headless mode instead: each picture is
-a page of exactly its size on a transparent background, shot with a profile of its own, and checked for its size.
-The pages are written to a new folder inside --work (default: the system's temporary folder), removed afterwards.
-From WSL, a Windows browser (a path ending in .exe) needs --work on a Windows drive (/mnt/c/...).
+--browser <path> renders the PNGs with an installed Chrome, Chromium or Edge in headless mode instead (a macOS .app
+bundle is resolved to its program): each picture is a local page of exactly its size on a transparent background,
+shot with a throwaway profile and the browser's background networking off, then checked for its size and for not
+being blank. The pages are written to a new folder inside --work (default: the system's temporary folder) and
+removed afterwards. From WSL, a Windows browser needs --work on a Windows drive (/mnt/c/...); a snap or Flatpak
+browser needs --work in your home folder.
 
 Exit codes: 0 ok, 1 problems found, 2 usage error, 3 PNG renderer missing.`;
 
@@ -661,6 +664,8 @@ ${cells.join("\n")}
 async function commandSheet(args) {
   const options = parseOptions(args, { out: "value", size: "value", columns: "value", title: "value", png: "flag", ...BROWSER_OPTIONS });
   if (!options.out) throw new UsageError("sheet needs --out <dir>");
+  if (!options.png && (options.browser || options.work)) throw new UsageError("--browser and --work go with --png");
+  const browser = browserOptions(options);
   const files = svgFiles(options._);
   const size = parseSize(options.size, [144, 144]);
   const sheet = buildSheet(files, { size, columns: options.columns, title: options.title ?? "" });
@@ -672,12 +677,12 @@ async function commandSheet(args) {
   console.log(`wrote ${join(options.out, "sheet.html")} and sheet.svg`);
   if (options.png) {
     const { width, height } = parseSvg(sheet.svg).attrs;
-    const written = withRenderer(options, (renderer) => {
+    const written = withRenderer(browser, (renderer) => {
       writeFileSync(join(options.out, "sheet.png"), renderer.png(sheet.svg, [Number(width), Number(height)]));
     });
     if (written !== 0) return written;
     console.log(`wrote ${join(options.out, "sheet.png")}`);
-  } else if (options.browser || options.work) throw new UsageError("--browser and --work go with --png");
+  }
   return 0;
 }
 
@@ -748,16 +753,84 @@ export function svgToPng(resvg, svgText, size, colour = "#ffffff") {
 }
 
 const BROWSER_OPTIONS = { browser: "value", work: "value" };
+const BROWSER_TIMEOUT_MS = 120_000;
+// Headless, exact pixels and a transparent background, with the browser's background activity turned off (the flags
+// Puppeteer starts Chrome with): the only page it loads is a local file.
+const BROWSER_FLAGS = [
+  "--headless=new",
+  "--disable-gpu",
+  "--hide-scrollbars",
+  "--force-device-scale-factor=1",
+  "--force-color-profile=srgb",
+  "--default-background-color=00000000",
+  "--disable-background-networking",
+  "--disable-component-update",
+  "--disable-default-apps",
+  "--disable-extensions",
+  "--disable-sync",
+  "--metrics-recording-only",
+  "--no-default-browser-check",
+  "--no-first-run",
+  "--use-mock-keychain",
+  "--password-store=basic",
+];
+
+/** The program --browser names: a macOS app bundle (Google Chrome.app) is resolved to the program inside it. */
+function browserProgram(path) {
+  if (!existsSync(path)) throw new UsageError(`--browser: ${path} does not exist`);
+  if (!statSync(path).isDirectory()) return path;
+  const inside = join(path, "Contents", "MacOS");
+  const programs = existsSync(inside) ? readdirSync(inside).filter((f) => !f.startsWith(".") && statSync(join(inside, f)).isFile()) : [];
+  if (programs.length === 1) return join(inside, programs[0]);
+  throw new UsageError(`--browser: ${path} is a folder; name the browser's program${existsSync(inside) ? ` in ${inside}` : ""}`);
+}
+
+/** Whether the program is a Windows program started from WSL: .exe in its real name, or the "MZ" header. */
+function isWindowsProgram(path) {
+  if (process.platform !== "linux") return false;
+  try {
+    if (/\.exe$/i.test(realpathSync(path))) return true;
+    return readFileSync(path).subarray(0, 2).toString("latin1") === "MZ";
+  } catch {
+    return false;
+  }
+}
+
+/** A Windows path for a WSL path, through wslpath (throws a usage error when there is none). */
+function wslWindowsPath(path) {
+  const result = spawnSync("wslpath", ["-w", path], { encoding: "utf8" });
+  if (result.error || result.status !== 0) {
+    throw new UsageError(`a Windows browser needs WSL's wslpath to translate ${path}, and it failed: ${(result.error?.message ?? result.stderr).trim()}`);
+  }
+  return result.stdout.trim();
+}
 
 /**
- * Run `body(renderer)` with the PNG renderer the options ask for, then clean up. A renderer has
- * png(svgText, [width, height]) -> PNG buffer of exactly that size, for an SVG document of that size. Returns the
- * exit code: 0, or 3 when no renderer is available.
+ * The --browser and --work options, checked before anything is read or written: {program, work, windows}, or null
+ * without --browser.
  */
-function withRenderer(options, body) {
+function browserOptions(options) {
   if (options.work && !options.browser) throw new UsageError("--work goes with --browser");
-  if (options.browser) {
-    const renderer = browserRenderer(options.browser, options.work);
+  if (!options.browser) return null;
+  const program = browserProgram(options.browser);
+  const windows = isWindowsProgram(program);
+  if (windows && !options.work) {
+    throw new UsageError("a Windows browser started from WSL needs --work <a folder on a Windows drive, for example /mnt/c/Users/<you>/AppData/Local/Temp>");
+  }
+  if (windows && wslWindowsPath(resolve(options.work)).startsWith("\\\\")) {
+    throw new UsageError(`--work must be on a Windows drive (/mnt/<letter>/...), where the Windows browser can write: ${options.work} is not`);
+  }
+  return { program, work: options.work, windows };
+}
+
+/**
+ * Run `body(renderer)` with the PNG renderer the options ask for (`browser`: the result of browserOptions), then
+ * clean up. A renderer has png(svgText, [width, height]) -> PNG buffer of exactly that size, for an SVG document of
+ * that size. Returns the exit code: 0, or 3 when no renderer is available.
+ */
+function withRenderer(browser, body) {
+  if (browser) {
+    const renderer = browserRenderer(browser);
     try {
       body(renderer);
     } finally {
@@ -771,15 +844,6 @@ function withRenderer(options, body) {
   return 0;
 }
 
-/** A Windows path for a WSL path, through wslpath (throws a usage error when there is none). */
-function wslWindowsPath(path) {
-  const result = spawnSync("wslpath", ["-w", path], { encoding: "utf8" });
-  if (result.error || result.status !== 0) {
-    throw new UsageError(`a Windows browser needs WSL's wslpath to translate ${path}, and it failed: ${(result.error?.message ?? result.stderr).trim()}`);
-  }
-  return result.stdout.trim();
-}
-
 /** A file: URL for a page, as the browser sees it (a Windows path when the browser runs on Windows from WSL). */
 function pageUrl(path, windowsPath) {
   if (!windowsPath) return pathToFileURL(path).href;
@@ -787,76 +851,89 @@ function pageUrl(path, windowsPath) {
   return `file:///${drive}/${rest.map(encodeURIComponent).join("/")}`;
 }
 
+/** Remove a folder; false when it (or something in it) could not be removed. */
+function removeFolder(path) {
+  try {
+    rmSync(path, { recursive: true, force: true, maxRetries: 2, retryDelay: 200 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Renders PNGs with a headless Chrome, Chromium or Edge: each picture is a page of exactly its size on a transparent
  * background, shot with a profile of its own (a shared profile made parallel shots fail without a message), and its
- * size is checked. Everything is written into one new folder inside `work` (default: the temporary folder), which
- * close() removes.
+ * size is checked, as is that it is not blank. Everything is written into one new folder inside `work` (default: the
+ * temporary folder); each picture's folder is removed once its PNG is read, the whole folder by close(), which only
+ * warns when a browser process still holds files there.
  */
-function browserRenderer(browser, work) {
-  if (!existsSync(browser) || statSync(browser).isDirectory()) throw new UsageError(`--browser: ${browser} is not a file`);
-  const windows = process.platform === "linux" && /\.exe$/i.test(browser); // a Windows browser started from WSL
-  if (windows && !work) {
-    throw new UsageError("a Windows browser started from WSL needs --work <a folder on a Windows drive, for example /mnt/c/Users/<you>/AppData/Local/Temp>");
-  }
+function browserRenderer({ program, work, windows }) {
   if (work) mkdirSync(work, { recursive: true });
   const root = mkdtempSync(join(work ?? tmpdir(), "svg-tools-"));
-  const close = () => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   const forBrowser = (path) => (windows ? wslWindowsPath(path) : path);
-  try {
-    if (windows && forBrowser(root).startsWith("\\\\")) {
-      throw new UsageError(`--work must be on a Windows drive (/mnt/<letter>/...), where the Windows browser can write: ${work} is not`);
-    }
-  } catch (e) {
-    close();
-    throw e;
-  }
   let count = 0;
   return {
     png(svgText, [width, height]) {
       const dir = join(root, String(count++));
       mkdirSync(dir);
-      const image = join(dir, "image.svg");
-      const page = join(dir, "page.html");
-      const shot = join(dir, "shot.png");
-      writeFileSync(image, svgText);
-      writeFileSync(
-        page,
-        `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}img{display:block}</style></head>` +
-          `<body><img src="image.svg" width="${width}" height="${height}" alt=""></body></html>\n`,
-      );
-      const args = [
-        "--headless=new",
-        "--disable-gpu",
-        "--hide-scrollbars",
-        "--force-device-scale-factor=1",
-        "--default-background-color=00000000",
-        `--user-data-dir=${forBrowser(join(dir, "profile"))}`,
-        `--window-size=${width},${height}`,
-        `--screenshot=${forBrowser(shot)}`,
-        pageUrl(page, windows ? forBrowser(page) : null),
-      ];
-      const result = spawnSync(browser, args, { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"], timeout: 120_000 });
-      if (result.error) throw new Error(`the browser did not run: ${result.error.message}`);
-      if (!existsSync(shot)) {
-        const said = (result.stderr ?? "").trim().split("\n").pop();
-        throw new Error(`the browser wrote no screenshot (exit status ${result.status}${said ? `: ${said}` : ""})`);
+      try {
+        const page = join(dir, "page.html");
+        const shot = join(dir, "shot.png");
+        writeFileSync(join(dir, "image.svg"), svgText);
+        writeFileSync(
+          page,
+          `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}img{display:block}</style></head>` +
+            // A picture that fails to load is removed (Chrome would draw a broken-image sign), so the shot is blank.
+            `<body><img src="image.svg" width="${width}" height="${height}" alt="" onerror="this.remove()"></body></html>\n`,
+        );
+        const args = [
+          ...BROWSER_FLAGS,
+          `--user-data-dir=${forBrowser(join(dir, "profile"))}`,
+          `--window-size=${width},${height}`,
+          `--screenshot=${forBrowser(shot)}`,
+          pageUrl(page, windows ? forBrowser(page) : null),
+        ];
+        const result = spawnSync(program, args, {
+          encoding: "utf8",
+          stdio: ["ignore", "ignore", "pipe"],
+          timeout: BROWSER_TIMEOUT_MS,
+          maxBuffer: 16 * 1024 * 1024,
+        });
+        if (result.error?.code === "ETIMEDOUT") throw new Error(`the browser did not finish within ${BROWSER_TIMEOUT_MS / 1000} s`);
+        if (result.error) throw new Error(`the browser did not run: ${result.error.message}`);
+        if (!existsSync(shot)) {
+          const said = (result.stderr ?? "").split(/\r?\n/).filter((line) => line.trim()).slice(-3).join(" | ").slice(-400);
+          const ended = result.signal ? `stopped by ${result.signal}` : `exit status ${result.status}`;
+          throw new Error(
+            `the browser wrote no screenshot (${ended}${said ? `: ${said}` : ""}). A snap or Flatpak browser cannot see ` +
+              "the system's temporary folder: pass --work with a folder in your home",
+          );
+        }
+        const bytes = readFileSync(shot);
+        const size = pngSize(bytes);
+        if (!size) throw new Error("the browser's screenshot is not a PNG");
+        if (size.width !== width || size.height !== height) {
+          throw new Error(`the browser wrote a ${size.width}x${size.height} picture, not ${width}x${height}`);
+        }
+        if (pngAllTransparent(bytes)) {
+          throw new Error("the browser's picture is fully transparent: the SVG did not load as an image (is it well-formed XML?)");
+        }
+        return bytes;
+      } finally {
+        removeFolder(dir);
       }
-      const bytes = readFileSync(shot);
-      const size = pngSize(bytes);
-      if (!size) throw new Error("the browser's screenshot is not a PNG");
-      if (size.width !== width || size.height !== height) {
-        throw new Error(`the browser wrote a ${size.width}x${size.height} picture, not ${width}x${height} (display scaling?)`);
-      }
-      return bytes;
     },
-    close,
+    close() {
+      if (!removeFolder(root)) console.error(`svg-tools: warning: could not remove ${root} (a browser process may still use it); delete it later`);
+    },
   };
 }
 
 function commandPng(args) {
   const options = parseOptions(args, { out: "value", "out-dir": "value", size: "value", width: "value", height: "value", color: "value", ...BROWSER_OPTIONS });
   if (options.color) hexToRgb(options.color);
+  const browser = browserOptions(options);
   const files = svgFiles(options._);
   let size;
   if (options.width || options.height) {
@@ -866,7 +943,7 @@ function commandPng(args) {
   } else size = parseSize(options.size, [144, 144]);
   if (options.out && files.length !== 1) throw new UsageError("--out takes one input file; use --out-dir for several");
   if (!options.out && !options["out-dir"]) throw new UsageError("png needs --out <file.png> or --out-dir <dir>");
-  return withRenderer(options, (renderer) => {
+  return withRenderer(browser, (renderer) => {
     if (options["out-dir"]) mkdirSync(options["out-dir"], { recursive: true });
     for (const file of files) {
       const out = options.out ?? join(options["out-dir"], `${basename(file, extname(file))}.png`);
@@ -936,6 +1013,7 @@ function commandExport(args) {
   const options = parseOptions(args, { "plugin-dir": "value", color: "value", "dry-run": "flag", ...BROWSER_OPTIONS });
   if (!options["plugin-dir"] || options._.length !== 1) throw new UsageError("export needs --plugin-dir <folder>.sdPlugin and the folder of chosen SVGs");
   if (options.color) hexToRgb(options.color);
+  const browser = browserOptions(options);
   const { jobs, missing, conflicts } = exportPlan(options["plugin-dir"], options._[0]);
   const size = ([w, h]) => `${w}x${h}`;
   for (const c of conflicts) {
@@ -951,7 +1029,7 @@ function commandExport(args) {
     return 0;
   }
   if (jobs.length === 0) return 0;
-  return withRenderer(options, (renderer) => {
+  return withRenderer(browser, (renderer) => {
     for (const j of jobs) {
       const png = renderer.png(wrapSvg(readFileSync(j.svg, "utf8"), j.size, options.color ?? "#ffffff"), j.size);
       mkdirSync(dirname(j.png), { recursive: true });

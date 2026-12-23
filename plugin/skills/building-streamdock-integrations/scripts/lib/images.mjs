@@ -1,8 +1,8 @@
-// Image helpers shared by the scripts: PNG dimensions from a file, a buffer or a data URL, and a tiny PNG
-// writer for placeholders and tests. Node.js standard library only.
+// Image helpers shared by the scripts: PNG dimensions from a file, a buffer or a data URL, whether a PNG is blank, and
+// a tiny PNG writer for placeholders and tests. Node.js standard library only.
 
 import { readFileSync } from "node:fs";
-import { deflateSync } from "node:zlib";
+import { deflateSync, inflateSync } from "node:zlib";
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -12,6 +12,58 @@ export function pngSize(buffer) {
   if (!buffer.subarray(0, 8).equals(PNG_SIGNATURE)) return null;
   if (buffer.toString("ascii", 12, 16) !== "IHDR") return null;
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+}
+
+/**
+ * Whether every pixel of a PNG is fully transparent: true or false for 8-bit RGBA and grey-alpha PNGs without
+ * interlacing (what browsers and resvg write), null for anything else, which this does not decode.
+ */
+export function pngAllTransparent(buffer) {
+  const size = pngSize(buffer);
+  if (!size) return null;
+  const channels = { 6: 4, 4: 2 }[buffer[25]];
+  if (buffer[24] !== 8 || !channels || buffer[28] !== 0) return null;
+  const parts = [];
+  for (let at = 8; at + 8 <= buffer.length; ) {
+    const length = buffer.readUInt32BE(at);
+    const kind = buffer.toString("ascii", at + 4, at + 8);
+    if (kind === "IDAT") parts.push(buffer.subarray(at + 8, at + 8 + length));
+    if (kind === "IEND") break;
+    at += 12 + length;
+  }
+  let raw;
+  try {
+    raw = inflateSync(Buffer.concat(parts));
+  } catch {
+    return null;
+  }
+  const stride = size.width * channels;
+  if (raw.length < size.height * (stride + 1)) return null;
+  const line = Buffer.alloc(stride);
+  const previous = Buffer.alloc(stride);
+  for (let y = 0; y < size.height; y++) {
+    const start = y * (stride + 1);
+    const filter = raw[start];
+    if (filter > 4) return null;
+    for (let x = 0; x < stride; x++) {
+      const left = x >= channels ? line[x - channels] : 0;
+      const up = previous[x];
+      const corner = x >= channels ? previous[x - channels] : 0;
+      let value = raw[start + 1 + x];
+      if (filter === 1) value += left;
+      else if (filter === 2) value += up;
+      else if (filter === 3) value += (left + up) >> 1;
+      else if (filter === 4) {
+        const p = left + up - corner;
+        const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
+        value += pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
+      }
+      line[x] = value & 0xff;
+    }
+    for (let x = channels - 1; x < stride; x += channels) if (line[x] !== 0) return false;
+    line.copy(previous);
+  }
+  return true;
 }
 
 /** {width, height} of a PNG file, or null when it is not a PNG (throws when it cannot be read). */

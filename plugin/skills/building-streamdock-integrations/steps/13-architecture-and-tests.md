@@ -35,8 +35,8 @@ Credentials in tests come from the environment set by the test, so the plugin ne
 `credentials.env` (or the file `PLUGIN_CREDENTIALS_FILE` names).
 Scripts that do touch real hardware live apart (for example `scripts/hardware_check.py`), are never run by CI,
 and are run only with the user present. A script that reads or drives the machine it runs on (processes, the
-registry, audio, the real app) uses fakes by default and touches the machine only with an explicit flag such as
-`--this-pc`; CI may pass the flag on its own runners.
+registry, audio, the real app; never a device) uses fakes by default and touches the machine only with an explicit
+flag such as `--this-pc`; CI may pass that flag on its own runners, where no device and no user data are.
 
 Composition roots and self-checks (a `doctor` command) build the real adapters: test them with the fakes
 selected, never by letting them build the real ones. One verified plugin's first suite reached the real machine
@@ -61,8 +61,9 @@ keeps ruff out of `.specify/`: `ruff format` rewrote a script Spec Kit ships).
 
 ## Windows pitfalls (seen in the verified plugins' CI)
 
-- Text output: on Windows a pipe or a file uses the ANSI code page (cp1252 on GitHub's runners), and printing a
-  name outside it raised `UnicodeEncodeError`. A command line or smoke script that prints service data
+- Text output: on Windows with Python 3.12 to 3.14 a pipe or a file uses the ANSI code page (cp1252 on GitHub's
+  runners; Python 3.15 makes UTF-8 the default, PEP 686), and printing a name outside it raised
+  `UnicodeEncodeError`. A command line or smoke script that prints service data
   reconfigures its streams (`sys.stdout.reconfigure(encoding="utf-8", errors="replace")`, the same for
   `sys.stderr`), tests decode child output as UTF-8, and the README tells PowerShell users to set
   `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` before piping the output.

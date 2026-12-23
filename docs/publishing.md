@@ -150,7 +150,9 @@ Some directories (for example skillsdirectory.com) grade skills and lower the gr
 patterns, credential reads, unsafe commands, hidden helper downloads and installs at run time. The distributable
 skill is kept free of those signals:
 
-- the scripts use the Node.js standard library only, make no network requests and never install anything;
+- the scripts use the Node.js standard library only, make no network requests and never install anything
+  (`svg-tools.mjs --browser` starts a browser the user already has, headless, on local pages, with its
+  background networking off);
 - the optional PNG renderer is an exact npm version that the agent installs only after asking the user;
 - GitHub Spec Kit is optional too: the skill asks before `uv tool install specify-cli==1.5.1` (an exact PyPI
   version; not `uvx`, which the directory does not accept) and before `specify init`, which writes into the
