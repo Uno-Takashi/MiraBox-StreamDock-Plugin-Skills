@@ -64,11 +64,12 @@ node $SKILL_DIR/scripts/svg-tools.mjs export --plugin-dir com.yourname.light.sdP
   overwrites an existing file (`--force` does). If you rename images in the manifest, rename them in
   `render.py`'s `write_static_images` too.
 - `svg-tools.mjs export` renders the icons chosen in step 3 (`design/final/<image name>.svg`) over the
-  placeholders, each at the size the manifest uses (needs the PNG renderer, see step 3; without it, export the
-  PNGs from the SVGs by hand under the same names). Images without a chosen SVG keep their placeholder: say which
-  in the report. A manifest image used at several sizes (one logo as plugin, category and action icon) is
-  exported once, at the largest, with a warning: give each use its own file. If step 3 is still running (a subagent scaffolds in parallel), run `export` once the choice is
-  made.
+  placeholders, each at the size the manifest uses. It needs the PNG renderer, or `--browser` with a Chrome,
+  Chromium or Edge already installed (step 3, "PNG renderer"); with neither, make the PNGs as step 3 says, under
+  the same names. Images without a chosen SVG keep their placeholder: say which in the report. A manifest image
+  used at several sizes (one logo as plugin, category and action icon) is exported once, at the largest, with a
+  warning: give each use its own file. If step 3 is still running (a subagent scaffolds in parallel), run
+  `export` once the choice is made.
 
 ## 4. Validate
 

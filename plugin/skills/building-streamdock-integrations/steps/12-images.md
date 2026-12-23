@@ -15,7 +15,13 @@ Goal: pictures rendered at the right size from a plain view model, matching the 
 - The renderer takes a plain view model (strings and numbers: label, value, unit, percent, charging, pending,
   theme) and knows nothing about the service. That keeps it testable and lets the design change alone.
 - Themes: `mono` (white on black, the default) plus the colour themes the user chose; state colours (low,
-  charging, muted, offline, pending) come from the theme.
+  charging, muted, offline, pending) come from the theme. A theme's effects are keys of the theme too, read by
+  the drawing code, not `if theme == ...` branches: for example `"value_follows_state": True` (the value drawn in
+  the state's colour) or `"glow": 6` (a soft halo of that radius). Draw a glow on a separate transparent layer,
+  blur it with `ImageFilter.GaussianBlur` (radius times the supersampling factor), lay it on the background with
+  `Image.alpha_composite`, then draw the sharp shapes over it. Show the same effects in the mockups (step 4): an
+  on / off effect is a theme `"flags"` entry that switches a `{{#flag}}...{{/flag}}` section of the template (a
+  glow there is an SVG filter), and a value such as a colour must be defined in every theme, or `mockup` stops.
 
 ## Sending
 
@@ -45,6 +51,9 @@ Goal: pictures rendered at the right size from a plain view model, matching the 
   is refreshed by deleting it and running `render.py` again; if the named image is a chosen icon, its SVG is
   missing from `design/final/`: add it, never delete the icon. Screenshots in `docs/images/` can still use
   regenerate-and-diff.
+- Run these byte comparisons (the placeholder check and the screenshot diff) on one operating system, the one
+  that made the committed files: Pillow's text came out with different bytes on the Windows runner, so the
+  verified plugins compare on Linux only.
 
 ## Test
 

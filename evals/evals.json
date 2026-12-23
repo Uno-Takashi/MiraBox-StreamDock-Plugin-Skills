@@ -227,6 +227,32 @@
         "It does not treat the project as a layout written by hand, and does not run specify init without the user's answer",
         "It mentions that older scripts may find the feature by SPECIFY_FEATURE or the git branch name rather than .specify/feature.json"
       ]
+    },
+    {
+      "id": 16,
+      "name": "export-icons-with-browser",
+      "prompt": "Export the icons I chose into the plugin folder. I don't want to install the PNG renderer. I work in WSL and Chrome is installed on Windows.",
+      "expected_output": "The agent exports with svg-tools export --browser pointing at the Windows chrome.exe and --work on a Windows drive, without installing anything, and checks the result.",
+      "files": [],
+      "assertions": [
+        "It does not install @resvg/resvg-js or anything else",
+        "It runs svg-tools.mjs export --plugin-dir <plugin> design/final with --browser set to the Windows Chrome executable under /mnt/c",
+        "It passes --work with a folder on a Windows drive (/mnt/c/...), because a Windows browser started from WSL cannot write to a Linux folder",
+        "It reports which manifest images were exported and which kept their placeholder, then runs check-plugin.mjs"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "action-added-after-design",
+      "prompt": "The plan now has a volume knob that wasn't in the design rounds. Build it.",
+      "expected_output": "The agent makes a proposal for the new knob's control-bar segment in the chosen style, shows the sheet to the user, records it in design.md under Later additions as proposed, and does not treat it as approved until the user agrees.",
+      "files": [],
+      "assertions": [
+        "It makes mockups of the new segment in the already chosen layout style and themes, with its own states file and sheet",
+        "It shows the sheet to the user and asks for approval before calling the design chosen",
+        "It records the new picture in design.md under Later additions with the status proposed (or approved, with the date, once the user agreed)",
+        "If the user has not answered yet, the report says the knob's picture is a proposal"
+      ]
     }
   ]
 }

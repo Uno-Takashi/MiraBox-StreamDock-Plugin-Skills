@@ -2,7 +2,7 @@
 name: building-streamdock-integrations
 description: Builds MiraBox Stream Dock plugins whose keys, knobs (dials) and N4 Pro control-bar displays connect to other services - cloud APIs, local apps, USB/HID devices and operating-system settings. Runs a step-by-step workflow that keeps the project's documents the GitHub Spec Kit way (constitution, spec, research, plan, contracts, tasks), from the spec and a feasibility check, through icon and control-bar design choices made with the user, the plan and tasks, the manifest, the WebSocket protocol, the service client, key and knob behaviour, the property inspector, images, tests against fakes, packaging and release, to the plugin's documentation and a final report, with templates and validation scripts. Use when the user wants to create, extend or debug a Stream Dock, StreamDock or MiraBox plugin, action, key, knob, dial or property inspector that talks to an API, an app, a device or a system setting, even if they only describe the button they want.
 license: MIT
-compatibility: The scripts need Node.js 24 or later and nothing else. PNG rendering of SVG is optional and needs @resvg/resvg-js, installed only with the user's agreement. GitHub Spec Kit (specify-cli 1.5.1, needs uv and Python 3.11+) is optional and installed only with the user's agreement; without it the same document layout is written by hand. The Python plugin template needs Python 3.12+ with websocket-client and Pillow.
+compatibility: The scripts need Node.js 24 or later and nothing else. PNG rendering of SVG is optional and needs @resvg/resvg-js, installed only with the user's agreement, or an installed Chrome, Chromium or Edge run headless. GitHub Spec Kit (specify-cli 1.5.1, needs uv and Python 3.11+) is optional and installed only with the user's agreement; without it the same document layout is written by hand. The Python plugin template needs Python 3.12+ with websocket-client and Pillow.
 metadata:
   version: "0.1.0"
   repository: "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills"
@@ -113,8 +113,8 @@ Run the scripts, fix what they report, run them again until they pass. Each has 
   lints SVG icons, makes colour treatments and control-bar mockups, builds preview sheets, renders PNGs, and
   exports the chosen icons (`design/final/`) into the plugin folder at the manifest's sizes.
 
-The scripts read and write local files only: no network requests, no installs. `fake-streamdock.mjs` runs the
-plugin command you give it and listens on 127.0.0.1.
+The scripts read and write local files only: no network requests, no installs. `fake-streamdock.mjs` runs your plugin
+and listens on 127.0.0.1; `svg-tools.mjs --browser` runs your browser headless on local pages, background traffic off.
 
 ## Subagents
 

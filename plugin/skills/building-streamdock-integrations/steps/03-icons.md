@@ -45,8 +45,9 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
    node $SKILL_DIR/scripts/svg-tools.mjs sheet --size key --png --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
    ```
    Monochrome icons are drawn white on black. Look at `sheet.png` yourself before showing it. Without the PNG
-   renderer the command writes `sheet.html` and `sheet.svg` and then exits 3; that is not a failure, but you
-   cannot see the result: say so and ask the user to open `sheet.html`.
+   renderer the command writes `sheet.html` and `sheet.svg` and then exits 3; that is not a failure. Add
+   `--browser` to render the PNG with an installed browser ("PNG renderer" below); with neither, you cannot see
+   the result: say so and ask the user to open `sheet.html`.
 6. Ask which family to keep. Ask by family name, with the letters of one representative per family as
    evidence; `AskUserQuestion` takes about four options per question, so with more families ask for the name or
    letter as free text. Give the sheet path (or publish it as an artifact when that tool is available). Iterate
@@ -62,7 +63,8 @@ Replace `$SKILL_DIR` with this skill's folder in every command (see SKILL.md).
    Treatments: `mono` (white on black), `flat` (accent lines on a dark tile), `duotone` (white with the
    `class="accent"` parts in the accent), `gradient` (lines painted with an accent gradient), `pastel` (a pale
    tile with dark lines of the accent hue), `neon` (glowing accent lines on black; the glow is a filter, fine for
-   PNG), and `off` (dim grey).
+   PNG), and `off` (dim grey). Outputs are named `<icon file name>-<treatment>.svg`; `--name key-on` names them
+   `key-on-<treatment>.svg` instead, so treatments of icons from different folders cannot collide.
 2. Sheet again (`--title "Colour round 1"`, `--out specs/001-light/design/colour-round-1 design/colour`), look
    at it, ask again. Iterate.
 
@@ -98,26 +100,48 @@ npm install --prefix "${XDG_CACHE_HOME:-$HOME/.cache}/mirabox-streamdock-plugin-
 
 Then run `svg-tools.mjs renderer` again: it must say OK.
 
-Without the renderer, an installed Chrome or Edge can make the PNG of a sheet in headless mode (no install
-needed; it worked for agents that used this skill):
+Without the renderer, a Chrome, Chromium or Edge the user already has makes the PNGs in headless mode: add
+`--browser <path to the browser>` to `sheet --png`, `png` or `export`. That is not an install: tell the user which
+browser you run. It opens only local pages, with a throwaway profile (the user's own profile is not touched) and
+its background networking off. Each picture becomes a page of exactly its size on a transparent background, shot
+and checked for its size and for not being blank (an SVG the browser cannot load); the pages go into a new folder
+that is removed afterwards. Usual paths:
 
-- Read the sheet's size from the `width` and `height` of `sheet.svg`'s root element and pass exactly that, as
-  in `chrome --headless=new --disable-gpu --user-data-dir=<new temporary folder> --window-size=<W>,<H>
-  --screenshot=<sheet.png> file:///<path>/sheet.svg`: a smaller window crops the picture without a warning.
-- Give every run its own `--user-data-dir`: with a shared profile, parallel screenshots failed without a
-  message.
-- From WSL, copy the sheet to a Windows temporary folder and run the Windows browser there; PNGs copied back
-  from `/mnt/c` arrive with mode 755: `chmod 644` them before committing.
+- Windows: `C:\Program Files\Google\Chrome\Application\chrome.exe` or
+  `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`; from WSL the same under `/mnt/c/`, with
+  `--work` on a Windows drive (the Windows browser cannot write to a Linux folder), such as Windows' temporary
+  folder, which `wslpath "$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')"` prints:
+  ```bash
+  node $SKILL_DIR/scripts/svg-tools.mjs sheet --png --browser "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --work "<Windows temporary folder>" --title "Icons round 1" --out specs/001-light/design/icons-round-1 design/icons
+  ```
+- macOS: the app bundle, `"/Applications/Google Chrome.app"` (the program inside it is found).
+- Linux: `/usr/bin/google-chrome` or `/usr/bin/chromium`. A snap browser cannot see the system's temporary
+  folder: pass `--work` with a folder in your home whose name does not start with a dot (Flatpak browsers are not
+  tried). As root (in some containers) Chrome does not start with its sandbox on: run the command as a normal
+  user rather than turning the sandbox off.
 
-If the user declines the renderer: show the HTML sheets, and make the device PNGs another way. Pillow cannot read SVG, so
-either the user exports PNGs from the chosen SVGs with a vector editor, or you redraw the chosen icon with the
-plugin's Pillow renderer from the SVG's shapes, as the verified plugins drew their icons.
+Checked from WSL on Windows 11 with Chrome 159 against the renderer: icons came out at the same sizes with
+transparent corners and the same strokes, only the edge smoothing differed; text uses the browser's fonts, so text
+widths in mockups differ a little. The skill's CI renders with the runners' Chrome on Windows, macOS and Linux;
+Edge and Chromium are not tried. Look at the PNGs as before: a browser that may not open local files (a managed
+browser's policy) shoots its own error page, which passes the size check.
+
+With neither the renderer nor a browser: show the HTML sheets, and make the device PNGs another way. Pillow cannot
+read SVG, so either the user exports PNGs from the chosen SVGs with a vector editor, or you redraw the chosen icon
+with the plugin's Pillow renderer from the SVG's shapes, as the verified plugins drew their icons. A redrawn icon
+must match its design: take every coordinate and stroke width from the SVG (scaled by size / 144), then look at
+the Pillow PNG next to `design/final/`'s sheet at the same size, and record in `design.md` that the device icons
+are drawn, not exported.
 
 ## Record the decision
 
 Fill the icon part of [../assets/speckit-design.md](../assets/speckit-design.md) as
 `specs/<NNN-name>/design.md`: the sheets (kept in `specs/<NNN-name>/design/`), the families and treatments
 shown, what the user chose and changed, and the commands that regenerate the PNGs. Commit the source SVGs.
+
+An icon needed after the user's picks (an action the plan adds later) is drawn in the chosen family and
+treatment and shown to the user on a sheet of its own. Until the user approves it, `design.md` lists it under
+"Later additions" as proposed, and the report says so.
 
 Done when the user chose icons and colours, the chosen SVGs are in `design/final/` under the image names and
 `specs/<NNN-name>/design.md` records it.

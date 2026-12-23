@@ -55,6 +55,31 @@ All notable changes to this project are documented in this file. The format is b
 - The `ApplicationsToMonitor` limits (a fixed list, start and quit only; upstream).
 - Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
   the sources, what was tried and the mapping.
+- `svg-tools.mjs`: with `--browser <path>`, the PNGs of `png`, `sheet --png` and `export` are rendered by an
+  installed Chrome, Chromium or Edge in headless mode instead of the PNG renderer: each picture is a local page
+  of its exact size on a transparent background, shot with a throwaway profile and the browser's background
+  networking off, then checked for its size and for not being blank (an SVG the browser could not load); the
+  pages are removed afterwards. A macOS app bundle is resolved to its program; from WSL a Windows browser needs
+  `--work` on a Windows drive. `treat --name` sets the output file names.
+- Lessons from building three plugins with the skill:
+  - steps 3 and 4: pictures added after the design picks stay "proposed" in `design.md` until the user approves
+    them; states for devices the plugin writes to (wait, armed, error, unsupported) and expired logins; a
+    redrawn Pillow icon is checked against its SVG;
+  - steps 1 and 5: `speckit-clarify` asks at most five questions per run; tasks cite `data-model.md
+    Entity.field` and name test files as the suite lays them out; `speckit-analyze` results go into the commit
+    message and the plan summary;
+  - step 8: finding an app's process with psutil (one pass over names, `process_iter.cache_clear()` before
+    each search);
+  - steps 12 and 13: theme effects as theme keys (a glow, the value in the state colour), byte comparisons of
+    pictures on one operating system, scripts that touch the local machine only with an explicit flag,
+    composition roots tested on fakes and the suite run once where the real service is installed, end-to-end
+    tests that wait for the expected picture, UTF-8 output and `Path.home()` on Windows; the Python template
+    keeps ruff out of `.specify/`;
+  - step 14: modules chosen at run time (keyring's backends, which PyInstaller's own hook collects), certifi for
+    TLS in the frozen binary, a smoke run with the real adapters, setuptools left out, and collecting licence
+    texts from PyInstaller's tables of contents;
+  - steps 15 and 17: resolving the template's action SHAs, rerunning macOS jobs that never got a runner, and
+    the format of `speckit-converge` done by hand.
 
 ## [0.1.0] - 2026-12-22
 

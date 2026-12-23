@@ -45,15 +45,26 @@ and the step to follow:
 | One phase per user story | tests first, then 9 keys or 10 knobs, 11 the action's settings in the property inspector, 12 its pictures |
 | Polish | 13 coverage and the end-to-end test, 14 package and install (consent), 15 release (only if asked), 16 debug on the device (with the user), 17 documents and `speckit-converge` |
 
+Two habits keep the later checks quiet:
+
+- A task that implements a constrained field of `data-model.md` (a range, an allowed set, a default) cites it as
+  `data-model.md Entity.field` (for example `data-model.md KnobSettings.step`): `speckit-analyze` rated
+  constrained fields that no task cites as HIGH.
+- Test tasks name the test files as the suite lays them out (by layer, `tests/domain/test_<module>.py`, or one
+  file per story; pick one). When the layout changes, correct the names in `tasks.md`; `speckit-converge` (step
+  17) reports names that drifted.
+
 ## 4. Analyze
 
 Run `speckit-analyze` (read-only). Fix each problem where it belongs (the spec with `speckit-specify` or
-`speckit-clarify`, the plan, or the tasks) and run it again until no critical or high finding is left.
+`speckit-clarify`, the plan, or the tasks) and run it again until no critical or high finding is left. It writes
+no file, so record its result where it is reviewed: the findings by severity and what was fixed go into the
+commit message that carries the fixes, and the final count into the summary for the user (below).
 
 ## 5. Approve
 
-Show a short summary: the technical choices, the layout, the number of tasks per phase, and the tasks that
-need the user (device checks, installs, release). Ask the user to approve or change them.
+Show a short summary: the technical choices, the layout, the number of tasks per phase, the analyze result, and
+the tasks that need the user (device checks, installs, release). Ask the user to approve or change them.
 
 ## How steps 6 to 17 use the tasks
 

@@ -18,6 +18,16 @@ the user's machine only with consent.
   README's install steps).
 - List lazily imported modules as hidden imports (for example `hid`, `PIL.ImageFont`). Exclude what you do not
   use (`tkinter`).
+- Modules a library chooses at run time are invisible to PyInstaller's analysis unless a hook names them. keyring
+  finds its backends through entry points; PyInstaller's own hook collects them and keyring's metadata (checked in
+  PyInstaller 6.22.3). For other such libraries, read the build's `build/<name>/warn-<name>.txt` and list what is
+  missing as hidden imports.
+- HTTPS from the binary: use certifi's CA bundle (`ssl.create_default_context(cafile=certifi.where())`); the
+  frozen macOS binary may not find the system's certificates. pyinstaller-hooks-contrib's certifi hook bundles
+  `cacert.pem`.
+- Exclude setuptools (with `pkg_resources` and `_distutils_hack`) unless the plugin uses it at run time: in one
+  verified plugin PyInstaller followed version-guarded imports that never run on Python 3.12 (keyring's
+  `importlib_metadata`, jaraco.context's `backports.tarfile`) into setuptools' vendored copies and bundled it.
 
 ```bash
 uv run --frozen pyinstaller --noconfirm main.spec
@@ -30,6 +40,12 @@ with the fake service (the fake Stream Dock works with any command):
 PLUGIN_FAKE_SERVICE=1 node $SKILL_DIR/scripts/fake-streamdock.mjs --plugin-dir <plugin>.sdPlugin -- dist/Light.exe
 ```
 
+The fake service never imports the real client, its TLS set-up or the credential store, so add a second run with
+the real adapters that cannot reach anything: the base-URL variable pointing at a closed port on 127.0.0.1, and
+`PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring` when the plugin uses keyring (so it reads no real
+credential). It reaches the imports the fake service skips, as far as start-up gets before the connection
+fails, and the plugin should show the service's "offline" state.
+
 ## Pack
 
 Copy the plugin folder (manifest, property inspector, images; no `logs/`), the binaries, `LICENSE` and
@@ -40,6 +56,17 @@ top-level entry is `<plugin>.sdPlugin/`. Store the macOS binary with mode 0755
 ```bash
 node $SKILL_DIR/scripts/check-plugin.mjs --require-binaries <unzipped>/<plugin>.sdPlugin
 ```
+
+Licence texts come from what the build really bundles: PyInstaller's tables of contents
+(`build/<name>/PYZ-00.toc` and `PKG-00.toc`). Trace every entry to the installed distribution that owns it, take
+that distribution's licence files (`License-File` in its `*.dist-info`), and fail the build when an entry has no
+owner or no text. What the verified plugins ran into:
+
+- A namespace package (such as `jaraco`) is listed as a module whose source is `-`; it bundles no file: skip it.
+- uv's Python builds ship no licence texts for the libraries linked into them (OpenSSL, expat, libffi, zlib,
+  bzip2, XZ and more): keep those texts in the repository, for example in `packaging/licenses/`.
+- The Visual C++ run-time (`VCRUNTIME140.dll`) that PyInstaller bundles on Windows needs its terms too: the
+  "Additional Conditions" in the LICENSE.txt of CPython's Windows build.
 
 ## Install (ask first)
 

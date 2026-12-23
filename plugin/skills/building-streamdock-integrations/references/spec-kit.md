@@ -122,12 +122,12 @@ follow it.
 |---|---|---|
 | `speckit-constitution` | `.specify/memory/constitution.md` | 1 |
 | `speckit-specify` | `specs/<NNN-name>/spec.md`, `checklists/requirements.md` | 1 |
-| `speckit-clarify` (optional gate) | answers into `spec.md` | 1 |
+| `speckit-clarify` (optional gate; one question at a time, at most five per run) | answers into `spec.md` | 1 |
 | (the skill) | `research.md` (feasibility, Phase 0), `design.md` and `design/` | 2 to 4 |
 | `speckit-plan` | `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` | 5 |
 | `speckit-checklist` (optional gate) | `checklists/<topic>.md`, reviewed by the user | 5 |
 | `speckit-tasks` | `tasks.md` | 5 |
-| `speckit-analyze` (optional gate, read-only) | a report | 5 |
+| `speckit-analyze` (optional gate, read-only) | a report (record it in the commit message: step 5) | 5 |
 | `speckit-implement` | code; ticks `tasks.md` | 6 to 17 |
 | `speckit-converge` | appends missing work to `tasks.md` | 17 |
 

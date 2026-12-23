@@ -137,7 +137,11 @@ test("sizes outside references/manifest.md's table are warnings", (t) => {
 test("the state names in step 4 are the names in the starting states.json", async () => {
   const { INIT_FILES } = await import("../plugin/skills/building-streamdock-integrations/scripts/svg-tools.mjs");
   const names = JSON.parse(INIT_FILES["states.json"]).states.map((s) => s.name);
-  const step = readFileSync(join(SKILL, "steps", "04-control-bar.md"), "utf8");
-  const table = [...step.matchAll(/^\| `([a-z]+)` \|/gm)].map((m) => m[1]);
-  assert.deepEqual(table, names);
+  const step = readFileSync(join(SKILL, "steps", "04-control-bar.md"), "utf8").replace(/\r/g, "");
+  // The table under "The starting `states.json` has these ..." (step 4 has a second table of further states).
+  const start = step.search(/The starting\s+`states\.json`/);
+  assert.ok(start >= 0, "step 4 introduces the starting states");
+  const table = step.slice(start).split("\n\n")[1];
+  const rows = [...table.matchAll(/^\| `([a-z]+)` \|/gm)].map((m) => m[1]);
+  assert.deepEqual(rows, names);
 });
