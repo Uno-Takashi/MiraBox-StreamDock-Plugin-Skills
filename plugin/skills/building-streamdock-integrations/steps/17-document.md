@@ -54,9 +54,11 @@ guide points to `specs/<NNN-name>/`).
 
 1. Once every task is done (by `speckit-implement` or by hand), run `speckit-converge` (with Spec Kit; first
    check that `.specify/feature.json` names the feature folder, as "The active feature" in
-   [../references/spec-kit.md](../references/spec-kit.md) says): it compares the code with the spec, plan and tasks and
-   appends what is missing to `tasks.md`. Do those tasks (steps 6 to 16) and run it again until it reports
-   converged. Without Spec Kit, compare them yourself.
+   [../references/spec-kit.md](../references/spec-kit.md) says): it compares the code with the spec, plan,
+   tasks and constitution and appends what is missing to `tasks.md`. Do those tasks (steps 6 to 16) and run it
+   again until it reports converged. Do not treat it as a formality: in a verified plugin it found a breach of a
+   safety rule in the constitution while every test passed. Without Spec Kit, compare them yourself and write
+   the result the way the command does (below).
 2. Drafts of the repository-root documents can be written by a subagent (brief: "Document drafts" in
    [../references/subagents.md](../references/subagents.md)), several in parallel.
 3. Check every document against the code yourself: commands run as written, settings names and values match the
@@ -65,5 +67,21 @@ guide points to `specs/<NNN-name>/`).
 4. Mark unverified statements as such ("not tested on macOS hardware"). Remove placeholders.
 5. Write in the language the project uses (English for public open source unless the user decided otherwise).
 6. Regenerate pictures for the README with the project's script; do not hand-edit them.
+
+### Converging by hand
+
+Without Spec Kit, or when the command cannot run, show the findings as a table and append one phase to
+`tasks.md`, as Spec Kit 1.5.1's `speckit-converge` does:
+
+```markdown
+| ID | Gap Type | Severity | Source | Evidence | Remaining Work |
+|----|----------|----------|--------|----------|----------------|
+| F1 | missing | HIGH | FR-008 | no save limit in adapters/device.py | Limit saves to one per 10 s |
+```
+
+Gap types are `missing`, `partial`, `contradicts` and `unrequested`; a breach of the constitution is CRITICAL
+and comes first. Then append `## Phase N: Convergence` (N = the highest phase + 1) with one task per finding,
+numbered after the highest task ID (`- [ ] T042 Limit saves to one per 10 s per FR-008 (missing)`). Never
+renumber or rewrite earlier tasks; with nothing to append, leave `tasks.md` unchanged and say it converged.
 
 Done when every box above is ticked and each document matches the code.

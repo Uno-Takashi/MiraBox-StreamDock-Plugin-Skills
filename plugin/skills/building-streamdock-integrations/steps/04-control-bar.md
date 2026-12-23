@@ -3,6 +3,14 @@
 Goal: the layout of each knob's control-bar segment (176x112 on the N4 Pro), shown to the user in every state
 as monochrome and coloured candidates side by side, chosen before the renderer is written.
 
+## Contents
+
+- Defaults
+- 1. Choose what the segment shows
+- 2. Make the candidates
+- 3. Ask
+- 4. Record and hand over
+
 ## Defaults
 
 - **The default is white-only on black**, like Stream Dock's built-in knobs. Every verified plugin kept it.
@@ -31,6 +39,17 @@ List the states the data can be in, with realistic sample values. The starting `
 | `pending` | a change not yet confirmed | value shown at once | a small marker | accent marker |
 | `setup` | not configured | "SET UP" | dimmed value, caption | amber caption |
 
+These eight suit a device that is mostly read. Add the states the device or service really has; a device the
+plugin writes to needed these as well:
+
+| State | Meaning | Mono | Colour themes |
+|---|---|---|---|
+| `wait` | a write in flight, or a cooldown or rate limit holding the next one (a save allowed once per 10 s) | value kept, a small marker | accent marker |
+| `armed` | a risky write waits for a second press to confirm | a caption ("PRESS AGAIN") | amber caption |
+| `error` | the last read or write failed; the last good value is kept | value dimmed, a caption | red caption |
+| `unsupported` | a model or firmware the plugin does not know: reads only, no writes | a caption | grey |
+| `expired` | a cloud service's token or login stopped working | a caption, as `setup` | amber caption |
+
 ## 2. Make the candidates
 
 1. Use `design/control-bar-a.svg` (layout A, 176x112, with `{{placeholders}}`) and `design/states.json` from
@@ -46,11 +65,11 @@ List the states the data can be in, with realistic sample values. The starting `
    ```
    Run `mockup` once per layout file into the same folder (file names start with the layout's name, so each
    layout's rows stay together). `--columns` is the number of themes in `states.json` (three in the starting
-   file). Without the PNG renderer the sheet command writes the HTML and SVG and exits 3 (see step 3, "PNG
-   renderer").
+   file). Without the PNG renderer the sheet command writes the HTML and SVG and exits 3; add `--browser` to
+   render the PNG with an installed browser (see step 3, "PNG renderer").
 3. Look at the PNG: values fit, nothing is clipped, low and charging are tellable at a glance, the mono column
-   still works without colour. If there is no PNG, make one with a headless browser (step 3, "PNG renderer") or
-   say you could not look and ask the user to open `sheet.html`.
+   still works without colour. If there is no PNG (no renderer and no browser), say you could not look and ask
+   the user to open `sheet.html`.
 
 More than one kind of segment, and key faces:
 
@@ -86,5 +105,9 @@ mockup and step 11 adds the `theme` setting; keep the theme names identical in t
 `render.py` has `mono`, `status` and `accent`) and in the property inspector's select.
 
 The control-bar states shown here are the states of `data-model.md` (step 5): keep the names identical.
+
+A segment needed after the user's picks (an action the plan adds later) gets mockups in the chosen layout's style
+and a sheet of its own. Until the user approves it, `design.md` lists it under "Later additions" as proposed, and
+the report says so.
 
 Done when the user chose a layout and themes and `specs/<NNN-name>/design.md` records it.

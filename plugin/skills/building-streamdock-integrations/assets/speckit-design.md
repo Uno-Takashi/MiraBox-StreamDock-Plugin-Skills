@@ -45,10 +45,20 @@ Colour themes offered through the `theme` setting: [accent, status].
 | muted | value dimmed | [#ef4444] |
 | pending | marker | [#60a5fa] |
 
+## Later additions
+
+Pictures needed after the picks above (an action the plan added later), in the chosen style. Remove the section
+when there are none.
+
+| Picture | Sheet | Status |
+|---|---|---|
+| [volume knob, layout A] | [design/volume-round-1/sheet.png](design/volume-round-1/sheet.png) | [proposed, waiting for the user / approved YYYY-MM-DD] |
+
 ## Regenerating
 
 - Source SVGs (repository root): `design/icons/`, `design/colour/`, the chosen ones in `design/final/`;
   control-bar layouts and states: `design/control-bar-*.svg`, `design/states.json`
-- PNGs for the plugin: [command]
+- PNGs for the plugin: [`svg-tools.mjs export --plugin-dir ... design/final`, with `--browser <path>` when the
+  PNG renderer is not installed; or "drawn by `render.py` from the SVGs' shapes" when neither was available]
 - Sheets: [command]
 - Device pictures are rendered by [`render.py`]; screenshots for the README by [command].

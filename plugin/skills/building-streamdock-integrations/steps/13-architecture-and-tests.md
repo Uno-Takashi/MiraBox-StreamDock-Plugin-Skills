@@ -34,7 +34,15 @@ directory scanning) so PyInstaller sees them.
 Credentials in tests come from the environment set by the test, so the plugin never reads the user's
 `credentials.env` (or the file `PLUGIN_CREDENTIALS_FILE` names).
 Scripts that do touch real hardware live apart (for example `scripts/hardware_check.py`), are never run by CI,
-and are run only with the user present.
+and are run only with the user present. A script that reads or drives the machine it runs on (processes, the
+registry, audio, the real app) uses fakes by default and touches the machine only with an explicit flag such as
+`--this-pc`; CI may pass the flag on its own runners.
+
+Composition roots and self-checks (a `doctor` command) build the real adapters: test them with the fakes
+selected, never by letting them build the real ones. One verified plugin's first suite reached the real machine
+that way (a test built the real services and called the real psutil and registry), and it showed only when the
+suite ran on a PC with the real app installed. Run the whole suite once on such a machine, with the user's
+agreement: a test that behaves differently there is reaching the real thing.
 
 ## The test suite
 
@@ -42,11 +50,25 @@ and are run only with the user present.
 - adapters: against the local fake server or simulator;
 - end to end: start the real `main.py` between a fake Stream Dock and a fake service, play `willAppear`, a key
   press and a knob turn, assert the commands the service received and the pictures sent back. The template has
-  one: `../assets/python/tests/test_e2e.py`;
+  one: `../assets/python/tests/test_e2e.py`. Wait for a picture that shows what the test expects, not for "the
+  next picture": a control that joins a poller which already has data draws at once, so a test waiting for a
+  second picture can wait forever;
 - the packaged binary: the same end-to-end scenario against the built executable in CI (step 14);
 - versions agree (project, manifest, version module) and the images are up to date.
 
-Aim for 90 % branch coverage as the verified plugins do. Lint and format in CI.
+Aim for 90 % branch coverage as the verified plugins do. Lint and format in CI (the template's `pyproject.toml`
+keeps ruff out of `.specify/`: `ruff format` rewrote a script Spec Kit ships).
+
+## Windows pitfalls (seen in the verified plugins' CI)
+
+- Text output: on Windows a pipe or a file uses the ANSI code page (cp1252 on GitHub's runners), and printing a
+  name outside it raised `UnicodeEncodeError`. A command line or smoke script that prints service data
+  reconfigures its streams (`sys.stdout.reconfigure(encoding="utf-8", errors="replace")`, the same for
+  `sys.stderr`), tests decode child output as UTF-8, and the README tells PowerShell users to set
+  `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` before piping the output.
+- Home folder: `Path.home()` reads `USERPROFILE` on Windows and ignores `HOME`, so a test that sets only `HOME`
+  still sees the real profile. Patch `Path.home` (or set both variables).
+- Pictures compared byte for byte: on one operating system only (step 12).
 
 Writing tests against fakes is good subagent work (brief: "Tests against fakes" in
 [../references/subagents.md](../references/subagents.md)); review what comes back.

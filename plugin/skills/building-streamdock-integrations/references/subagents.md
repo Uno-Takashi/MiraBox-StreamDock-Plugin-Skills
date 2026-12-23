@@ -83,7 +83,8 @@ Return: the file list grouped by family, one line per family describing it.
 ```
 Goal: Build the preview sheet for <icons|knob mockups> and check it looks right.
 Run: node <skill>/scripts/svg-tools.mjs sheet --size <key|knob> [--columns <themes>] --out <dir> --png <folder>
-(exit 3 means no PNG renderer: the HTML and SVG were written; report that you could not look)
+(exit 3 means no PNG renderer: the HTML and SVG were written; run it again with --browser <installed Chrome, Chromium
+or Edge> [--work <dir>], see step 3 "PNG renderer"; with no browser either, report that you could not look)
 Then look at <dir>/sheet.png and report problems (clipped strokes, unreadable text, uneven weights).
 Return: the sheet paths and the list of problems (or "none").
 ```

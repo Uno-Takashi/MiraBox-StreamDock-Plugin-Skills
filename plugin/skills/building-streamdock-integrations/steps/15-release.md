@@ -27,6 +27,18 @@ version constant); the package step fails when the tag (`v1.2.3`) does not match
 workflows. Setting up CI is good subagent work (brief: "CI and release" in
 [../references/subagents.md](../references/subagents.md)).
 
+The template's action SHAs are only as new as the skill. Resolve each action to its latest release and that
+release's commit, and keep the version comment:
+
+```bash
+gh api repos/<owner>/<action>/releases/latest --jq .tag_name
+gh api repos/<owner>/<action>/commits/<tag> --jq .sha
+```
+
+A macOS job on GitHub's runners sometimes waited for a runner and was cancelled without running a step (in the
+verified plugins' CI, after about 15 minutes). That is not a failure of the code: rerun only the failed jobs
+with `gh run rerun <run id> --failed`.
+
 ## Releasing a version (ask first)
 
 1. Choose the version (Semantic Versioning; while `0.x`, a breaking change bumps the minor). Renamed or removed

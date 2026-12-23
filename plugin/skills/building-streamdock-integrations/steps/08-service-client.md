@@ -27,6 +27,12 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
   fixed list of apps named in the manifest. A feature tied to a list the user edits, or to the app in front,
   needs the plugin's own foreground-app watcher (an adapter polling the OS for the foreground window's process,
   off the WebSocket thread).
+- Finding the app's process with psutil: `psutil.process_iter(["name"])` reads only the names in one pass; ask
+  just the matching processes for anything slower (`exe()`, `cmdline()`, `create_time()`) and catch
+  `psutil.NoSuchProcess` and `psutil.AccessDenied` per process. `process_iter` keeps the `Process` objects of
+  earlier calls and does not check whether a process id was reused (read in psutil 7.2.2): call
+  `psutil.process_iter.cache_clear()` before each search, or an app restarted under an old id still looks like
+  the old process (and a fake psutil in the tests should cache the same way).
 
 **USB / HID device**
 - Use hidapi; open the exact interface the protocol documents. One request at a time per process (a lock), and
