@@ -90,6 +90,8 @@ export function parseFrontmatter(text) {
         for (const entry of block.filter((l) => l.trim())) {
           const mm = /^\s+([A-Za-z_][\w.-]*):\s*(.*)$/.exec(entry);
           if (!mm) return { error: `cannot parse the nested line under ${key}: ${entry.trim()}` };
+          const plain = plainScalarProblem(mm[2].trim());
+          if (plain) return { error: `${key}.${mm[1]}: ${plain}` };
           map[mm[1]] = unquote(mm[2].trim());
         }
         data[key] = map;
@@ -97,9 +99,28 @@ export function parseFrontmatter(text) {
         const joined = block.map((l) => l.trim());
         data[key] = value.startsWith(">") ? joined.join(" ").replace(/\s+/g, " ").trim() : joined.join("\n").trim();
       }
-    } else data[key] = unquote(value);
+    } else {
+      const plain = plainScalarProblem(value);
+      if (plain) return { error: `${key}: ${plain}` };
+      data[key] = unquote(value);
+    }
   }
   return { data, body, frontmatterLines: lines.length + 2 };
+}
+
+/**
+ * Why an unquoted one-line value would not be read by a YAML parser (such as the skills CLI's or PyYAML) as the
+ * plain string this parser takes it for, or null. Covers the YAML 1.2 plain-scalar rules for one line: no ": "
+ * or " #" inside, no trailing ":", and no indicator character first (",[]{}#&*!|>%@`", or "-", "?", ":" followed
+ * by a space).
+ */
+function plainScalarProblem(value) {
+  if (!value || value[0] === '"' || value[0] === "'") return null;
+  const fix = "reword it, use a folded block (>-) or quote it";
+  if (/^[,[\]{}#&*!|>%@`]/.test(value) || /^[-?:](\s|$)/.test(value)) return `an unquoted value must not start with "${value[0]}" (a YAML indicator); ${fix}`;
+  if (/:\s/.test(value) || value.endsWith(":")) return `an unquoted value must not contain ": " or end with ":" (YAML reads it as a mapping); ${fix}`;
+  if (/\s#/.test(value)) return `an unquoted value must not contain " #" (YAML starts a comment there); ${fix}`;
+  return null;
 }
 
 function unquote(value) {

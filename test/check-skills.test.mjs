@@ -38,6 +38,20 @@ test("frontmatter parser: scalars, quoted strings, folded blocks, nested metadat
   assert.match(parseFrontmatter("---\n- list item\n---\n").error, /cannot parse/);
 });
 
+test("frontmatter parser rejects plain values that real YAML parsers read differently", () => {
+  assert.match(parseFrontmatter("---\nname: x\ndescription: Does a (b, c): then d\n---\n").error, /description: .*": "/);
+  assert.match(parseFrontmatter("---\nname: x\ndescription: ends with a colon:\n---\n").error, /description: .*": "/);
+  assert.match(parseFrontmatter("---\nname: x\ndescription: one #two\n---\n").error, /description: .*" #"/);
+  assert.match(parseFrontmatter("---\nname: x\nmetadata:\n  note: a: b\n---\n").error, /metadata\.note: .*": "/);
+  for (const start of ["#x", "`npx x` runs", "@x", "&a x", "*a", "!tag x", "[a, b]", "{a: b}", "%x", "- item", "? x", "> text", "| text"]) {
+    assert.match(parseFrontmatter(`---\nname: x\ndescription: ${start}\n---\n`).error ?? "", /description: .*must not start with/, start);
+  }
+  assert.match(parseFrontmatter("---\nname: x\nmetadata:\n  note: #x\n---\n").error, /metadata\.note: .*must not start with "#"/);
+  assert.deepEqual(parseFrontmatter("---\nname: x\ndescription: -x and ?y and 3:00pm\n---\n").data.description, "-x and ?y and 3:00pm");
+  const ok = parseFrontmatter('---\nname: x\ndescription: "quoted: fine"\nlong: >-\n  folded: fine\nurl: https://example.com/a#b\n---\n');
+  assert.deepEqual(ok.data, { name: "x", description: "quoted: fine", long: "folded: fine", url: "https://example.com/a#b" });
+});
+
 test("markdown links ignore fenced code", () => {
   const links = markdownLinks("[a](x.md)\n```\n[b](y.md)\n```\n![c](img.png)");
   assert.deepEqual(links, [{ image: false, target: "x.md" }, { image: true, target: "img.png" }]);

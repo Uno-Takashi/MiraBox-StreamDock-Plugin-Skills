@@ -44,6 +44,8 @@ All notable changes to this project are documented in this file. The format is b
 - `npm run check`: `uv tool install` only at exact versions (each `--with` / `-w` package too), `uv tool run`
   rejected like `uvx`, and one Spec Kit version (the one `references/spec-kit.md` installs) in every install pin,
   "Spec Kit x.y.z" (any case, hyphen or "version"), spec-kit link or tag and "must report x.y.z" it finds.
+- `npm run check`: unquoted SKILL.md frontmatter values that YAML parsers such as the skills CLI's reject or
+  read differently (": " or " #" inside, a trailing ":", a YAML indicator character first) are errors.
 - `svg-tools.mjs`: sheet titles wrap instead of being clipped; mockup themes can switch flagged sections; the
   mockup hint names the key size for 144x144 templates.
 - The `ApplicationsToMonitor` limits (a fixed list, start and quit only; upstream).
