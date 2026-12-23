@@ -166,7 +166,7 @@ def test_the_check_mode_reports_a_png_with_a_damaged_chunk(tmp_path):
     write_static_images(images)
     data = bytearray((images / "key.png").read_bytes())
     at = data.index(b"IDAT")
-    length = int.from_bytes(data[at - 4:at], "big")
+    length = int.from_bytes(data[at - 4 : at], "big")
     data[at + 4 + length] ^= 0xFF  # the chunk's CRC: the pixels still decode, but the file is damaged
     (images / "key.png").write_bytes(bytes(data))
     assert check_static_images(images, final) == [("key.png", "different")]

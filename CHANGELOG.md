@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- The Python plugin template passes `ruff check .` and `ruff format --check .` (ruff 0.17.8, default rules), so a
+  project that copies it starts with green lint in CI:
+  - `pyproject.toml` sets `line-length = 120`, as the verified plugins do, and still keeps ruff out of `.specify/`;
+  - the catch-all `except Exception` blocks that keep the plugin running (the poller, worker threads, the knob
+    writer, confirming reads, sending to Stream Dock) are marked `# noqa: BLE001` with the reason;
+  - `key_icon` declares its return type, and the end-to-end test starts the plugin with asyncio's subprocess, so
+    waiting for it no longer blocks the fake Stream Dock's event loop;
+  - `npm test` runs ruff on a copy of the template, pinned like the template's other test dependencies.
+
 ## [0.1.0] - 2026-12-23
 
 First version. Unofficial and community-made: not affiliated with, endorsed by or supported by MiraBox.

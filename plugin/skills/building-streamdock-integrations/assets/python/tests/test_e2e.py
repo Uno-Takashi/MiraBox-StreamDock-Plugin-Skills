@@ -10,7 +10,6 @@ import asyncio
 import base64
 import json
 import os
-import subprocess
 import sys
 import threading
 import time
@@ -106,7 +105,9 @@ async def scenario(api: FakeLightApi, log_dir: Path) -> None:
             await received.put(json.loads(message))
 
     async def send(event, action, context, payload):
-        await holder["ws"].send(json.dumps({"event": event, "action": PREFIX + action, "context": context, "payload": payload}))
+        await holder["ws"].send(
+            json.dumps({"event": event, "action": PREFIX + action, "context": context, "payload": payload})
+        )
 
     async def expect(predicate, timeout=10):
         async with asyncio.timeout(timeout):
@@ -125,10 +126,24 @@ async def scenario(api: FakeLightApi, log_dir: Path) -> None:
 
     async with websockets.serve(handler, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
-        env = {**os.environ, "PLUGIN_SERVICE_URL": api.url, "PLUGIN_SERVICE_TOKEN": TOKEN, "PLUGIN_LOG_DIR": str(log_dir)}
+        env = {
+            **os.environ,
+            "PLUGIN_SERVICE_URL": api.url,
+            "PLUGIN_SERVICE_TOKEN": TOKEN,
+            "PLUGIN_LOG_DIR": str(log_dir),
+        }
         env.pop("PLUGIN_FAKE_SERVICE", None)
-        command = [sys.executable, "main.py", "-port", str(port), "-pluginUUID", "uuid-1", "-registerEvent", "registerPlugin", "-info", "{}"]
-        proc = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        args = ["-port", str(port), "-pluginUUID", "uuid-1", "-registerEvent", "registerPlugin", "-info", "{}"]
+        # asyncio's own subprocess, so waiting for the plugin never blocks the fake Stream Dock's event loop
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "main.py",
+            *args,
+            cwd=ROOT,
+            env=env,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
         try:
             async with asyncio.timeout(20):
                 await connected.wait()
@@ -162,10 +177,12 @@ async def scenario(api: FakeLightApi, log_dir: Path) -> None:
             if "ws" in holder:
                 await holder["ws"].close()
             try:
-                proc.wait(timeout=5)  # the plugin exits when Stream Dock closes the socket
-            except subprocess.TimeoutExpired:
+                async with asyncio.timeout(5):
+                    await proc.wait()  # the plugin exits when Stream Dock closes the socket
+            except TimeoutError:
                 proc.kill()
-                raise AssertionError("the plugin did not exit after the socket closed")
+                await proc.wait()
+                raise AssertionError("the plugin did not exit after the socket closed") from None
 
 
 def test_plugin_end_to_end(tmp_path):
