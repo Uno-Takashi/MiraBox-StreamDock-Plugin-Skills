@@ -369,19 +369,52 @@ test("uv option parsing: a dash word is never a value, more no-value flags, grou
     return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
   };
   assert.deepEqual(toolsErrors([
-    "`uv run --frozen --no-sources --with rich==13.7.1 x.py`",
+    "`uv run --locked --no-sources --with rich==13.7.1 x.py`",
     "`uv run --frozen --some-future-flag --with rich==13.7.1 x.py`",
-    "`uv run --frozen --no-sources gunicorn -w 4 app:app`",
+    "`uv run --locked --no-sources gunicorn -w 4 app:app`",
     "`uv run --frozen --pre --no-binary --system-certs --with rich==13.7.1 x.py`",
     "`uv run --frozen -qw rich==13.7.1 x.py`",
     "`uv tool install -qw rich==13.7.1 specify-cli==1.5.1`",
   ]), []);
   const errors = toolsErrors([
-    "`uv run --no-sources main.py --frozen`",
+    "`uv run --no-sources main.py --locked`",
     "`uv run --frozen -qw rich x.py`",
     "`uv run --frozen -nw rich x.py`",
     "`uv run --frozen -qwrich x.py`",
     "`uv tool install -qw rich specify-cli==1.5.1`",
   ]);
   assert.equal(errors.length, 5, errors.join("\n"));
+});
+
+test("short options are walked letter by letter, as uv parses them (uv run and uv tool install)", (t) => {
+  const dir = copyRepo(t);
+  const toolsErrors = (lines) => {
+    writeFileSync(join(dir, "plugin", "tools.md"), lines.join("\n") + "\n");
+    return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  };
+  const accepted = [
+    "`uv run --frozen -p3.12 gunicorn -w 4 app:app`",
+    "`uv run --frozen -p3 main.py`",
+    "`uv run --frozen -qp 3.12 --with rich==13.7.1 main.py`",
+    "`uv run --frozen -qw rich==13.7.1 main.py`",
+    "`uv run --frozen -m pytest -w`",
+    "`uv tool install -qw rich==13.7.1 specify-cli==1.5.1`",
+    "`uv tool install -ep 3.12 specify-cli==1.5.1`",
+  ];
+  assert.deepEqual(toolsErrors(accepted), []);
+  const rejected = [
+    "`uv run -p3.12 main.py --frozen`",
+    "`uv run -p3 main.py --frozen`",
+    "`uv run --frozen -sw rich main.py`",
+    "`uv run --frozen -qp 3.12 --with rich main.py`",
+    "`uv run --frozen -qP foo --with rich main.py`",
+    "`uv run --frozen -qC k=v --with rich main.py`",
+    "`uv run --frozen -qi https://example.com/simple --with rich main.py`",
+    "`uv run --frozen -qf ./wheels --with rich main.py`",
+    "`uv tool install -qw rich==13.7.1 specify-cli`",
+    "`uv tool install -nw rich==13.7.1 specify-cli`",
+    "`uv tool install -Uw rich==13.7.1 specify-cli`",
+    "`uv tool install -vw rich==13.7.1 specify-cli`",
+  ];
+  for (const line of rejected) assert.equal(toolsErrors([line]).length, 1, line);
 });

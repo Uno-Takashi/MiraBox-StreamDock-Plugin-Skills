@@ -341,88 +341,106 @@ const LAUNCHER_RULES = [
   { re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh)\b/g, check: () => false, message: "do not pipe a download into a shell" },
 ];
 
-/** Every `--with` / `-w` / `-wPKG` package (also `--with=a,b` comma lists) is pinned to `==x.y.z`. */
-function withPinned(args) {
-  const tokens = args.trim().split(/\s+/).filter(Boolean);
-  for (let i = 0; i < tokens.length; i++) {
-    let [flag, inline] = tokens[i].split(/=(.*)/s);
-    const group = /^-[qvnU]*w(.*)$/.exec(tokens[i]); // -w, -wrich, -qw, -qwrich: uv reads them as --with
-    if (group) [flag, inline] = ["-w", group[1] || undefined];
-    if (flag !== "--with" && flag !== "-w") continue;
-    const value = inline ?? tokens[++i] ?? "";
-    if (!value.split(",").every((p) => /==\d+\.\d+\.\d+$/.test(p))) return false;
-  }
-  return true;
-}
+/** Short options uv accepts without a value (-q -v -n -U -m -s -e -h); any other letter takes one. */
+const UV_SHORT_FLAGS = new Set(["q", "v", "n", "U", "m", "s", "e", "h"]);
 
 /**
- * The options of a `uv run` line: everything before its command or `--` (later words belong to the command).
- * Fails closed: an option that is not a known flag is taken to have a value, so an unknown option never hides a
- * later `--with`.
+ * Parse uv's arguments as uv does: {options: [{name, value}], positionals}. `--` ends the options. A long option
+ * takes a value unless it is in `flags` (`--name=value` carries its own); a short option token is walked letter
+ * by letter: no-value letters are skipped, and the first other letter takes the rest of the token, or the next
+ * word. A word starting with "-" is never a value (uv refuses it too), and unknown options take a value, so an
+ * unknown option never hides a later `--with` (fail closed). With `stopAtCommand` the first positional (`uv run`'s
+ * command) ends the options.
  */
-function uvRunOptions(args) {
+function parseUvArgs(args, { flags, stopAtCommand }) {
   const tokens = args.trim().split(/\s+/).filter(Boolean);
-  const out = [];
+  const options = [];
+  const positionals = [];
+  const nextValue = (i) => (i + 1 < tokens.length && !tokens[i + 1].startsWith("-") ? tokens[i + 1] : null);
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    if (token === "--" || !token.startsWith("-")) break;
-    out.push(token);
-    let takesValue;
-    if (token.includes("=")) takesValue = false; // --opt=value, -Ck=v
-    else if (/^-[qvnU]*w$/.test(token)) takesValue = true; // -w, -qw: the next word is the package
-    else if (/^-[a-zA-Z]{2,}/.test(token)) takesValue = false; // -wrich, -qq, -p3.12: value or flags attached
-    else takesValue = !UV_RUN_FLAGS.has(token);
-    // uv never takes a word starting with "-" as an option's value.
-    if (takesValue && i + 1 < tokens.length && !tokens[i + 1].startsWith("-")) out.push(tokens[++i]);
-  }
-  return out.join(" ");
-}
-
-/** `uv run` from a lockfile (--frozen or --locked among its options) with every --with package pinned. */
-function uvRunPinned(args) {
-  const options = uvRunOptions(args);
-  return /(?:^|\s)--(?:frozen|locked)(?=\s|$)/.test(options) && withPinned(options);
-}
-
-/** `uv run` options that take no value; any other option is read as taking one. */
-const UV_RUN_FLAGS = new Set(["--frozen", "--locked", "--no-sync", "--offline", "--isolated", "--no-project", "--quiet",
-  "-q", "--verbose", "-v", "--active", "--no-active", "--dev", "--no-dev", "--only-dev", "--all-extras", "--all-groups",
-  "--all-packages", "--no-default-groups", "--no-editable", "--exact", "--inexact", "--module", "-m", "--script", "-s",
-  "--gui-script", "--no-cache", "-n", "--refresh", "--upgrade", "-U", "--reinstall", "--compile-bytecode",
-  "--no-build-isolation", "--no-build", "--no-index", "--no-config", "--native-tls", "--no-progress",
-  "--no-python-downloads", "--managed-python", "--no-managed-python", "--no-env-file", "--preview", "--help", "-h",
-  "--no-sources", "--no-binary", "--require-build-hashes", "--no-require-build-hashes", "--system-certs", "--pre",
-  "--no-upgrade", "--no-reinstall", "--build-isolation", "--no-compile-bytecode", "--no-all-extras", "--editable",
-  "--show-resolution", "--no-color", "--no-offline", "--no-frozen", "--no-locked", "--no-isolated", "--no-preview",
-  "--no-native-tls", "--no-system-certs", "--no-progress", "-V", "--version"]);
-
-/** Options of `uv tool install` that take a value (the value is not a package). */
-const UV_TOOL_VALUE_FLAGS = new Set(["--from", "--with", "-w", "--with-requirements", "--with-editable", "--python", "-p", "--index",
-  "--index-url", "-i", "--extra-index-url", "--default-index", "--find-links", "-f", "--constraints", "-c", "--overrides",
-  "--index-strategy", "--keyring-provider", "--resolution", "--prerelease", "--python-platform", "--python-preference",
-  "--cache-dir", "--config-file", "--directory", "--project", "--color", "--exclude-newer"]);
-
-/**
- * `uv tool install` arguments: the package (the first argument that is not an option or an option's value) is
- * `name==x.y.z`, or comes `--from` a spec pinned to a version (`name==x.y.z` or a URL ending `@vX.Y.Z`); every
- * `--with` package is `name==x.y.z`. Words after the package (prose) are ignored.
- */
-function uvToolPinned(args) {
-  const tokens = args.trim().split(/\s+/).filter(Boolean);
-  const exact = /==\d+\.\d+\.\d+$/;
-  let from = null;
-  let pkg = null;
-  for (let i = 0; i < tokens.length; i++) {
-    const [flag, inline] = tokens[i].startsWith("-") ? tokens[i].split(/=(.*)/s) : [null];
-    if (flag === null) pkg ??= tokens[i];
-    else if (UV_TOOL_VALUE_FLAGS.has(flag)) {
-      const value = inline ?? tokens[++i] ?? "";
-      if (flag === "--from") from = value;
+    if (token === "--") {
+      positionals.push(...tokens.slice(i + 1));
+      break;
+    }
+    if (!token.startsWith("-") || token === "-") {
+      if (stopAtCommand) {
+        positionals.push(...tokens.slice(i));
+        break;
+      }
+      positionals.push(token);
+    } else if (token.startsWith("--")) {
+      const [name, inline] = token.split(/=(.*)/s);
+      if (inline !== undefined) options.push({ name, value: inline });
+      else if (flags.has(name)) options.push({ name, value: null });
+      else {
+        const value = nextValue(i);
+        if (value !== null) i++;
+        options.push({ name, value: value ?? "" });
+      }
+    } else {
+      for (let k = 1; k < token.length; k++) {
+        const letter = token[k];
+        if (UV_SHORT_FLAGS.has(letter)) {
+          options.push({ name: `-${letter}`, value: null });
+          continue;
+        }
+        let value = token.slice(k + 1).replace(/^=/, "");
+        if (!value) {
+          value = nextValue(i) ?? "";
+          if (value) i++;
+        }
+        options.push({ name: `-${letter}`, value });
+        break;
+      }
     }
   }
-  if (!withPinned(args)) return false;
-  if (from !== null) return /==\d+\.\d+\.\d+$|@v?\d+\.\d+\.\d+$/.test(from);
-  return pkg !== null && exact.test(pkg);
+  return { options, positionals };
+}
+
+/** Every `--with` / `-w` package (also comma lists) is pinned to `==x.y.z`; a missing value fails. */
+function withPinned(options) {
+  return options
+    .filter((o) => o.name === "--with" || o.name === "-w")
+    .every((o) => (o.value ?? "").split(",").every((p) => /==\d+\.\d+\.\d+$/.test(p)));
+}
+
+/** `uv run` from a lockfile (--frozen or --locked among its options, before the command) with every --with pinned. */
+function uvRunPinned(args) {
+  const { options } = parseUvArgs(args, { flags: UV_RUN_FLAGS, stopAtCommand: true });
+  return options.some((o) => o.name === "--frozen" || o.name === "--locked") && withPinned(options);
+}
+
+/** `uv run` long options that take no value; any other option is read as taking one. */
+const UV_RUN_FLAGS = new Set(["--frozen", "--locked", "--no-sync", "--offline", "--isolated", "--no-project", "--quiet",
+  "--verbose", "--active", "--no-active", "--dev", "--no-dev", "--only-dev", "--all-extras", "--all-groups",
+  "--all-packages", "--no-default-groups", "--no-editable", "--exact", "--inexact", "--module", "--script",
+  "--gui-script", "--no-cache", "--refresh", "--upgrade", "--reinstall", "--compile-bytecode",
+  "--no-build-isolation", "--no-build", "--no-index", "--no-config", "--no-progress",
+  "--no-python-downloads", "--managed-python", "--no-managed-python", "--no-env-file", "--preview", "--help",
+  "--no-sources", "--no-binary", "--require-build-hashes", "--no-require-build-hashes", "--system-certs", "--pre",
+  "--no-upgrade", "--no-reinstall", "--build-isolation", "--no-compile-bytecode", "--no-all-extras", "--editable",
+  "--show-resolution", "--no-color", "--no-offline", "--no-frozen", "--no-locked", "--no-preview",
+  "--no-system-certs"]);
+
+/** `uv tool install` long options that take no value; any other option is read as taking one. */
+const UV_TOOL_FLAGS = new Set(["--force", "--editable", "--upgrade", "--reinstall", "--quiet", "--verbose", "--no-cache",
+  "--offline", "--pre", "--no-sources", "--no-build", "--no-binary", "--compile-bytecode", "--no-progress",
+  "--system-certs", "--refresh", "--no-index", "--no-config", "--managed-python", "--no-managed-python",
+  "--no-python-downloads", "--no-build-isolation", "--lfs", "--help", "--no-color", "--no-upgrade", "--no-reinstall",
+  "--no-compile-bytecode", "--no-offline", "--preview", "--no-preview"]);
+
+/**
+ * `uv tool install` arguments: the package (the first positional) is `name==x.y.z`, or comes `--from` a spec pinned
+ * to a version (`name==x.y.z` or a URL ending `@vX.Y.Z`); every `--with` package is `name==x.y.z`. Words after
+ * the package (prose) are ignored.
+ */
+function uvToolPinned(args) {
+  const { options, positionals } = parseUvArgs(args, { flags: UV_TOOL_FLAGS, stopAtCommand: false });
+  if (!withPinned(options)) return false;
+  const from = options.find((o) => o.name === "--from");
+  if (from) return /==\d+\.\d+\.\d+$|@v?\d+\.\d+\.\d+$/.test(from.value ?? "");
+  return positionals.length > 0 && /==\d+\.\d+\.\d+$/.test(positionals[0]);
 }
 
 const VALUE_FLAGS = new Set(["--prefix", "--cache", "--workspace", "-w", "-C", "--cwd", "--dir"]);
