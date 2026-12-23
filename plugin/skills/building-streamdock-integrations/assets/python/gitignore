@@ -15,5 +15,8 @@ dist/
 # The plugin's log folder (next to the executable, or next to main.py in development)
 logs/
 
-# Credentials the user creates for a local run; never commit them
+# Credentials the user creates for a local run, and agents' local settings; never commit them
 credentials.env
+.env
+.env.*
+.claude/settings.local.json

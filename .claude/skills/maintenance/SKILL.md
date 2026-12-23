@@ -1,6 +1,6 @@
 ---
 name: maintenance
-description: Periodic maintenance of the MiraBox Stream Dock plugin skills repository. Fixes known vulnerabilities first (npm and the Python template's locked dependencies), then updates the Dev Container features, the GitHub Actions pinned to commit SHAs, the Node.js versions and the tool versions pinned in CI, reviews the upstream sources (the MiraboxSpace SDK and Plugin Builder, the skill authoring guidance, the Agent Skills specification, the skills CLI discovery rules and the Claude plugin directory checklist) and reports what changed without adopting it blindly, re-verifies the three install methods in temporary directories, runs every check and asks whether to publish a patch release. Use when asked for maintenance, to update the dependencies or the toolchain, for security patches or an upstream review, or when called by bulk-maintenance.
+description: Periodic maintenance of the MiraBox Stream Dock plugin skills repository. Fixes known vulnerabilities first (npm and the Python template's locked dependencies), then updates the Dev Container features, the GitHub Actions pinned to commit SHAs, the Node.js versions and the tool versions pinned in CI, reviews the upstream sources (the MiraboxSpace SDK and Plugin Builder, GitHub Spec Kit releases, the skill authoring guidance, the Agent Skills specification, the skills CLI discovery rules and the Claude plugin directory checklist) and reports what changed without adopting it blindly, re-verifies the three install methods in temporary directories, runs every check and asks whether to publish a patch release. Use when asked for maintenance, to update the dependencies or the toolchain, for security patches or an upstream review, or when called by bulk-maintenance.
 metadata:
   internal: "true"
 ---
@@ -111,7 +111,7 @@ metadata:
      update the pins, then `npm test` (it runs the template's pytest suite and the fake Stream Dock smoke run).
      Raise a lower bound only when the template needs the newer version. Majors deserve care: Pillow (key images
      and control-bar rendering), websocket-client (the runtime), PyInstaller (the build steps in
-     `steps/13-package-and-install.md`), pytest and websockets (the tests and the fake Stream Dock).
+     `steps/14-package-and-install.md`), pytest and websockets (the tests and the fake Stream Dock).
 4. After the tests, `git status --short` shows no `.venv`, `__pycache__` or `.pytest_cache` under `plugin/`, and
    `npm run pack:check` passes (it fails on unexpected files in the package).
 
@@ -126,8 +126,25 @@ metadata:
    marked as upstream, in a PR. Behaviour only a device can confirm becomes a follow-up ("needs a hardware
    check"), never a stated fact.
 2. **MiraboxSpace/StreamDock-Plugin-Builder**: packaging format, flags, supported systems; the affected step is
-   usually `steps/13-package-and-install.md`.
-3. **Skill and plugin rules** (the links are in [docs/best-practices.md](../../../docs/best-practices.md)):
+   usually `steps/14-package-and-install.md`.
+3. **github/spec-kit** (the skill is based on the version in [docs/spec-kit.md](../../../docs/spec-kit.md)):
+   `gh api repos/github/spec-kit/releases?per_page=5`. For a newer release read its CHANGELOG section and check
+   what the skill relies on (docs/spec-kit.md, "Facts the skill relies on"): the `specify init` options, the
+   command names, the layout under `.specify/` and `specs/`, the template headings listed in
+   `references/spec-kit.md`, feature numbering and `feature.json`. Adopting a release means trying it in a
+   temporary folder (temporary HOME, `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR` and `UV_CACHE_DIR`;
+   `uv tool install specify-cli==<x.y.z>`, then in an empty git repository `specify init --here --force
+   --non-interactive --integration claude --script sh --ignore-agent-tools` and the dry runs in
+   docs/spec-kit.md), then changing the version in one PR. `references/spec-kit.md`'s
+   `uv tool install specify-cli==<x.y.z>` is the source; `npm run check` names the other mentions it recognises
+   (install pins, "specify-cli x.y.z", "Spec Kit x.y.z", spec-kit links and tags, "must report x.y.z"), and a
+   search for the old version (`grep -rn '<old x.y.z>' plugin docs README.md evals`) finds the rest. Expect
+   them in `references/spec-kit.md` (the "based on", install, "must report" and init lines), SKILL.md
+   (`compatibility`), the templates with a Spec Kit placeholder (`assets/doc-development.md`,
+   `assets/report.md`, `assets/speckit-research.md`), `plugin/README.md`, README.md, `docs/publishing.md`,
+   `docs/best-practices.md`, `docs/spec-kit.md` (its text and every `github/spec-kit/blob/v…` link) and
+   `evals/evals.json`. Add a CHANGELOG entry.
+4. **Skill and plugin rules** (the links are in [docs/best-practices.md](../../../docs/best-practices.md)):
    - Anthropic's skill authoring guidance (frontmatter, description style, length, progressive disclosure)
    - the Agent Skills specification at agentskills.io (fields, name rules, limits)
    - vercel-labs/skills (the `npx skills` CLI): where it looks for `SKILL.md`, how `metadata.internal` hides
@@ -137,7 +154,7 @@ metadata:
      directory` reports
    When a rule changed, update docs/best-practices.md, [docs/publishing.md](../../../docs/publishing.md) and
    `scripts/check-skills.mjs` (with a test in `test/`) in one PR, then fix what the new rule flags in the skill.
-4. Write the findings to `<W>/upstream-<D>.md` and the report. The PR (or an empty-diff note in the report when
+5. Write the findings to `<W>/upstream-<D>.md` and the report. The PR (or an empty-diff note in the report when
    nothing changed) carries "upstream" in its title so the next review finds the date.
 
 ## 6. Re-verify the three install methods (temporary directories only)
@@ -206,7 +223,8 @@ End with this (when called by bulk-maintenance, put its summary first):
 - Left open: #<n> <title> — <reason>
 - Versions: Node.js (CI) · Node 18 in the matrix <kept / dropped> · @resvg/resvg-js · CLAUDE_CODE_VERSION ·
   actionlint-py · npm in release.yml · template packages (majors only) · Actions · Dev Container features
-- Upstream: StreamDock-Plugin-SDK <new commits / none> · StreamDock-Plugin-Builder <…> · skill authoring /
+- Upstream: StreamDock-Plugin-SDK <new commits / none> · StreamDock-Plugin-Builder <…> · Spec Kit <v… (based on
+  v…) / no new release> · skill authoring /
   agentskills.io / vercel-labs/skills / plugin directory checklist <rule changes / none>
 - Install methods: npm installer <PASS/FAIL> · Claude Code plugin <PASS/FAIL> · skills CLI <PASS/FAIL,
   internal runbooks hidden>

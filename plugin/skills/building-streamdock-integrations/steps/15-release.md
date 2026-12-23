@@ -1,4 +1,4 @@
-# Step 14: Release
+# Step 15: Release
 
 Goal: CI that builds and tests the plugin on every OS on every push, and on a `v*` tag publishes one zip with
 all binaries, checksums and build provenance. Tag and publish only when the user asks.
@@ -20,7 +20,7 @@ macOS architectures: `macos-latest` builds arm64 (Apple silicon) binaries only. 
 an x86_64 runner (check GitHub's list of runner images for the Intel label, such as `macos-15-intel`) and ship a
 second macOS zip, or build `universal2` with PyInstaller, which works only when Python and every compiled
 dependency are universal2 too; otherwise state "Apple silicon only" in the README and the release notes. Unless
-the binary is signed and notarised, the README must carry the quarantine command from step 13.
+the binary is signed and notarised, the README must carry the quarantine command from step 14.
 
 Keep the version in one place or test that every copy agrees (project file, `manifest.json` `Version`, the code's
 version constant); the package step fails when the tag (`v1.2.3`) does not match. Run `actionlint` on the
@@ -43,7 +43,7 @@ workflows. Setting up CI is good subagent work (brief: "CI and release" in
 Never move or delete a pushed tag and never replace a published file: fix a broken release with the next patch
 version. Say in the release notes what was tested on a real device and what only in CI (for example "macOS
 build smoke-tested by CI, not on a device"), and link the platform test procedure (`docs/testing-<platform>.md`,
-step 13) for anything untested; update it when the release changes the steps or expected results.
+step 14) for anything untested; update it when the release changes the steps or expected results.
 
 Done when CI builds every OS on push; a release exists only if the user asked for one, and it passed the checks
 above.

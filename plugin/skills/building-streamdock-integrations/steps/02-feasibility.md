@@ -1,7 +1,8 @@
 # Step 2: Feasibility check (go / no-go)
 
-Goal: before any scaffolding, show that the integration can work, what it will not do, and what stays
-untested; the user approves a go, a go with limits, or a stop. The result is kept as `docs/feasibility.md`.
+Goal: before any design or scaffolding, show that the integration can work, what it will not do, and what
+stays untested; the user approves a go, a go with limits, or a stop. The result is the first part of the
+feature's `specs/<NNN-name>/research.md` (Spec Kit's Phase 0 research, written before `speckit-plan` runs).
 
 ## 1. Research in parallel
 
@@ -13,7 +14,7 @@ Start one subagent per question (brief: "Feasibility research" in
 | Sources and clients | every place the data can come from: each account, device, app or client (a command-line tool, desktop apps on each OS, a web API) and how they relate (the same data, or partial views that must be combined) |
 | Interface | for each source: official API, local API, SDK or protocol documentation; else a credible open-source reverse-engineering project (link, license, last activity, models covered) |
 | Official or undocumented | whether each source is documented and supported, or undocumented (local files, caches, internal endpoints): undocumented sources can change without notice and may be against the terms of use, so prefer official ones, say so in the report, and make the plugin fail soft |
-| Authentication | token, OAuth, signed requests, local pairing; how the user obtains it; expiry and refresh; whose credentials they are and where each client keeps them. Never read another app's credential store or token files without the user's explicit consent; prefer the official way to create a key for the plugin |
+| Authentication | token, OAuth, signed requests, local pairing; how the user obtains it; expiry and refresh; whose credentials they are and where each client keeps them. Developers and agents never open, print or copy any credentials file or token store while building or testing; a plugin feature that reads another app's token store at run time (for example asking `gh` for its token) is allowed only if the research records it, the constitution names it, and the user explicitly opts in at run time. Prefer the official way to create a key for the plugin |
 | Elevation | whether any source needs administrator rights, a kernel driver or another app running (common for hardware sensors); the plugin runs as the signed-in user |
 | Limits and timing | quotas, push vs polling, latency, how long a status takes to reflect a command |
 | Reach per OS | Windows and macOS: network access, USB/HID access and permissions, OS APIs (for example audio volume) |
@@ -37,7 +38,9 @@ one status, enumerate HID devices) and ask first. Never write during this step.
 
 ## 3. Decide and write it down
 
-Fill [../assets/doc-feasibility.md](../assets/doc-feasibility.md). The verdict is one of:
+Write `specs/<NNN-name>/research.md` from [../assets/speckit-research.md](../assets/speckit-research.md): the
+verdict and each technical finding as Decision / Rationale / Alternatives considered, with the sources, probes
+and risks. The verdict is one of:
 
 - **Go**: every planned control can be built.
 - **Go with limits**: some controls or OSes cannot (say which, and the alternative).
@@ -50,7 +53,9 @@ List the risks and everything that will stay untested (for example "macOS build 
 Show a five-line summary (verdict, interface and source, auth, limits, untested) and the path of the full
 report. Ask the user to choose: Go / Go with limits / Stop. Do not scaffold before the answer.
 
-Save the report as `docs/feasibility.md` in the plugin repository folder (created in step 1) and keep it current
-when later steps learn something new (for example a status lag measured with the user).
+Record the user's answer in the verdict. A go with limits changes the spec: update `spec.md` (the story, a
+requirement or an assumption) so the spec and the research agree. Keep `research.md` current when later steps
+learn something new (for example a status lag measured with the user). On a stop, keep the research: it says
+why.
 
-Done when the user approved go (or chose to stop) and the report is saved.
+Done when the user approved go (or chose to stop) and `research.md` records it.

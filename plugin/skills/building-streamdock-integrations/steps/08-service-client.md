@@ -1,4 +1,4 @@
-# Step 7: Build the service client
+# Step 8: Build the service client
 
 Goal: one adapter per outside system behind a small interface (a port) that the controls use, with a fake
 for tests, explicit timeouts, safe credentials, and every request documented.
@@ -23,7 +23,10 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
 
 **Local application**
 - Prefer the app's documented local API (HTTP or WebSocket on 127.0.0.1). Handle "app not running" as a normal
-  state, not an error loop; upstream `ApplicationsToMonitor` sends `applicationDidLaunch` / `...Terminate`.
+  state, not an error loop; upstream `ApplicationsToMonitor` sends `applicationDidLaunch` / `...Terminate` for a
+  fixed list of apps named in the manifest. A feature tied to a list the user edits, or to the app in front,
+  needs the plugin's own foreground-app watcher (an adapter polling the OS for the foreground window's process,
+  off the WebSocket thread).
 
 **USB / HID device**
 - Use hidapi; open the exact interface the protocol documents. One request at a time per process (a lock), and
@@ -50,7 +53,7 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
 
 - Stream Dock starts the plugin as the signed-in user. Never ask the user to run Stream Dock or the plugin as
   administrator: when a metric needs elevation, read it from a helper the user chose to run elevated, or leave it
-  out. Say which metrics need elevation, a driver or another app in the feasibility report.
+  out. Say which metrics need elevation, a driver or another app in `research.md`.
 - Sample on one worker for all controls (one timer, one read per interval, 1 to 5 seconds), not per control;
   keep the last values when a source fails and show `--` for a metric that has no source on this machine.
 
@@ -70,7 +73,7 @@ adapter and an in-memory fake. Controls and use cases depend on the port, never 
 ## 4. Run it off the WebSocket thread
 
 Every call runs on a worker (a thread per job, or a small pool). Results come back as callbacks that update the
-view and send images. Serialise writes per device and setting (step 9 coalesces knob turns).
+view and send images. Serialise writes per device and setting (step 10 coalesces knob turns).
 
 Errors: a failed user action flashes `showAlert`; a failed periodic read is logged once per distinct message
 (not every poll) and the control keeps its last value, dimmed. Poll only while a control is visible. The
@@ -79,10 +82,11 @@ registry, as the verified mouse plugin does.
 
 ## 5. Document every request
 
-Create `docs/protocol.md` (devices) or `docs/service.md` (APIs) from
-[../assets/doc-protocol.md](../assets/doc-protocol.md): each request or register used, its direction (read or
-write), encoding, rate limits, the source it came from (with the date checked), what was verified on the real
-service or device and with which versions, and the safety rules that follow. Add every new request there in
-the same change that adds it to the code.
+Keep the feature's `specs/<NNN-name>/contracts/<service>.md` (written in step 5 from
+[../assets/speckit-contract-service.md](../assets/speckit-contract-service.md)) exact: each request or register
+used, its direction (read or write), encoding, rate limits, the source it came from (with the date checked),
+what was verified on the real service or device and with which versions, and the safety rules that follow.
+Add every new request there in the same change that adds it to the code, and to the write gate's allow-list
+only if the spec allows that write.
 
-Done when the adapter passes its tests against a fake and every request it sends is in the doc.
+Done when the adapter passes its tests against a fake and every request it sends is in the contract.

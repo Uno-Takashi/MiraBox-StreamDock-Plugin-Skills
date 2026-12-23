@@ -12,7 +12,7 @@ body:
     attributes:
       label: Which step
       description: The file under plugin/skills/building-streamdock-integrations/ (steps/, references/, assets/, scripts/), or "new step after ...".
-      placeholder: steps/09-knobs.md
+      placeholder: steps/10-knobs.md
     validations:
       required: true
   - type: textarea

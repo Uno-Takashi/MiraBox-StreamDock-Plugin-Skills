@@ -1,12 +1,12 @@
-# Step 8: Keys
+# Step 9: Keys
 
-Goal: key presses that do what the plan says, show the result at once, confirm it against the service, and
+Goal: key presses that do what the spec says, show the result at once, confirm it against the service, and
 draw a 144x144 picture that is resent whenever it changes.
 
 ## Press handling
 
 - Act on `keyUp`. Use `payload.settings` when present: it is the key's current configuration.
-- Do the work on a worker (step 7); the handler only starts it.
+- Do the work on a worker (step 8); the handler only starts it.
 - Report the outcome: `showOk` for a confirmed action when there is no other visible change, `showAlert` when
   it failed or could not be done (not configured, device missing).
 

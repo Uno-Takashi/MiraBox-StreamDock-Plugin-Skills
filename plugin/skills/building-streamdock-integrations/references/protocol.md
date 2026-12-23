@@ -120,7 +120,7 @@ Verified (the name is kept for Elgato compatibility). `actionInfo` is JSON with 
 4. Talk to the plugin with `{"event": "sendToPlugin", "action": <action UUID>, "context": uuid, "payload": {...}}`.
 
 The MiraboxSpace inspector library (`action.js`) wraps this as `$websocket` and a `$settings` proxy that sends
-`setSettings` on every assignment. See step 10 for the deletion gotcha.
+`setSettings` on every assignment. See step 11 for the deletion gotcha.
 
 ## Message shapes in full
 

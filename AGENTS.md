@@ -41,6 +41,10 @@ npm run pack:check   # npm package contents (scripts/check-pack.mjs)
 - **Facts.** Every statement about Stream Dock is either verified on a device (say which device, OS and Stream
   Dock version) or marked upstream with its source. Do not add guesses. Never copy code from private projects;
   write fresh, generic examples.
+- **Spec Kit.** The skill leaves plugin projects' documents the GitHub Spec Kit way, based on the version in
+  [docs/spec-kit.md](docs/spec-kit.md) and `plugin/skills/building-streamdock-integrations/references/spec-kit.md`.
+  Change the version in every file at once (`npm run check` fails while they disagree) and only after trying it
+  in a temporary folder; never run `specify init` in this repository.
 - **Plugin folder rules** ([docs/publishing.md](docs/publishing.md)): no symbolic links, binaries, lockfile
   installs, registry configuration, unpinned launchers, or real credentials; files under 256 KiB; the README's
   first paragraph says "unofficial" and "not affiliated with MiraBox". Do not create files inside `plugin/` while

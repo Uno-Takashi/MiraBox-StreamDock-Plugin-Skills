@@ -5,7 +5,7 @@ themes (keep them in step with the `theme` select of the property inspector).
 Drawn at 4x and scaled down for smooth edges. Text uses Pillow's built-in font (Pillow 10.1 or later), so no
 system font is needed; it lacks some glyphs, so only ASCII is drawn ("--" for "nothing read yet").
 
-A key can carry the icon the user chose (exported to static/img in step 5): `draw_key(picture, icon)` draws the
+A key can carry the icon the user chose (exported to static/img in step 6): `draw_key(picture, icon)` draws the
 icon and puts the value on top. `IconCache` loads such PNGs once and again only when the file changes.
 
     python render.py <plugin>.sdPlugin/static/img           # write placeholder images that do not exist yet
@@ -231,7 +231,7 @@ def _on_black(img: Image.Image) -> Image.Image:
 def write_static_images(folder: str | Path, force: bool = False) -> list[tuple[Path, bool]]:
     """Placeholder images the template manifest names, at the sizes used on a real device.
 
-    Files that exist are kept unless `force`, so icons exported from the user's chosen SVGs (step 5) are never
+    Files that exist are kept unless `force`, so icons exported from the user's chosen SVGs (step 6) are never
     replaced by placeholders. Returns (path, written) for every name.
     """
     out = Path(folder)

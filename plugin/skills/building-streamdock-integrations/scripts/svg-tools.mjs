@@ -27,7 +27,9 @@ Commands:
       Colour treatments of a monochrome icon: mono, flat, duotone, gradient, pastel, neon, off ("all" = every
       one but off). Parts with class="accent" take the second colour.
   mockup <template.svg> --states <states.json> --out <dir>
-      Fill a control-bar template's {{placeholders}} for every theme and state in the states file.
+      Fill a control-bar (176x112) or key-face (144x144) template's {{placeholders}} for every theme and state
+      in the states file. Values are inserted as text (XML-escaped); {{#flag}}...{{/flag}} sections switch on
+      per state ("flags") or per theme (a theme's "flags").
   sheet <files or folders...> --out <dir> [--size key|knob|WxH] [--columns n] [--title text] [--png]
       Preview sheet: sheet.html (any browser) and sheet.svg, plus sheet.png with --png. Cells are labelled
       A, B, C... with the file name, in file-name order; labels.json maps letters to files.
@@ -441,8 +443,9 @@ export function makeMockups(template, statesFile, layoutName) {
   statesFile.states.forEach((state, s) => {
     themeNames.forEach((themeName, t) => {
       const theme = themes[themeName];
+      const { flags: _themeFlags, ...themeValues } = theme;
       const values = {
-        ...theme,
+        ...themeValues,
         ...(state.values ?? {}),
         tone: theme[state.tone ?? "normal"] ?? theme.fg,
         valueColor: theme[state.valueTone ?? "value"] ?? theme.fg,
@@ -450,7 +453,7 @@ export function makeMockups(template, statesFile, layoutName) {
         state: state.name,
       };
       const name = `${layoutName}-s${String(s + 1).padStart(2, "0")}-${state.name}-t${t + 1}-${themeName}`;
-      out.push({ name, svg: fillTemplate(template, values, state.flags ?? {}) });
+      out.push({ name, svg: fillTemplate(template, values, { ...(theme.flags ?? {}), ...(state.flags ?? {}) }) });
     });
   });
   return { mockups: out, columns: themeNames.length };
@@ -472,7 +475,9 @@ function commandMockup(args) {
   mkdirSync(options.out, { recursive: true });
   for (const m of mockups) writeFileSync(join(options.out, `${m.name}.svg`), m.svg);
   console.log(`${mockups.length} mockup(s) in ${options.out}`);
-  console.log(`next: node "${process.argv[1]}" sheet --size knob --columns ${columns} --png --out <sheet dir> "${options.out}"`);
+  const box = parseSvg(template)?.viewBox;
+  const size = !box ? "knob" : box[2] === 144 && box[3] === 144 ? "key" : box[2] === 176 && box[3] === 112 ? "knob" : `${box[2]}x${box[3]}`;
+  console.log(`next: node "${process.argv[1]}" sheet --size ${size} --columns ${columns} --png --out <sheet dir> "${options.out}"`);
   return 0;
 }
 
@@ -537,6 +542,28 @@ function captionLines(text, width) {
   return [full.slice(0, width), full.slice(width)];
 }
 
+/** Lines of at most `width` characters, broken at spaces (a longer word is cut). */
+function wrapWords(text, width) {
+  const lines = [];
+  let line = "";
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    while (word.length > width) {
+      if (line) lines.push(line);
+      lines.push(word.slice(0, width));
+      word = word.slice(width);
+      line = "";
+    }
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= width) line += ` ${word}`;
+    else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function cellLabel(index) {
   let label = "";
   let n = index;
@@ -556,12 +583,13 @@ export function buildSheet(files, { size = [144, 144], columns, title = "" } = {
   const labelHeight = 2 * (7 * dot) + 4 + 12;
   const cellW = W + pad * 2;
   const cellH = H + pad + labelHeight;
-  const titleHeight = title ? 7 * 3 + 24 : pad;
   const rows = Math.ceil(files.length / cols);
   const sheetW = cols * cellW;
+  const titleLines = title ? wrapWords(title, Math.max(1, Math.floor((sheetW - 2 * pad) / (6 * 3)))) : [];
+  const titleHeight = title ? titleLines.length * (7 * 3 + 6) + 18 : pad;
   const sheetH = titleHeight + rows * cellH + pad;
   const parts = [`<rect width="${sheetW}" height="${sheetH}" fill="#202124"/>`];
-  if (title) parts.push(dotText(title, pad, 14, 3, "#e8eaed"));
+  titleLines.forEach((line, n) => parts.push(dotText(line, pad, 14 + n * (7 * 3 + 6), 3, "#e8eaed")));
   const labels = [];
   const cells = [];
   files.forEach((file, i) => {
@@ -613,7 +641,7 @@ ${cells.join("\n")}
 </body>
 </html>
 `;
-  return { svg: svgDoc, html, labels, columns: cols };
+  return { svg: svgDoc, html, labels, columns: cols, titleLines };
 }
 
 async function commandSheet(args) {

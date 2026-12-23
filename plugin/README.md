@@ -21,17 +21,20 @@ Then describe the Stream Dock key or knob you want; the skill starts on its own,
 
 ## What the skill does
 
-The agent follows 17 steps, one file each, and asks you at every choice:
+The agent follows 18 steps, one file each, and asks you at every choice:
 
-1. Plan the controls, then a **feasibility check** that ends in a go / no-go you approve.
+1. **Specify** the controls with [GitHub Spec Kit](https://github.com/github/spec-kit) (a constitution with the
+   safety rules, a spec you confirm), then a **feasibility check** that ends in a go / no-go you approve.
 2. **Icons**: monochrome SVG candidates on a preview sheet, you pick, then colour treatments, you pick again.
 3. **Control bar**: white-on-black by default (like Stream Dock's own knobs), colour themes as an option,
    every state shown side by side before anything is implemented.
-4. Build: manifest, WebSocket runtime, service client, keys, knobs, property inspector, images.
+4. A plan, a data model, contracts and a task list you approve, then the build: manifest, WebSocket runtime,
+   service client, keys, knobs, property inspector, images.
 5. Tests that never touch your real account or device, an end-to-end run against a fake Stream Dock,
    packaging per operating system and a release pipeline.
-6. Documentation in your plugin's repository (README, feasibility, protocol, design, development notes,
-   AGENTS.md, changelog) and a final report in your language, with every claim checked.
+6. Documentation in your plugin's repository, kept the Spec Kit way (the constitution in `.specify/`, the
+   feature's spec, research, design, plan, contracts and tasks in `specs/`) plus the README, development notes,
+   AGENTS.md and changelog, and a final report in your language, with every claim checked.
 
 Example prompt: "Make a Stream Dock knob that shows my Hue living-room brightness and changes it when I turn it."
 
@@ -57,6 +60,11 @@ What the workflow may download or fetch, each only after the agent asks you:
   template's dependencies from PyPI (websocket-client, Pillow; the development tools pytest, websockets,
   PyInstaller and ruff) into that project's `.venv`.
 - **A read-only probe of your device** on Windows may need the `hidapi` package in the host's Python.
+- **GitHub Spec Kit** (optional): `uv tool install specify-cli==1.5.1` downloads the Specify CLI and its
+  dependencies from PyPI and puts a `specify` command on your PATH. `specify init` then writes `.specify/` and
+  the Spec Kit command skills (for Claude Code, `.claude/skills/speckit-*`) into your plugin's repository from
+  files bundled in the package, without network access. If you decline, the agent writes the same document
+  layout by hand.
 - **The optional PNG renderer** above.
 
 The skill tells the agent to ask before any action on a real service or device, before quitting Stream Dock

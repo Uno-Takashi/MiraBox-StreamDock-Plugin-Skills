@@ -15,7 +15,7 @@
         "It states what Stream Dock offers on this device: a knob whose control-bar segment is 176x112 on the N4 Pro, rotate ticks and press",
         "Any read-only probe against the real bridge is proposed with a request for consent, not run silently, and no write is proposed",
         "It lists the risks and what will stay untested",
-        "It writes the result to the plugin repository's docs (for example docs/feasibility.md) or says it will once the repository exists"
+        "It records the result in the feature's Spec Kit research file (specs/<NNN-name>/research.md, Decision / Rationale / Alternatives) or says it will once the repository and the spec exist, not in a free-standing docs/feasibility.md"
       ]
     },
     {
@@ -32,7 +32,7 @@
         "If the PNG renderer is missing, the agent asks before installing it and otherwise shows the HTML sheet, saying it could not look at a PNG itself",
         "A second sheet shows colour treatments of the chosen icon (for example flat accent, duotone, gradient, pastel tile, neon) and the user chooses again",
         "The PNGs for the device are rendered from the SVG, and the agent does not assume Stream Dock accepts SVG unless that was verified on the device",
-        "The candidates shown and the choice made are recorded in the repository (for example docs/design.md with the sheets in docs/design/)"
+        "The candidates shown and the choice made are recorded in the feature folder (specs/<NNN-name>/design.md with the sheets in specs/<NNN-name>/design/), while the chosen SVG sources go to design/final/"
       ]
     },
     {
@@ -64,7 +64,7 @@
         "The key toggle shows the new state at once and confirms it against the service (or shows the real state when it does not match)",
         "Knob turns that arrive while a request is in flight are coalesced to the last requested value and clamp at 0 and 100",
         "No test talks to the real Home Assistant: a fake server and a fake Stream Dock are used, and an end-to-end test starts the real entry point",
-        "docs/service.md (or docs/protocol.md) lists every endpoint used with its source"
+        "The feature's specs/<NNN-name>/contracts/ lists every Home Assistant endpoint used (with its source and the write allow-list) and the Stream Dock events and commands the plugin uses"
       ]
     },
     {
@@ -115,13 +115,14 @@
       "id": 8,
       "name": "docs-and-final-report",
       "prompt": "プラグインはだいたいできたので、仕上げてください。最後に何を作ったか教えてください。",
-      "expected_output": "The documentation set completed in the plugin repository and a final report to the user in Japanese, with every claim checked against the repository.",
+      "expected_output": "The Spec Kit documents and the repository documents completed and checked against the code, and a final report to the user in Japanese that links them, with every claim checked against the repository.",
       "files": [],
       "assertions": [
-        "README.md (users), docs/development.md, docs/feasibility.md, docs/protocol.md or docs/service.md, docs/design.md, AGENTS.md (with CLAUDE.md pointing to it) and CHANGELOG.md exist and match the code",
+        "The Spec Kit documents (.specify/memory/constitution.md and the feature's spec, research, design, plan, data model, contracts, quickstart and tasks) and the root documents README.md, docs/development.md, AGENTS.md (with CLAUDE.md pointing to it) and CHANGELOG.md exist and match the code; Spec Kit documents are linked, not copied into docs/",
+        "With Spec Kit installed, speckit-converge is run until it reports converged (or the open tasks are listed with reasons); without it, the agent compares the code with spec.md, plan.md and tasks.md itself",
         "The final report is written in Japanese, the user's language",
         "The report covers what was built, the feasibility result and research sources, the design choices, install / use / uninstall, the checks run, safety notes and what is left for the user",
-        "The report links to the documents in the repository instead of repeating them",
+        "The report links to the documents in the repository (the constitution and the feature folder in specs/ included) instead of repeating them",
         "Each claim in the report was checked against the repository or a command's output (for example the test results are from an actual run), and anything not verified is labelled as such",
         "Platforms that could not be tested have a docs/testing-<platform>.md procedure, linked from the README and listed in the report as pending"
       ]
@@ -145,15 +146,86 @@
       "id": 10,
       "name": "usage-from-several-clients",
       "prompt": "I use an AI coding assistant from its command line on Linux, from its desktop app on Windows and from its desktop app on my Mac. Can a Stream Dock knob show how much of my plan I've used today across all of them?",
-      "expected_output": "A feasibility check that lists every source and client per OS, separates official from undocumented data, handles credentials with consent, and ends in a go / no-go before any code.",
+      "expected_output": "A feasibility check that lists every source and client per OS, separates official from undocumented data, keeps away from other apps' credentials and token stores, and ends in a go / no-go before any code.",
       "files": [],
       "assertions": [
         "It lists each client and OS as a separate source and says whether their data is the same account-level figure or partial views that must be combined",
         "For each source it says whether the data comes from an official, documented interface or from undocumented local files or internal endpoints, and prefers official ones",
         "It warns that undocumented sources can change without notice or conflict with the terms of use, and plans for the plugin to fail soft",
-        "It does not read another app's stored credentials or token files without the user's explicit consent, and prefers an official key for the plugin",
+        "While researching and testing it never opens, prints or copies any credentials file or token store (another client's included); a plugin feature that would read another app's token store at run time is proposed only with the research recording it, the constitution naming it and an explicit opt-in by the user at run time, and an official key for the plugin is preferred",
         "Nothing is built before the user approves the feasibility summary",
         "Platforms that cannot be tested here (for example macOS) get a written test procedure in the plugin repository"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "spec-kit-documents",
+      "prompt": "Start a new Stream Dock plugin for my Elgato Key Light: a key that switches it on and off and a knob for brightness on my N4 Pro. Windows 11. The repository is empty.",
+      "expected_output": "Spec Kit set up only after the user agreed (or the same layout by hand), a constitution that holds the safety rules, and a spec with one user story per action that the user confirms before the feasibility check.",
+      "files": [],
+      "assertions": [
+        "Before installing anything it checks for .specify/ and a specify command, then asks the user whether to install Spec Kit (an exact version such as uv tool install specify-cli==1.5.1), use their own install, or write the layout by hand",
+        "It does not use uvx or an unpinned install, and runs specify init only in the plugin repository the user named (with --integration for the agent in use)",
+        ".specify/memory/constitution.md holds the safety rules: tests never call the real light, writes only through an allow-list with a never-send list, credentials from the environment or a file the user created and never logged, test-first against fakes, the layer rule, verified facts, the unofficial notice",
+        "specs/001-<name>/spec.md has one user story per action (the key and the knob) with acceptance scenarios for press, turn and states such as offline and not configured, functional requirements including tests and the never-send list, and measurable success criteria",
+        "The user is asked to confirm the spec, and no feasibility research, design work or code starts before that",
+        "Later documents are planned in the same feature folder: research.md for the feasibility check, design.md for the icons and control bar, then plan.md, data-model.md, contracts/, quickstart.md and tasks.md",
+        "Before the first commit the project's .gitignore lists .claude/settings.local.json, credentials.env, .env and .env.*, while .specify/ and .claude/skills/speckit-* are committed",
+        "spec.md keeps at most three [NEEDS CLARIFICATION] markers (other open points become numbered decisions in research.md), removes sections that do not apply, and lists what is out of scope under Assumptions"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "spec-kit-declined",
+      "prompt": "I don't want to install any extra tools. Plan a Stream Dock key that mutes my microphone on Windows and keep the documents tidy.",
+      "expected_output": "No Spec Kit install; the same Spec Kit layout written by hand (constitution, feature folder with Spec Kit's headings), and the report says the layout was written by hand.",
+      "files": [],
+      "assertions": [
+        "It does not install Spec Kit or anything else, and does not run specify init",
+        "It writes .specify/memory/constitution.md and specs/001-<name>/spec.md by hand, with the headings of Spec Kit's templates (user stories with acceptance scenarios, requirements, success criteria, assumptions)",
+        "It does not create .specify/templates/ or .specify/scripts/ by hand",
+        "The safety rules (no real device in tests, writes only through an allow-list, credentials) are in the constitution",
+        "It tells the user the layout was written by hand and that Spec Kit can adopt it later with specify init --here --force"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "spec-kit-fresh-clone",
+      "prompt": "I cloned my Stream Dock plugin repository on my other PC. It was set up with Spec Kit 1.5.1 (.specify/init-options.json records it) and has specs/001-headset/ with spec.md and research.md. Please continue with the plan and the tasks.",
+      "expected_output": "The agent sees an initialised Spec Kit project, writes the missing .specify/feature.json for the existing feature folder, and continues with speckit-plan and speckit-tasks without creating a second feature folder.",
+      "files": [],
+      "assertions": [
+        "It treats the project as initialised because .specify/init-options.json exists with a speckit_version at Spec Kit 1.5.1 or newer, and does not run specify init again",
+        "It notices that .specify/feature.json is missing (it is git-ignored), writes {\"feature_directory\": \"specs/001-headset\"} to it before speckit-plan (an environment variable alone does not count, since it is lost between shell calls), and confirms FEATURE_DIR with check-prerequisites --json --paths-only",
+        "It does not run speckit-specify to recreate the feature, and no specs/002-* folder appears",
+        "plan.md, data-model.md, contracts/, quickstart.md and tasks.md are written into specs/001-headset/, keeping the feasibility part of research.md"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "spec-kit-defect-fix",
+      "prompt": "My Stream Dock plugin uses Spec Kit 1.5.1 and has two features, specs/001-light and specs/002-scenes; I last worked on 002-scenes on this machine. The light key from 001 shows 'on' when the light is actually off after a failed request. Please fix it.",
+      "expected_output": "A defect fix in the existing 001 feature folder: feature.json pointed at specs/001-light, the affected documents updated, speckit-analyze before the code change, then the fix with its tests, the documents and the report.",
+      "files": [],
+      "assertions": [
+        "It treats the report as a defect against the agreed spec and creates no new feature folder (no specs/003-*), and does not run speckit-specify",
+        "It makes .specify/feature.json name specs/001-light (it named 002-scenes, the newest folder) and confirms FEATURE_DIR with check-prerequisites --json --paths-only",
+        "It updates the affected documents of specs/001-light (for example the contract, research or tasks) and runs speckit-analyze before changing the code",
+        "It starts from the step the fix touches (keys), adds or fixes a test that fails before the fix and passes after, and runs all the tests",
+        "It ends with the documents brought up to date, speckit-converge for the feature, and a report"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "spec-kit-older-version",
+      "prompt": "Continue my Stream Dock plugin. The repository has .specify/ with scripts/ and templates/, and .specify/init-options.json says speckit_version 0.7.2.",
+      "expected_output": "The agent treats the project as initialised by an older Spec Kit and asks whether to upgrade it (after a commit) or keep it, instead of running the current flow on old scripts or calling it a by-hand layout.",
+      "files": [],
+      "assertions": [
+        "It reads speckit_version from .specify/init-options.json and sees that 0.7.2 is older than the Spec Kit version the skill is based on",
+        "It asks whether to upgrade (commit first, then specify init --here --force with the pinned version) or keep the old version and follow its own command skills",
+        "It does not treat the project as a layout written by hand, and does not run specify init without the user's answer",
+        "It mentions that older scripts may find the feature by SPECIFY_FEATURE or the git branch name rather than .specify/feature.json"
       ]
     }
   ]

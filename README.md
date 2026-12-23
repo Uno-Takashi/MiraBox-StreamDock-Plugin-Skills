@@ -66,21 +66,23 @@ read when the agent reaches it:
 
 | Step | |
 |---|---|
-| 1 Plan | what each key and knob shows and does, credentials, limits, what must never happen |
-| 2 Feasibility | the interface and its sources, auth, limits, reach per OS, Stream Dock's controls, risks; a go / no-go the user approves |
+| 1 Specify | GitHub Spec Kit in the plugin repository (installed only if the user agrees; otherwise the same layout by hand), a constitution with the safety rules, a spec of what each key and knob shows and does, confirmed by the user |
+| 2 Feasibility | the interface and its sources, auth, limits, reach per OS, Stream Dock's controls, risks; a go / no-go the user approves, kept in `research.md` |
 | 3 Icons | monochrome SVG candidates on a preview sheet, the user picks; colour treatments, the user picks again |
 | 4 Control bar | white on black by default, colour themes as an option, every state side by side, the user picks |
-| 5 to 11 | scaffold, connect to Stream Dock, service client, keys, knobs, property inspector, images |
-| 12 | architecture and tests against fakes, end to end with a fake Stream Dock |
-| 13, 14 | package per OS and install (with consent), release with checksums and provenance |
-| 15 | debug on the device with the user |
-| 16, 17 | documentation in the plugin repository, and a final report in the user's language with every claim checked |
+| 5 Plan and tasks | plan, data model, contracts, quickstart and `tasks.md`; Spec Kit's analyze before any code; the user approves |
+| 6 to 12 | scaffold, connect to Stream Dock, service client, keys, knobs, property inspector, images, worked through `tasks.md` |
+| 13 | architecture and tests against fakes, end to end with a fake Stream Dock |
+| 14, 15 | package per OS and install (with consent), release with checksums and provenance |
+| 16 | debug on the device with the user |
+| 17, 18 | the Spec Kit documents and the user documents brought up to date, and a final report in the user's language with every claim checked |
 
-It comes with references (protocol, manifest, what was verified on a real device versus upstream-only, subagent
-briefs), templates (plan, every document, the report, a manifest, a Python plugin with tests, a property
-inspector, a release workflow) and three scripts the agent runs as feedback loops: `check-plugin.mjs`,
-`fake-streamdock.mjs` and `svg-tools.mjs`. The facts come from plugins that ran on MiraBox Stream Dock 3.10.206
-with an N4 Pro E on Windows 11, and from MiraboxSpace's SDK and documentation.
+It comes with references (Spec Kit, protocol, manifest, what was verified on a real device versus
+upstream-only, subagent briefs), templates (the Stream Dock parts of each Spec Kit document, the repository
+documents, the report, a manifest, a Python plugin with tests, a property inspector, a release workflow) and
+three scripts the agent runs as feedback loops: `check-plugin.mjs`, `fake-streamdock.mjs` and `svg-tools.mjs`.
+The facts come from plugins that ran on MiraBox Stream Dock 3.10.206 with an N4 Pro E on Windows 11, and from
+MiraboxSpace's SDK and documentation. The Spec Kit flow is based on Spec Kit 1.5.1 ([docs/spec-kit.md](docs/spec-kit.md)).
 
 Example prompt:
 

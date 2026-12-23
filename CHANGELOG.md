@@ -6,6 +6,52 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- The skill leaves a plugin project's documents the GitHub Spec Kit way (based on Spec Kit 1.5.1): the safety
+  rules, test bar, layers and constraints in the constitution (`.specify/memory/constitution.md`), and each
+  feature's spec, research (the feasibility check and its go / no-go), design rounds, plan, data model,
+  contracts, quickstart and tasks in `specs/<NNN-name>/`. README, CHANGELOG, AGENTS.md, the development guide
+  and the platform test procedures stay at the repository root.
+- The workflow has 18 steps: step 1 sets up Spec Kit (installed only after asking, at an exact version, or the
+  same layout by hand) and writes the constitution and the spec; the new step 5 runs Spec Kit's plan,
+  checklist, tasks and analyze; steps 6 to 17 work through `tasks.md`; step 17 runs `speckit-converge`; the
+  report links the Spec Kit documents. An initialised project is recognised by `.specify/init-options.json`
+  (an older recorded `speckit_version` counts as an older Spec Kit), and before every Spec Kit command except
+  constitution and specify, the git-ignored `.specify/feature.json` is made to name the feature folder (written
+  when missing or naming another folder) and checked with `check-prerequisites --json --paths-only`. Defects
+  and code-only fixes update the existing feature folder and run analyze before the code changes; new
+  behaviour gets a new one.
+- One credentials rule everywhere: developers and agents never open, print or copy credentials files or token
+  stores while building or testing; a run-time feature that reads another app's token store needs the research,
+  the constitution and the user's opt-in. Writes to real devices and cloud services need the user present and
+  agreeing.
+- Spec Kit authoring details: at most three `[NEEDS CLARIFICATION]` markers (the rest go to `research.md`),
+  sections that do not apply are removed, Out of Scope under Assumptions, the Sync Impact Report in the commit
+  message, and `.gitignore` entries for agent settings and credentials.
+- Design steps: `<family>-<subject>[-<state>].svg` icon names, ordered file lists for sheets, a headless-browser
+  fallback without the PNG renderer, one states file and sheet per kind of knob segment, key-face mockups, and
+  what mockup templates can do.
+- Document templates: `integration-plan.md`, `doc-feasibility.md`, `doc-design.md` and `doc-protocol.md` are
+  replaced by templates for the Stream Dock parts of `spec.md`, `plan.md`, `research.md`, `design.md` and
+  `contracts/<service>.md`; the README, AGENTS.md and development templates point to the Spec Kit files.
+
+### Added
+
+- `references/spec-kit.md` (version, install with consent, `specify init`, commands per agent, layout, the
+  layout by hand) and templates for the constitution, `data-model.md`, `contracts/streamdock.md` and
+  `quickstart.md`.
+- `npm run check`: `uv tool install` only at exact versions (each `--with` / `-w` package too), `uv tool run`
+  rejected like `uvx`, and one Spec Kit version (the one `references/spec-kit.md` installs) in every install pin,
+  "Spec Kit x.y.z" (any case, hyphen or "version"), spec-kit link or tag and "must report x.y.z" it finds.
+- `npm run check`: unquoted SKILL.md frontmatter values that YAML parsers such as the skills CLI's reject or
+  read differently (": " or " #" inside, a trailing ":", a YAML indicator character first) are errors.
+- `svg-tools.mjs`: sheet titles wrap instead of being clipped; mockup themes can switch flagged sections; the
+  mockup hint names the key size for 144x144 templates.
+- The `ApplicationsToMonitor` limits (a fixed list, start and quit only; upstream).
+- Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
+  the sources, what was tried and the mapping.
+
 ## [0.1.0] - 2026-12-22
 
 Not yet released.

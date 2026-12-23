@@ -1,4 +1,4 @@
-# Step 13: Package and install
+# Step 14: Package and install
 
 Goal: a binary per OS that Stream Dock can start, smoke-tested, packed into the plugin folder; installed on
 the user's machine only with consent.
@@ -6,13 +6,13 @@ the user's machine only with consent.
 ## Build (PyInstaller)
 
 - PyInstaller cannot cross-build. Build the Windows binary on Windows and the macOS binary on macOS (or let CI do
-  both, step 14). From WSL, run the Windows toolchain, for example the Windows `uv.exe`, on a Windows-side clone.
+  both, step 15). From WSL, run the Windows toolchain, for example the Windows `uv.exe`, on a Windows-side clone.
 - The binary's name equals `CodePathWin` / `CodePathMac` in the manifest. One-file build.
 - Windows: `console=False`, so no console window opens. With no console, logs go to `logs/plugin.log` next to the
   executable (the template's logger does this) and `sys.stderr` may be `None`; guard console logging.
 - macOS: a one-file console build; Stream Dock is expected to start it without opening a Terminal window (CI
   only: not observed on a Mac). A binary built on Apple silicon (`macos-latest` in CI) runs on Apple silicon
-  only (step 14 covers Intel Macs). An unsigned binary downloaded with a browser carries macOS's quarantine flag,
+  only (step 15 covers Intel Macs). An unsigned binary downloaded with a browser carries macOS's quarantine flag,
   and Gatekeeper refuses to start it: unless you sign and notarise it with an Apple Developer ID, tell users to
   run `xattr -dr com.apple.quarantine <plugins folder>/<plugin>.sdPlugin` once after unzipping (put it in the
   README's install steps).
@@ -23,7 +23,7 @@ the user's machine only with consent.
 uv run --frozen pyinstaller --noconfirm main.spec
 ```
 
-(`--frozen` uses the `uv.lock` created in step 5.) Then run the end-to-end scenario against the built binary,
+(`--frozen` uses the `uv.lock` created in step 6.) Then run the end-to-end scenario against the built binary,
 with the fake service (the fake Stream Dock works with any command):
 
 ```bash
@@ -53,7 +53,7 @@ Ask before quitting Stream Dock or copying into its folder. Then:
    When updating, replace the binary and the folder contents but keep files the user created there (their
    `credentials.env`, saved state).
 3. Start Stream Dock. It reads `manifest.json` only at start-up, so new actions need this restart.
-4. Ask the user to place the actions and confirm what they see (step 15).
+4. Ask the user to place the actions and confirm what they see (step 16).
 
 ## Platforms you cannot test here
 

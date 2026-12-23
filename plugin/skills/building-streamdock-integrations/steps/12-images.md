@@ -1,4 +1,4 @@
-# Step 11: Images
+# Step 12: Images
 
 Goal: pictures rendered at the right size from a plain view model, matching the designs chosen in steps 3 and
 4, sent as PNG data URLs, resent on change and never resent when identical.
@@ -29,8 +29,8 @@ Goal: pictures rendered at the right size from a plain view model, matching the 
 
 ## Icons and generated assets
 
-- Keys show the user's chosen icon at run time with the value drawn on top (step 8): the icon PNGs come from
-  `design/final/` through `svg-tools.mjs export` (step 5) and are committed with their SVG sources. Re-export
+- Keys show the user's chosen icon at run time with the value drawn on top (step 9): the icon PNGs come from
+  `design/final/` through `svg-tools.mjs export` (step 6) and are committed with their SVG sources. Re-export
   when an SVG changes.
 - Pictures the plugin draws itself (placeholders, `docs/images/` screenshots for the README) come from a script.
   Commit them and make CI fail when they are out of date. The template's `render.py` never overwrites an existing

@@ -42,14 +42,36 @@ List the states the data can be in, with realistic sample values. The starting `
    state in mono and colour side by side (the `mockup` command prints the matching `sheet` command):
    ```bash
    node $SKILL_DIR/scripts/svg-tools.mjs mockup design/control-bar-a.svg --states design/states.json --out design/knob/mockups
-   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size knob --columns 3 --png --title "Control bar round 1" --out docs/design/control-bar-round-1 design/knob/mockups
+   node $SKILL_DIR/scripts/svg-tools.mjs sheet --size knob --columns 3 --png --title "Control bar round 1" --out specs/001-light/design/control-bar-round-1 design/knob/mockups
    ```
    Run `mockup` once per layout file into the same folder (file names start with the layout's name, so each
    layout's rows stay together). `--columns` is the number of themes in `states.json` (three in the starting
    file). Without the PNG renderer the sheet command writes the HTML and SVG and exits 3 (see step 3, "PNG
    renderer").
 3. Look at the PNG: values fit, nothing is clipped, low and charging are tellable at a glance, the mono column
-   still works without colour. If there is no PNG, say you could not look and ask the user to open `sheet.html`.
+   still works without colour. If there is no PNG, make one with a headless browser (step 3, "PNG renderer") or
+   say you could not look and ask the user to open `sheet.html`.
+
+More than one kind of segment, and key faces:
+
+- A plugin whose knobs show different kinds of segments (a wallpaper browser, a queue, a heatmap) gets one
+  states file and one sheet per kind: `design/states-browser.json` with `design/control-bar-browser-a.svg`,
+  `...-b.svg`, and its own `mockup` folder and sheet. The eight starting states are a battery-style example:
+  replace them with each kind's real states.
+- Keys that draw a face (a value, a preview, a number in a corner) get mockups the same way: a 144x144 template
+  with `{{placeholders}}`, `mockup` into `design/key/mockups`, then `sheet --size key` (the `mockup` command
+  prints the size to use).
+
+What templates can and cannot do:
+
+- Values are inserted as text and XML-escaped, so `states.json` cannot carry markup. Draw picture previews and
+  per-state icons in the template inside a flagged section (`{{#preview}}...{{/preview}}`) and switch it on
+  with the state's `"flags"`. An effect that belongs to a theme (a glow, a gradient) goes in a section switched
+  by the theme's own `"flags"`, or in a theme value used in an attribute. A caption colour other than the
+  state's tone is a theme value of its own (`"caption": "#9aa0a6"`, used as `{{caption}}`).
+- SVG text collapses repeated spaces: place separate parts with their own `<text>` element or `x`.
+- Sheet titles wrap at the sheet's width (about 32 characters per line on a three-column knob sheet): keep them
+  short.
 
 ## 3. Ask
 
@@ -58,9 +80,11 @@ Ask two things (`AskUserQuestion`): which layout, and which colour themes to off
 
 ## 4. Record and hand over
 
-Add the control-bar part to `docs/design.md` ([../assets/doc-design.md](../assets/doc-design.md)): sheets,
-layouts and themes shown, the choice, the state colours. Step 11 implements the renderer to match the chosen
-mockup and step 10 adds the `theme` setting; keep the theme names identical in the renderer (the template's
+Add the control-bar part to `specs/<NNN-name>/design.md` ([../assets/speckit-design.md](../assets/speckit-design.md)): sheets,
+layouts and themes shown, the choice, the state colours. Step 12 implements the renderer to match the chosen
+mockup and step 11 adds the `theme` setting; keep the theme names identical in the renderer (the template's
 `render.py` has `mono`, `status` and `accent`) and in the property inspector's select.
 
-Done when the user chose a layout and themes and `docs/design.md` records it.
+The control-bar states shown here are the states of `data-model.md` (step 5): keep the names identical.
+
+Done when the user chose a layout and themes and `specs/<NNN-name>/design.md` records it.

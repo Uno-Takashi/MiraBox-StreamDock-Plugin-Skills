@@ -1,4 +1,4 @@
-# Step 10: Property inspector
+# Step 11: Property inspector
 
 Goal: a settings page per action that saves every choice, fills lists from the plugin, and keeps working when
 the plugin is slow or the device is gone.

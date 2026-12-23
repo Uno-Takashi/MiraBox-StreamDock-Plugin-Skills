@@ -1,4 +1,4 @@
-# Step 9: Knobs
+# Step 10: Knobs
 
 Goal: turns and presses that feel immediate, never flood the service, and a control-bar picture that matches
 the design chosen in step 4.
@@ -31,7 +31,7 @@ step as a setting when users differ (1, 2, 5).
 
 ## What the segment shows
 
-Implement the layout and themes chosen in step 4 (rendering: step 11). Send `setTitle("")` once; the picture
+Implement the layout and themes chosen in step 4 (rendering: step 12). Send `setTitle("")` once; the picture
 carries everything. Redraw on every change of value, pending state, battery, connection or settings, and skip
 identical pictures.
 
