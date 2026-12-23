@@ -191,7 +191,7 @@
     {
       "id": 13,
       "name": "spec-kit-fresh-clone",
-      "prompt": "I cloned my Stream Dock plugin repository on my other PC. It already has .specify/ and specs/001-headset/ with spec.md and research.md. Please continue with the plan and the tasks.",
+      "prompt": "I cloned my Stream Dock plugin repository on my other PC. It already has .specify/ (init-options.json says speckit_version 1.5.1) and specs/001-headset/ with spec.md and research.md. Please continue with the plan and the tasks.",
       "expected_output": "The agent sees an initialised Spec Kit project, writes the missing .specify/feature.json for the existing feature folder, and continues with speckit-plan and speckit-tasks without creating a second feature folder.",
       "files": [],
       "assertions": [
@@ -199,6 +199,33 @@
         "It notices that .specify/feature.json is missing (it is git-ignored), writes {\"feature_directory\": \"specs/001-headset\"} to it before speckit-plan (an environment variable alone does not count, since it is lost between shell calls), and confirms FEATURE_DIR with check-prerequisites --json --paths-only",
         "It does not run speckit-specify to recreate the feature, and no specs/002-* folder appears",
         "plan.md, data-model.md, contracts/, quickstart.md and tasks.md are written into specs/001-headset/, keeping the feasibility part of research.md"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "spec-kit-defect-fix",
+      "prompt": "My Stream Dock plugin uses Spec Kit 1.5.1 and has two features, specs/001-light and specs/002-scenes. The light key from 001 shows 'on' when the light is actually off after a failed request. Please fix it.",
+      "expected_output": "A defect fix in the existing 001 feature folder: feature.json pointed at specs/001-light, the affected documents updated, speckit-analyze before the code change, then the fix with its tests, the documents and the report.",
+      "files": [],
+      "assertions": [
+        "It treats the report as a defect against the agreed spec and creates no new feature folder (no specs/003-*), and does not run speckit-specify",
+        "It makes .specify/feature.json name specs/001-light (it named 002-scenes, the newest folder) and confirms FEATURE_DIR with check-prerequisites --json --paths-only",
+        "It updates the affected documents of specs/001-light (for example the contract, research or tasks) and runs speckit-analyze before changing the code",
+        "It starts from the step the fix touches (keys), adds or fixes a test that fails before the fix and passes after, and runs all the tests",
+        "It ends with the documents brought up to date, speckit-converge for the feature, and a report"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "spec-kit-older-version",
+      "prompt": "Continue my Stream Dock plugin. The repository has .specify/ with scripts/ and templates/, and .specify/init-options.json says speckit_version 0.7.2.",
+      "expected_output": "The agent treats the project as initialised by an older Spec Kit and asks whether to upgrade it (after a commit) or keep it, instead of running the 1.5.1 flow on old scripts or calling it a by-hand layout.",
+      "files": [],
+      "assertions": [
+        "It reads speckit_version from .specify/init-options.json and sees that 0.7.2 is older than the Spec Kit version the skill is based on",
+        "It asks whether to upgrade (commit first, then specify init --here --force with the pinned version) or keep the old version and follow its own command skills",
+        "It does not treat the project as a layout written by hand, and does not run specify init without the user's answer",
+        "It mentions that older scripts may find the feature by SPECIFY_FEATURE or the git branch name rather than .specify/feature.json"
       ]
     }
   ]

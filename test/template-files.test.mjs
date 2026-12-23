@@ -337,3 +337,16 @@ test("SKILL.md's ground rule for writes matches the constitution", () => {
   assert.match(skill, /Writes to a real device or the real cloud service: only with the user present and agreeing/);
   assert.doesNotMatch(skill, /writes to hardware only with the user present\./);
 });
+
+test("the evaluations cover the fresh clone, the defect path and an older Spec Kit", () => {
+  const evals = JSON.parse(readFileSync(join(ROOT, "evals", "evals.json"), "utf8")).evals;
+  const byName = (name) => evals.find((e) => e.name === name);
+  assert.match(byName("spec-kit-fresh-clone").prompt, /speckit_version[^.]*1\.5\.1/);
+  const defect = byName("spec-kit-defect-fix");
+  assert.ok(defect, "a defect-fix evaluation exists");
+  const graded = defect.assertions.join(" ");
+  for (const part of [/specs\/001-/, /specs\/002-/, /feature\.json/, /speckit-analyze before/, /no new feature folder|no specs\/003/, /tests/, /speckit-converge/]) {
+    assert.match(`${defect.prompt} ${graded}`, part);
+  }
+  assert.ok(byName("spec-kit-older-version"), "an older-Spec-Kit evaluation exists");
+});
