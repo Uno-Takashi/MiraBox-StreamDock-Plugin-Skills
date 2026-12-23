@@ -83,6 +83,5 @@ jobs:
           node bin/cli.mjs install --dir "$RUNNER_TEMP/skills-smoke"
           node bin/cli.mjs list --dir "$RUNNER_TEMP/skills-smoke"
           node bin/cli.mjs uninstall --dir "$RUNNER_TEMP/skills-smoke"
-      - name: Tests (Node 22 or later; the Python parts skip without uv)
-        if: matrix.node == '26'
+      - name: Tests (the Python parts skip without uv)
         run: npm test

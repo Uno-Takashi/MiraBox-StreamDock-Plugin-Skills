@@ -56,11 +56,6 @@ All notable changes to this project are documented in this file. The format is b
 - Evaluations for the Spec Kit documents and for a user who declines the install; `docs/spec-kit.md` records
   the sources, what was tried and the mapping.
 
-### Fixed
-
-- `npm run pack:check` reads the `npm pack --json` output of npm 12 (an object keyed by package name) as well
-  as the array of npm 11 and older.
-
 ## [0.1.0] - 2026-12-22
 
 Not yet released.

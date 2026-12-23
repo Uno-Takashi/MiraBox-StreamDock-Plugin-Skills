@@ -69,8 +69,10 @@ Granular access tokens lose the right to publish new versions directly in Januar
    workflow publishes. A configuration allows only `npm stage publish` unless `npm publish` is allowed, and
    `release.yml` publishes directly. A new configuration must complete its first successful publish within 2
    days, or it expires and has to be deleted and created again. The version published by hand never uses it,
-   so create it just before pushing the next version's tag. (`npm trust` in npm 11.15.0 or later does the same
-   from the command line; see `npm help trust`.)
+   so create it just before pushing the next version's tag. From the command line instead (npm 11.15.0 or
+   later, in this repository's folder; `--allow-publish` is what allows `npm publish`, without it the
+   configuration is stage-only): `npm trust github --file release.yml --repo
+   Uno-Takashi/MiraBox-StreamDock-Plugin-Skills --env npm --allow-publish` (see `npm help trust`).
 5. **After the first publish from CI, once.** Check that the version's npm page shows provenance (release
    runbook §5), then set the package's Settings, Publishing access, to "Require two-factor authentication and
    disallow tokens". No token can publish after that; trusted publishing keeps working, because it uses OIDC.

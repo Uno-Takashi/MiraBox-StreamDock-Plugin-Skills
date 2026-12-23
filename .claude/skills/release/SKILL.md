@@ -81,7 +81,7 @@ that prepared it), skip to step 6 with that PR merged.
    ```bash
    cc_version="$(sed -n 's/^ *CLAUDE_CODE_VERSION: *//p' .github/workflows/ci.yml)"
    al_version="$(sed -n 's/.*actionlint-py==\([0-9.]*\).*/\1/p' .github/workflows/ci.yml | head -1)"
-   npm ci && npm run check && npm test && npm run pack:check   # npm test: Node 22+, with uv installed
+   npm ci && npm run check && npm test && npm run pack:check   # Node 24+, with uv installed
    uvx --from "actionlint-py==$al_version" actionlint .github/workflows/*.yml
    tmp="$(mktemp -d)"
    HOME="$tmp" CLAUDE_CONFIG_DIR="$tmp/.claude" DISABLE_AUTOUPDATER=1 \

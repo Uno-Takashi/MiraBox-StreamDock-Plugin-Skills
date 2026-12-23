@@ -90,7 +90,7 @@ metadata:
      even release has become Active LTS, move both, the upper entry of the `node-compat` matrix, the skill's
      release workflow template (`node-version` in `plugin/skills/building-streamdock-integrations/assets/release.yml`,
      which reaches users: add a CHANGELOG entry and see §8) and the mentions in the READMEs, docs and runbooks in
-     one PR. `npm test` needs Node 22 or later (globs in `node --test`).
+     one PR. `npm test` runs on both entries of the `node-compat` matrix.
    - The `node-compat` matrix's lower entry is the lowest Node.js that `engines.node` in package.json allows
      (`>=24`, so `"24"`): the installer and the skill's scripts promise it. Raising it (`engines`, the SKILL.md
      `compatibility` line, the READMEs, the scripts' header comments and the matrix) breaks users on older
@@ -202,7 +202,7 @@ changed (`--help`), update the READMEs, docs/publishing.md and this section. Rem
    ```bash
    cc_version="$(sed -n 's/^ *CLAUDE_CODE_VERSION: *//p' .github/workflows/ci.yml)"
    al_version="$(sed -n 's/.*actionlint-py==\([0-9.]*\).*/\1/p' .github/workflows/ci.yml | head -1)"
-   npm run check && npm test && npm run pack:check   # npm test: Node 22+, with uv installed
+   npm run check && npm test && npm run pack:check   # Node 24+, with uv installed
    uvx --from "actionlint-py==$al_version" actionlint .github/workflows/*.yml
    tmp="$(mktemp -d)"
    HOME="$tmp" CLAUDE_CONFIG_DIR="$tmp/.claude" DISABLE_AUTOUPDATER=1 \

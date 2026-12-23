@@ -36,7 +36,7 @@ Run before every pull request:
 ```bash
 npm ci
 npm run check        # skill and plugin-directory rules, links, versions
-npm test             # needs Node.js 22+; install uv to include the Python template's tests
+npm test             # needs Node.js 24+; install uv to include the Python template's tests
 npm run pack:check   # the npm package contents
 ```
 
