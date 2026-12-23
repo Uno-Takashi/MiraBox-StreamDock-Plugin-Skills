@@ -39,7 +39,9 @@ Publishing details (trusted publishing, the first publish, the directories) are 
    maintainer docs do not. If nothing user-visible changed, say so and stop: no release needed.
 4. Has the package ever been published? `npm view mirabox-streamdock-plugin-skills version` (E404: never). If
    not, this is the first release: trusted publishing can only be configured for a package that exists, so the
-   user publishes `<V>` by hand and then configures the trusted publisher (docs/publishing.md). Plan for it in §4.
+   user publishes `<V>` by hand (docs/publishing.md). If it has, but no version has provenance yet
+   (`npm view mirabox-streamdock-plugin-skills@<P> dist.attestations` prints nothing), this is the first
+   release from CI: the user creates the trusted publisher right before the tag. Plan for either in §4.
 
 ## 2. Choose the version
 
@@ -95,10 +97,15 @@ that prepared it), skip to step 6 with that PR merged.
 
 ## 4. Tag and push (ask)
 
-**First release only** (§1.4): **ask** the user to publish `<V>` by hand from a clean checkout of the merge commit
-and then to configure the trusted publisher on npmjs.com (this repository, workflow `release.yml`, environment
-`npm`), as docs/publishing.md describes. Wait until they confirm both;
-`npm view mirabox-streamdock-plugin-skills@<V> version` must print `<V>`.
+**First release only** (§1.4): **ask** the user to turn on 2FA on the npm account, to create the GitHub
+environment `npm` (required reviewer, tags `v*`), and to publish `<V>` by hand from a clean checkout of the merge
+commit with `npm publish --access public --provenance=false`, as docs/publishing.md describes. Do not ask for the
+trusted publisher yet: a new one expires unless it publishes within 2 days, and this version never uses it. Wait
+until they confirm; `npm view mirabox-streamdock-plugin-skills@<V> version` must print `<V>`.
+
+**First release from CI** (§1.4): just before the tag, **ask** the user to create the trusted publisher on
+npmjs.com with the values in docs/publishing.md (owner `Uno-Takashi`, repository, workflow `release.yml`,
+environment `npm`, `npm publish` allowed) and to confirm, then push the tag in the same session.
 
 **Ask** "Push the tag <T>? This publishes <V> to npm and creates the GitHub release." (unless the user already said
 so for this version). Then, on `main` at the merge commit of §3:
@@ -130,7 +137,9 @@ Watch the run until it ends: get the id from `gh run list --workflow Release --l
      && npm audit signatures; cd - >/dev/null
    ```
    It reports a verified registry signature and a verified attestation. A version the user published by hand has
-   no attestation; that is expected, say so in the report.
+   no attestation; that is expected, say so in the report. After the first version published from CI, **ask**
+   the user once to set the package's Publishing access to "Require two-factor authentication and disallow
+   tokens" (docs/publishing.md); trusted publishing keeps working.
 3. GitHub release: `gh release view <T> --json name,isDraft,isPrerelease,assets,body` shows a release that is
    neither a draft nor a pre-release, with one asset `mirabox-streamdock-plugin-skills-<V>.tgz` and the CHANGELOG
    section as its notes.
@@ -169,8 +178,10 @@ to do it now, prepare what the user needs, and write the answer in the report. D
   except the tag. Fix the cause in a PR. If the fix changes what ships, use the next patch version (new tag); do
   not move the pushed tag. A transient failure (runner, network): `gh run rerun <id> --failed`.
 - **npm refused the trusted publish** (no trusted publisher, OIDC errors): the configuration on npmjs.com does not
-  match this repository, the workflow file `release.yml` or the environment `npm`. The user fixes it there
-  (docs/publishing.md), then `gh run rerun <id> --failed`. Never add an `NPM_TOKEN` instead.
+  match this repository, the workflow file `release.yml` or the environment `npm` (all case-sensitive), it
+  allows only `npm stage publish`, or it expired (created more than 2 days before its first publish). The user
+  fixes it there, deleting and creating it again where needed (docs/publishing.md), then
+  `gh run rerun <id> --failed`. Never add an `NPM_TOKEN` instead.
 - **npm publish worked but the GitHub release failed**: `gh run rerun <id> --failed`; the publish step sees that
   `<V>` is on npm and skips to the release.
 - **A published version is broken**: never unpublish. **Ask** whether the user wants to deprecate it (the user

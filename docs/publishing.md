@@ -2,8 +2,8 @@
 
 Where this repository's skill is published, what each target requires, and the steps that need the user. Nothing
 here is done by an agent on its own: every step that makes something public is approved by the user first (see
-`.claude/skills/release/SKILL.md`). Requirements were checked on 2026-12-22; re-check them before each first
-submission.
+`.claude/skills/release/SKILL.md`). Requirements were checked on 2026-12-22 (npm: 2026-12-23); re-check them
+before each first submission.
 
 ## Contents
 
@@ -26,16 +26,55 @@ submission.
 
 ## npm
 
-1. **First publish, by the user.** npm trusted publishing can only be configured for a package that already
-   exists. From a clean checkout of the release commit: `npm login`, then `npm publish --access public`
-   (provenance needs CI, so this first version has none; alternatively publish the first version from CI with a
-   short-lived granular token stored as an environment secret, then delete the token).
-2. **Configure trusted publishing** on npmjs.com (package settings, Trusted publishing, GitHub Actions):
-   repository `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills`, workflow `release.yml`, environment `npm`. Create
-   the GitHub environment `npm` (optionally with required reviewers). After that, `release.yml` publishes with
-   OIDC and provenance and no token; it needs npm 11.5.1 or later, which the workflow installs.
-3. **Later versions**: the release runbook bumps the version, merges, and pushes the tag after asking. The
-   workflow skips `npm publish` when the version is already on npm (the first one).
+`release.yml` publishes with npm trusted publishing: GitHub Actions proves its identity to npm with a
+short-lived OIDC token, so no npm token is stored anywhere, and npm adds provenance on its own. What npm
+requires ([Trusted publishing](https://docs.npmjs.com/trusted-publishers)): npm CLI 11.5.1 or later and Node.js
+22.14.0 or later, a GitHub-hosted runner, `id-token: write` on the publishing job, a public repository and
+package (for provenance), and `repository.url` in package.json matching the repository exactly. Publishing from
+a computer always asks for two-factor authentication
+([2FA for publishing](https://docs.npmjs.com/requiring-2fa-for-package-publishing-and-settings-modification)).
+Granular access tokens lose the right to publish new versions directly in January 2027
+([About access tokens](https://docs.npmjs.com/about-access-tokens)), so this repository uses no token at all.
+
+1. **The npm account, once.** Turn on two-factor authentication. Linking the GitHub account to the npm profile
+   is optional; trusted publishing does not use it.
+2. **The GitHub environment `npm`, once.** Repository Settings, Environments, New environment `npm`. Recommended
+   protection: Required reviewers with the maintainer (the publish job then waits for an approval on the run's
+   page), and Deployment branches and tags limited to the tag pattern `v*`. The trusted publisher names this
+   environment, so npm refuses a publish from any other job.
+3. **First publish, by the user, by hand.** npm can configure a trusted publisher only for a package that
+   already exists. From a clean checkout of the release commit:
+   ```bash
+   npm login
+   npm publish --access public --provenance=false
+   ```
+   npm asks for a 2FA code. `--provenance=false` is needed: `publishConfig.provenance` in package.json asks for
+   provenance, which npm can only make in a supported CI ("Automatic provenance generation not supported for
+   provider"), and only a command-line flag overrides `publishConfig` (an `NPM_CONFIG_PROVENANCE` environment
+   variable does not). This first version has no provenance. Then push the tag `v<version>` as usual: the
+   workflow finds the version on npm, skips `npm publish` and creates the GitHub release.
+4. **Trusted publishing, right before the next version's tag.** On npmjs.com, the package's Settings, Trusted
+   publishing, GitHub Actions:
+
+   | Field | Value |
+   |---|---|
+   | Organization or user | `Uno-Takashi` |
+   | Repository | `MiraBox-StreamDock-Plugin-Skills` |
+   | Workflow filename | `release.yml` (the file name only, not the path) |
+   | Environment | `npm` |
+   | Allowed actions | allow `npm publish` (direct publishing) |
+
+   Every field is case-sensitive, and npm does not check them when saving: a mistake shows only when the
+   workflow publishes. A configuration allows only `npm stage publish` unless `npm publish` is allowed, and
+   `release.yml` publishes directly. A new configuration must complete its first successful publish within 2
+   days, or it expires and has to be deleted and created again. The version published by hand never uses it,
+   so create it just before pushing the next version's tag. (`npm trust` in npm 11.15.0 or later does the same
+   from the command line; see `npm help trust`.)
+5. **After the first publish from CI, once.** Check that the version's npm page shows provenance (release
+   runbook §5), then set the package's Settings, Publishing access, to "Require two-factor authentication and
+   disallow tokens". No token can publish after that; trusted publishing keeps working, because it uses OIDC.
+6. **Later versions.** The release runbook bumps the version, merges, and pushes the tag after asking; the user
+   approves the `npm` deployment on the run's page if the environment requires a reviewer.
 
 ## Claude plugin directory
 
