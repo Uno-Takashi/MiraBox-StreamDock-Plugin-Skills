@@ -108,8 +108,12 @@ access to the repository):
    once, the first time the plugin is saved or submitted (a square PNG, 512 to 2048 px, under 2 MB), so change it
    before then if at all; `npm run check` checks its shape. Do not use MiraBox's logo.
 2. Open [claude.ai/directory/manage](https://claude.ai/directory/manage), **Submit new**, **Plugin bundle**.
-3. **Source**: repository `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills`, plugin path `plugin`, branch or tag to
-   track (the default branch, or a release tag such as `v0.1.0` that is moved only by a new release).
+3. **Source**: repository `Uno-Takashi/MiraBox-StreamDock-Plugin-Skills`, plugin path `plugin`, and the branch or
+   tag to track. A release tag such as `v0.1.0` lists exactly what was released on npm and GitHub, but tags here
+   never move: with every release the user changes the submission's Settings, **Tracked branch or tag**, to the
+   new tag. The default branch (the field left empty) is followed by itself, but the directory then scans newer
+   commits (on the push webhook or the scheduled checks), unreleased changes included, and publishes a passing
+   one if auto-publish is on.
 4. **Validate**; fix anything marked Blocking in a pull request, push, **Re-validate**.
 5. **Listing details** come from `plugin.json` and the README; change them in the repository, not in the portal.
 6. **Data handling**: the plugin reads no personal data, stores nothing, sends nothing to any service, keeps no
@@ -124,8 +128,9 @@ access to the repository):
 7. **Compliance**: contact email and the four acknowledgements.
 8. **Review and submit**: choose GitHub push webhook or scheduled checks, the auto-publish setting, then
    **Submit for review**. When the first version passes, select **Publish**.
-9. Later versions: raise `version` in `plugin.json` with every release (the release runbook does); the directory
-   picks up the tracked branch or tag.
+9. Later versions: raise `version` in `plugin.json` with every release (the release runbook does). A tracked
+   branch is picked up by itself; a tracked tag is changed to the new tag in Settings (the release runbook asks).
+   With auto-publish off, the user also publishes each passing version in the portal.
 
 ## The repository's own marketplace
 
