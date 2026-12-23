@@ -17,8 +17,9 @@ in one call) only for what is missing and matters:
 - Per control: what it shows, what a key press does, what a knob turn and a knob press do.
 - Anything the user must never risk (for example "never change the thermostat schedule").
 - Spec Kit, if the repository has no `.specify/init-options.json`: install it, use the user's own install, or
-  write the layout by hand (the three choices in the reference). `.specify/scripts/` without that file is an
-  older Spec Kit: ask about upgrading it instead (reference, "Is Spec Kit there already?").
+  write the layout by hand (the three choices in the reference). `.specify/scripts/` without that file, or an
+  `init-options.json` whose `speckit_version` is missing or older than Spec Kit 1.5.1, is an older Spec Kit:
+  ask about upgrading it instead, commit first (reference, "Is Spec Kit there already?").
 
 Pick sensible defaults for everything else and state them in the spec's Assumptions.
 
@@ -30,8 +31,8 @@ it). Then, by the user's answer:
 - Spec Kit installed and no `.specify/init-options.json` yet (no `.specify/`, or a layout written by hand):
   commit what the folder holds, then
   `specify init --here --force --non-interactive --integration <agent> --script <sh|ps|py>` as in the
-  reference, and commit the generated files. A repository with `.specify/init-options.json` needs no init:
-  make `.specify/feature.json` name the feature folder (reference, "The active feature").
+  reference, and commit the generated files. A repository whose `init-options.json` records Spec Kit 1.5.1 or
+  newer needs no init: make `.specify/feature.json` name the feature folder (reference, "The active feature").
 - Declined: create `.specify/memory/` and `specs/` by hand (reference, "Without Spec Kit").
 
 Either way, start the repository's `.gitignore` with `.claude/settings.local.json`, `credentials.env`, `.env`

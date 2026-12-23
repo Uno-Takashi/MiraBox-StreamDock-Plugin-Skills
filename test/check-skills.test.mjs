@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { solidPng } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
@@ -247,9 +247,10 @@ test("a Spec Kit version bump must reach every file that names it", (t) => {
   const mustReport = readFileSync(reference, "utf8").split("\n").findIndex((l) => /must report 1\.5\.1/.test(l)) + 1;
   assert.match(errors, new RegExp(`references/spec-kit\\.md:${mustReport}: names Spec Kit 1\\.5\\.1`));
   // The whole bump passes.
-  const files = [reference, join(dir, SKILL_REL, "SKILL.md"), join(dir, "plugin", "README.md"), join(dir, "README.md"),
-    join(dir, "docs", "publishing.md"), join(dir, "docs", "best-practices.md"), join(dir, "docs", "spec-kit.md"),
-    join(dir, "evals", "evals.json"), ...["doc-development.md", "report.md", "speckit-research.md"].map((f) => join(dir, SKILL_REL, "assets", f))];
+  const files = [join(dir, "README.md"), join(dir, "docs", "publishing.md"), join(dir, "docs", "best-practices.md"),
+    join(dir, "docs", "spec-kit.md"), join(dir, "evals", "evals.json")];
+  const walkText = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkText(join(d, e.name)) : /\.(?:md|json|ya?ml)$/.test(e.name) ? [join(d, e.name)] : []));
+  files.push(...walkText(join(dir, "plugin")));
   for (const f of files) edit(f, (s) => s.replace(/(?<![\d.])1\.5\.1/g, "1.6.0"));
   assert.doesNotMatch(errorsOf(dir), /Spec Kit/);
 });

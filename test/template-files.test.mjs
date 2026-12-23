@@ -320,10 +320,16 @@ test("ApplicationsToMonitor is described as a fixed list with start and quit onl
 });
 
 test("an initialised project on an older Spec Kit than the pinned one is treated as older", () => {
-  const reference = read("references", "spec-kit.md").replace(/\s+/g, " ");
-  assert.match(reference, /`speckit_version` is missing or older than Spec Kit 1\.5\.1/);
+  const raw = read("references", "spec-kit.md");
+  const pinned = /uv tool install specify-cli==(\d+\.\d+\.\d+)/.exec(raw)[1].replace(/\./g, "\\.");
+  const reference = raw.replace(/\s+/g, " ");
+  assert.match(reference, new RegExp(`\`speckit_version\` is missing or older than Spec Kit ${pinned}`));
   assert.match(reference, /SPECIFY_FEATURE` or the git branch name/);
   assert.match(reference, /commit first/i);
+  const step1 = read("steps", "01-specify.md").replace(/\s+/g, " ");
+  assert.match(step1, new RegExp(`\`speckit_version\` (?:is )?missing or older than Spec Kit ${pinned}[^.]*older Spec Kit[^.]*upgrad`));
+  assert.match(step1, /commit first/i);
+  assert.doesNotMatch(step1, /A repository with `\.specify\/init-options\.json` needs no init/);
 });
 
 test("SKILL.md's ground rule for writes matches the constitution", () => {
