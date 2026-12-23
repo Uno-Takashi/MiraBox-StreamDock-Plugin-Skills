@@ -107,6 +107,15 @@ metadata:
      `node -e "fetch('https://pypi.org/pypi/actionlint-py/json').then(r => r.json()).then(j => console.log(j.info.version))"`.
    - npm in `release.yml` (`npm install -g npm@<version>`): the latest is `npm view npm version`. Trusted
      publishing needs 11.5.1 or later; for a new major, read the changelog for publish and provenance changes.
+     The `publish` job's Node.js must satisfy the new npm's engines (`npm view npm@<version> engines`; npm 12
+     needs `^22.22.2 || ^24.15.0 || >=26.0.0`), and the commands the job runs (`npm ci --ignore-scripts`,
+     `npm pack`, `npm view <package>@<version> version`, `npm publish --provenance --access public`) must still
+     work: npm 12 rejects unknown flags and changed the `--json` output of `npm pack`, `npm publish` and
+     `npm view`. Try them with the new npm from a temporary prefix and a temporary HOME
+     (`npm install --prefix <tmp> npm@<version>`, then with `<tmp>/node_modules/.bin` first on `PATH`, since
+     `npm run` does not put the running npm there: `npm --version`, `npm publish --dry-run --provenance --access
+     public` and `node scripts/check-pack.mjs`). The `publish` job runs `npm run pack:check` with the npm it
+     publishes with. Update the version in docs/publishing.md as well.
    - The Python packages of the template and its tests: the exact pins in `test/template.test.mjs` (`WITH`)
      and the lower bounds in `<TPL>/pyproject.toml`. Find the latest of each
      (`node -e "fetch('https://pypi.org/pypi/<name>/json').then(r => r.json()).then(j => console.log(j.info.version))"`),

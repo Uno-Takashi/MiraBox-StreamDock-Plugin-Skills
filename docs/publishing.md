@@ -30,8 +30,9 @@ before each first submission.
 short-lived OIDC token, so no npm token is stored anywhere, and npm adds provenance on its own. What npm
 requires ([Trusted publishing](https://docs.npmjs.com/trusted-publishers)): npm CLI 11.5.1 or later and Node.js
 22.14.0 or later, a GitHub-hosted runner, `id-token: write` on the publishing job, a public repository and
-package (for provenance), and `repository.url` in package.json matching the repository exactly. Publishing from
-a computer always asks for two-factor authentication
+package (for provenance), and `repository.url` in package.json matching the repository exactly. The publishing
+job runs on Node.js 26 and installs npm 12.2.3 (npm 12 itself needs Node.js 22.22.2 or later in 22.x, 24.15.0 or
+later in 24.x, or 26 and later). Publishing from a computer always asks for two-factor authentication
 ([2FA for publishing](https://docs.npmjs.com/requiring-2fa-for-package-publishing-and-settings-modification)).
 Granular access tokens lose the right to publish new versions directly in January 2027
 ([About access tokens](https://docs.npmjs.com/about-access-tokens)), so this repository uses no token at all.

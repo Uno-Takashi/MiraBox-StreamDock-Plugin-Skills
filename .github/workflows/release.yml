@@ -39,8 +39,9 @@ jobs:
         with:
           node-version: "26"
           registry-url: https://registry.npmjs.org
-      - name: npm 11.21.3 (trusted publishing needs npm 11.5.1 or later)
-        run: npm install -g npm@11.21.3
+      # npm 12 runs on Node.js ^22.22.2, ^24.15.0 or 26 and later (its "engines"): keep node-version above in range.
+      - name: npm 12.2.3 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@12.2.3
       - name: The tag matches package.json
         run: |
           version="$(node -p "require('./package.json').version")"
@@ -51,6 +52,10 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
       # Install scripts are not needed to publish and must not run where the OIDC token can be requested.
       - run: npm ci --ignore-scripts
+      # The checks job lists the package contents with Node.js's bundled npm; list them again with the npm that
+      # packs and publishes here.
+      - name: npm package contents (with the npm that publishes)
+        run: npm --version && npm run pack:check
       - name: Release notes from CHANGELOG.md
         run: |
           awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 {found=1; next} found && /^## \[/ {exit} found' CHANGELOG.md > notes.md
