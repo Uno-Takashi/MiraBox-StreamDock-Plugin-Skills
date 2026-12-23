@@ -18,7 +18,7 @@ All notable changes to this project are documented in this file. The format is b
   checklist, tasks and analyze; steps 6 to 17 work through `tasks.md`; step 17 runs `speckit-converge`; the
   report links the Spec Kit documents. An initialised project is recognised by `.specify/init-options.json`
   (an older recorded `speckit_version` counts as an older Spec Kit), and before every Spec Kit command except
-  constitution and specify the git-ignored `.specify/feature.json` is made to name the feature folder (written
+  constitution and specify, the git-ignored `.specify/feature.json` is made to name the feature folder (written
   when missing or naming another folder) and checked with `check-prerequisites --json --paths-only`. Defects
   and code-only fixes update the existing feature folder and run analyze before the code changes; new
   behaviour gets a new one.

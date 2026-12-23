@@ -185,7 +185,7 @@ test("an initialised project is told apart from a by-hand layout, and every chec
   assert.match(reference, /`\.specify\/scripts\/` but no `init-options\.json`[^.]*older Spec Kit/);
   assert.match(reference, /\{"feature_directory": "specs\/<NNN-name>"\}/);
   assert.match(reference, /[Bb]efore every Spec Kit command except `speckit-constitution` and `speckit-specify`/);
-  assert.match(reference, /Always write the file/);
+  assert.match(reference, /Always use the file, not the environment variable/);
   assert.doesNotMatch(reference, /or set `SPECIFY_FEATURE_DIRECTORY/);
   assert.match(reference, /check-prerequisites\.sh --json --paths-only/);
   assert.match(reference, /check-prerequisites\.ps1 -Json -PathsOnly/);
@@ -212,7 +212,7 @@ test("an initialised project is told apart from a by-hand layout, and every chec
 test("defects and code-only fixes stay in the existing feature folder; new behaviour gets a new one", () => {
   const skill = read("SKILL.md").replace(/\s+/g, " ");
   assert.match(skill, /A new or changed behaviour .* new feature folder/);
-  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder: point `\.specify\/feature\.json` at that folder.*update its affected files.*run `speckit-analyze`, then work from the step the fix touches and finish with steps 13, 17 and 18/);
+  assert.match(skill, /A defect against the agreed spec, or a code-only fix, needs no new folder: point `\.specify\/feature\.json` at the feature folder whose spec it fixes.*update its files.*run `speckit-analyze`, then work from the step the fix touches and finish with steps 13, 17 and 18/);
   const activeFeature = read("references", "spec-kit.md").replace(/\s+/g, " ");
   assert.match(activeFeature, /when it is missing or names another folder/);
   assert.match(activeFeature, /after a later feature it names the newest folder/);

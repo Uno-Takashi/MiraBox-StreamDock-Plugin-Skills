@@ -99,7 +99,7 @@ name the folder you work on: write it when it is missing or names another folder
 {"feature_directory": "specs/<NNN-name>"}
 ```
 
-Always write the file: an environment variable such as `SPECIFY_FEATURE_DIRECTORY` does not survive from one of
+Always use the file, not the environment variable: `SPECIFY_FEATURE_DIRECTORY` does not survive from one of
 the agent's shell calls to the next. Never run `speckit-specify` to fix it: it creates a second feature folder
 (`002-...`). Confirm that `FEATURE_DIR` in the output names the folder (these forms do not require `plan.md`,
 so they work before `speckit-plan`):
