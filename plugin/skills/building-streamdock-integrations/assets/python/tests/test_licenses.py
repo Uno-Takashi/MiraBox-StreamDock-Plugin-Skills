@@ -424,14 +424,75 @@ def test_libraries_linked_into_python_follow_what_is_built_in_or_bundled(world, 
 # --- Windows and macOS builds --------------------------------------------------------------------------------------
 
 # sys.builtin_module_names of uv's CPython 3.12.16 for Windows (x86_64)
-WINDOWS_BUILTINS = (
-    "_abc _ast _bisect _blake2 _codecs _codecs_cn _codecs_hk _codecs_iso2022 _codecs_jp _codecs_kr _codecs_tw "
-    "_collections _contextvars _csv _datetime _functools _heapq _imp _io _json _locale _lsprof _md5 _multibytecodec "
-    "_opcode _operator _pickle _random _sha1 _sha2 _sha3 _signal _sre _stat _statistics _string _struct _symtable "
-    "_thread _tokenize _tracemalloc _typing _warnings _weakref _winapi _xxinterpchannels _xxsubinterpreters array "
-    "atexit audioop binascii builtins cmath errno faulthandler gc itertools marshal math mmap msvcrt nt sys time "
-    "winreg xxsubtype zlib"
-).split()
+WINDOWS_BUILTINS = [
+    "_abc",
+    "_ast",
+    "_bisect",
+    "_blake2",
+    "_codecs",
+    "_codecs_cn",
+    "_codecs_hk",
+    "_codecs_iso2022",
+    "_codecs_jp",
+    "_codecs_kr",
+    "_codecs_tw",
+    "_collections",
+    "_contextvars",
+    "_csv",
+    "_datetime",
+    "_functools",
+    "_heapq",
+    "_imp",
+    "_io",
+    "_json",
+    "_locale",
+    "_lsprof",
+    "_md5",
+    "_multibytecodec",
+    "_opcode",
+    "_operator",
+    "_pickle",
+    "_random",
+    "_sha1",
+    "_sha2",
+    "_sha3",
+    "_signal",
+    "_sre",
+    "_stat",
+    "_statistics",
+    "_string",
+    "_struct",
+    "_symtable",
+    "_thread",
+    "_tokenize",
+    "_tracemalloc",
+    "_typing",
+    "_warnings",
+    "_weakref",
+    "_winapi",
+    "_xxinterpchannels",
+    "_xxsubinterpreters",
+    "array",
+    "atexit",
+    "audioop",
+    "binascii",
+    "builtins",
+    "cmath",
+    "errno",
+    "faulthandler",
+    "gc",
+    "itertools",
+    "marshal",
+    "math",
+    "mmap",
+    "msvcrt",
+    "nt",
+    "sys",
+    "time",
+    "winreg",
+    "xxsubtype",
+    "zlib",
+]
 PYTHON_PARTS = {"Python", "HACL*", "XZ Utils (liblzma)", "bzip2", BOOTLOADER}
 
 
