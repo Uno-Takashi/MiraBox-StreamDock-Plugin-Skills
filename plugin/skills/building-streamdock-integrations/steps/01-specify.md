@@ -17,9 +17,11 @@ in one call) only for what is missing and matters:
 - Per control: what it shows, what a key press does, what a knob turn and a knob press do.
 - Anything the user must never risk (for example "never change the thermostat schedule").
 - Spec Kit, if the repository has no `.specify/init-options.json`: install it, use the user's own install, or
-  write the layout by hand (the three choices in the reference). `.specify/scripts/` without that file, or an
-  `init-options.json` whose `speckit_version` is missing or older than Spec Kit 1.5.1, is an older Spec Kit:
-  ask about upgrading it instead, commit first (reference, "Is Spec Kit there already?").
+  write the layout by hand (the three choices in the reference). `.specify/scripts/` without that file is an
+  older Spec Kit: ask about upgrading it instead, commit first (reference, "Is Spec Kit there already?").
+- If `.specify/init-options.json` exists but its `speckit_version` is missing or older than Spec Kit 1.5.1, it
+  is an older Spec Kit too: ask about upgrading it, commit first. Compare major, minor and patch as numbers:
+  1.10.0 is newer than 1.9.2.
 
 Pick sensible defaults for everything else and state them in the spec's Assumptions.
 

@@ -29,7 +29,7 @@ the package's bundled files) and the layout below were tried with that version i
   Spec Kit 1.5.1 or newer, do not run `specify init` again; set the active feature (below) before the next
   command. If `speckit_version` is missing or older than Spec Kit 1.5.1, treat it as the older case below:
   init-options.json is older than `feature.json`, and older scripts find the feature by `SPECIFY_FEATURE` or
-  the git branch name.
+  the git branch name. Compare major, minor and patch as numbers: 1.10.0 is newer than 1.9.2.
 - `.specify/scripts/` but no `init-options.json` (or an older `speckit_version`): an older Spec Kit initialised
   the project. Ask whether to upgrade it (commit first, then `specify init --here --force ...` with this
   version, as Spec Kit's upgrade guide describes) or to keep it and follow its own command skills; do not

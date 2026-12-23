@@ -333,6 +333,8 @@ test("an initialised project on an older Spec Kit than the pinned one is treated
   assert.match(step1, new RegExp(`\`speckit_version\` (?:is )?missing or older than Spec Kit ${pinned}[^.]*older Spec Kit[^.]*upgrad`));
   assert.match(step1, /commit first/i);
   assert.doesNotMatch(step1, /A repository with `\.specify\/init-options\.json` needs no init/);
+  assert.match(read("steps", "01-specify.md"), /^- If `\.specify\/init-options\.json` exists but its `speckit_version` is missing or older/m);
+  for (const text of [reference, step1]) assert.match(text, /[Cc]ompare major, minor and patch as numbers: 1\.10\.0 is newer than 1\.9\.2/);
 });
 
 test("SKILL.md's ground rule for writes matches the constitution", () => {
