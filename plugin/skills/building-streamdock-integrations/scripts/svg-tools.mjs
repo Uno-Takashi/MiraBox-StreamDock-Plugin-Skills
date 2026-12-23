@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // SVG design helpers for MiraBox Stream Dock plugins: lint icons, make colour treatments and control-bar
 // mockups, build preview sheets (HTML and SVG, PNG with the optional renderer) and render PNGs.
-// Node.js 24+, standard library only. PNG output needs the optional @resvg/resvg-js; this script never downloads
-// or installs anything and makes no network requests.
+// Node.js 24+, standard library only. PNG output needs the optional @resvg/resvg-js, or a Chrome, Chromium or Edge
+// already installed (--browser); this script never downloads or installs anything and makes no network requests.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { pngSize } from "./lib/images.mjs";
 
 const RESVG_PACKAGE = "@resvg/resvg-js";
 const RESVG_VERSION = "2.6.2";
@@ -24,16 +26,19 @@ Commands:
       references. Warnings: colours other than currentColor (unless --allow-colour), strokes under 6 px at
       144 px, a viewBox other than 0 0 144 144, filters, text. Margins and looks need your own eyes.
   treat <icon.svg> --treatment <name|all> --out <dir> [--accent #hex] [--accent2 #hex] [--size key|knob|WxH]
+        [--name base]
       Colour treatments of a monochrome icon: mono, flat, duotone, gradient, pastel, neon, off ("all" = every
-      one but off). Parts with class="accent" take the second colour.
+      one but off). Parts with class="accent" take the second colour. Writes <base>-<treatment>.svg; the base is
+      the icon's file name unless --name gives another.
   mockup <template.svg> --states <states.json> --out <dir>
       Fill a control-bar (176x112) or key-face (144x144) template's {{placeholders}} for every theme and state
       in the states file. Values are inserted as text (XML-escaped); {{#flag}}...{{/flag}} sections switch on
       per state ("flags") or per theme (a theme's "flags").
   sheet <files or folders...> --out <dir> [--size key|knob|WxH] [--columns n] [--title text] [--png]
+        [--browser path [--work dir]]
       Preview sheet: sheet.html (any browser) and sheet.svg, plus sheet.png with --png. Cells are labelled
       A, B, C... with the file name, in file-name order; labels.json maps letters to files.
-  export --plugin-dir <folder>.sdPlugin <design/final> [--color #hex] [--dry-run]
+  export --plugin-dir <folder>.sdPlugin <design/final> [--color #hex] [--dry-run] [--browser path [--work dir]]
       Render the chosen SVGs into the plugin folder: <name>.svg becomes the manifest image named <name> (plugin
       icon 144x144, category icon 56x56, action icons 72x72, state images 144x144, or 176x112 for knob-only
       actions); other SVGs become static/img/<name>.png (176x112 when the name starts with "knob", else 144x144).
@@ -41,15 +46,21 @@ Commands:
       logo as plugin, category and action icon) is exported once, at the largest, with a warning: give each use
       its own file.
   png <files...> (--out <file.png> | --out-dir <dir>) [--size key|knob|WxH | --width w --height h] [--color #hex]
+        [--browser path [--work dir]]
       Render SVG to PNG at an exact size. currentColor is drawn white (or --color) unless the SVG sets color.
   renderer
       Say whether the optional PNG renderer is available.
 
 Sizes: key = 144x144 (key face, state images, plugin icon), knob = 176x112 (one N4 Pro control-bar segment).
 
-PNG output (png, sheet --png) needs the npm package ${RESVG_PACKAGE} at version ${RESVG_VERSION}. This script never
-downloads or installs anything: it loads that exact version only from the folder in SVG_TOOLS_RESVG_DIR or from
+PNG output (png, sheet --png, export) needs the npm package ${RESVG_PACKAGE} at version ${RESVG_VERSION}. This script
+never downloads or installs anything: it loads that exact version only from the folder in SVG_TOOLS_RESVG_DIR or from
 ${defaultCacheDir()} (each holding node_modules). Everything else works without it.
+
+--browser <path> renders the PNGs with an installed Chrome, Chromium or Edge in headless mode instead: each picture is
+a page of exactly its size on a transparent background, shot with a profile of its own, and checked for its size.
+The pages are written to a new folder inside --work (default: the system's temporary folder), removed afterwards.
+From WSL, a Windows browser (a path ending in .exe) needs --work on a Windows drive (/mnt/c/...).
 
 Exit codes: 0 ok, 1 problems found, 2 usage error, 3 PNG renderer missing.`;
 
@@ -387,9 +398,12 @@ function round(n) {
 }
 
 function commandTreat(args) {
-  const options = parseOptions(args, { treatment: "value", out: "value", accent: "value", accent2: "value", size: "value" });
+  const options = parseOptions(args, { treatment: "value", out: "value", accent: "value", accent2: "value", size: "value", name: "value" });
   if (options._.length !== 1) throw new UsageError("treat takes one icon file");
   if (!options.out) throw new UsageError("treat needs --out <dir>");
+  if (options.name !== undefined && !/^[A-Za-z0-9][\w.-]*$/.test(options.name)) {
+    throw new UsageError(`--name takes a file name without a folder or extension (letters, digits, . _ -), got ${options.name}`);
+  }
   const treatments = !options.treatment || options.treatment === "all" ? TREATMENTS.filter((t) => t !== "off") : options.treatment.split(",");
   const file = options._[0];
   const text = readFileSync(file, "utf8");
@@ -397,7 +411,7 @@ function commandTreat(args) {
   if (options.accent) hexToRgb(options.accent);
   if (options.accent2) hexToRgb(options.accent2);
   mkdirSync(options.out, { recursive: true });
-  const name = basename(file, extname(file));
+  const name = options.name ?? basename(file, extname(file));
   for (const treatment of treatments) {
     const out = join(options.out, `${name}-${treatment}.svg`);
     writeFileSync(out, treatSvg(text, treatment, { accent: options.accent, accent2: options.accent2, size }));
@@ -645,7 +659,7 @@ ${cells.join("\n")}
 }
 
 async function commandSheet(args) {
-  const options = parseOptions(args, { out: "value", size: "value", columns: "value", title: "value", png: "flag" });
+  const options = parseOptions(args, { out: "value", size: "value", columns: "value", title: "value", png: "flag", ...BROWSER_OPTIONS });
   if (!options.out) throw new UsageError("sheet needs --out <dir>");
   const files = svgFiles(options._);
   const size = parseSize(options.size, [144, 144]);
@@ -657,11 +671,13 @@ async function commandSheet(args) {
   for (const { label, file } of sheet.labels) console.log(`${label}\t${file}`);
   console.log(`wrote ${join(options.out, "sheet.html")} and sheet.svg`);
   if (options.png) {
-    const resvg = loadResvg();
-    if (!resvg) return rendererMissing();
-    writeFileSync(join(options.out, "sheet.png"), renderPng(resvg, sheet.svg));
+    const { width, height } = parseSvg(sheet.svg).attrs;
+    const written = withRenderer(options, (renderer) => {
+      writeFileSync(join(options.out, "sheet.png"), renderer.png(sheet.svg, [Number(width), Number(height)]));
+    });
+    if (written !== 0) return written;
     console.log(`wrote ${join(options.out, "sheet.png")}`);
-  }
+  } else if (options.browser || options.work) throw new UsageError("--browser and --work go with --png");
   return 0;
 }
 
@@ -702,7 +718,8 @@ function rendererMissing() {
   console.error(
     `The optional PNG renderer ${RESVG_PACKAGE} ${RESVG_VERSION} was not found in: ${rendererPlaces().join(", ")}\n` +
       "The HTML and SVG outputs work without it. Ask the user whether to install it; step 3 of the skill gives the\n" +
-      `command, which installs it into ${defaultCacheDir()}.`,
+      `command, which installs it into ${defaultCacheDir()}. Or pass --browser <path> to render with an installed\n` +
+      "Chrome, Chromium or Edge in headless mode.",
   );
   return 3;
 }
@@ -713,20 +730,132 @@ function renderPng(resvg, svgText, width) {
   return new resvg.Resvg(svgText, options).render().asPng();
 }
 
-/** Render one SVG text to a PNG buffer of exactly width x height (the SVG is placed to fit, centred). */
-export function svgToPng(resvg, svgText, [width, height], colour = "#ffffff") {
+/** One SVG text placed to fit, centred, in a document of exactly width x height; currentColor drawn in `colour`. */
+function wrapSvg(svgText, [width, height], colour = "#ffffff") {
   const svg = parseSvg(svgText);
   if (!svg?.viewBox) throw new UsageError("the SVG needs a viewBox");
   const [vx, vy, vw, vh] = svg.viewBox;
   const scale = Math.min(width / vw, height / vh);
-  const wrapped =
+  return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">` +
-    `<svg x="${round((width - vw * scale) / 2)}" y="${round((height - vh * scale) / 2)}" width="${round(vw * scale)}" height="${round(vh * scale)}" viewBox="${vx} ${vy} ${vw} ${vh}"${presentationAttrs(svg.attrs)}${defaultColour(svg.attrs, colour)}>${svg.inner}</svg></svg>`;
-  return renderPng(resvg, wrapped, width);
+    `<svg x="${round((width - vw * scale) / 2)}" y="${round((height - vh * scale) / 2)}" width="${round(vw * scale)}" height="${round(vh * scale)}" viewBox="${vx} ${vy} ${vw} ${vh}"${presentationAttrs(svg.attrs)}${defaultColour(svg.attrs, colour)}>${svg.inner}</svg></svg>`
+  );
+}
+
+/** Render one SVG text to a PNG buffer of exactly width x height (the SVG is placed to fit, centred). */
+export function svgToPng(resvg, svgText, size, colour = "#ffffff") {
+  return renderPng(resvg, wrapSvg(svgText, size, colour), size[0]);
+}
+
+const BROWSER_OPTIONS = { browser: "value", work: "value" };
+
+/**
+ * Run `body(renderer)` with the PNG renderer the options ask for, then clean up. A renderer has
+ * png(svgText, [width, height]) -> PNG buffer of exactly that size, for an SVG document of that size. Returns the
+ * exit code: 0, or 3 when no renderer is available.
+ */
+function withRenderer(options, body) {
+  if (options.work && !options.browser) throw new UsageError("--work goes with --browser");
+  if (options.browser) {
+    const renderer = browserRenderer(options.browser, options.work);
+    try {
+      body(renderer);
+    } finally {
+      renderer.close();
+    }
+    return 0;
+  }
+  const resvg = loadResvg();
+  if (!resvg) return rendererMissing();
+  body({ png: (svgText, [width]) => renderPng(resvg, svgText, width) });
+  return 0;
+}
+
+/** A Windows path for a WSL path, through wslpath (throws a usage error when there is none). */
+function wslWindowsPath(path) {
+  const result = spawnSync("wslpath", ["-w", path], { encoding: "utf8" });
+  if (result.error || result.status !== 0) {
+    throw new UsageError(`a Windows browser needs WSL's wslpath to translate ${path}, and it failed: ${(result.error?.message ?? result.stderr).trim()}`);
+  }
+  return result.stdout.trim();
+}
+
+/** A file: URL for a page, as the browser sees it (a Windows path when the browser runs on Windows from WSL). */
+function pageUrl(path, windowsPath) {
+  if (!windowsPath) return pathToFileURL(path).href;
+  const [drive, ...rest] = windowsPath.replace(/\\/g, "/").split("/");
+  return `file:///${drive}/${rest.map(encodeURIComponent).join("/")}`;
+}
+
+/**
+ * Renders PNGs with a headless Chrome, Chromium or Edge: each picture is a page of exactly its size on a transparent
+ * background, shot with a profile of its own (a shared profile made parallel shots fail without a message), and its
+ * size is checked. Everything is written into one new folder inside `work` (default: the temporary folder), which
+ * close() removes.
+ */
+function browserRenderer(browser, work) {
+  if (!existsSync(browser) || statSync(browser).isDirectory()) throw new UsageError(`--browser: ${browser} is not a file`);
+  const windows = process.platform === "linux" && /\.exe$/i.test(browser); // a Windows browser started from WSL
+  if (windows && !work) {
+    throw new UsageError("a Windows browser started from WSL needs --work <a folder on a Windows drive, for example /mnt/c/Users/<you>/AppData/Local/Temp>");
+  }
+  if (work) mkdirSync(work, { recursive: true });
+  const root = mkdtempSync(join(work ?? tmpdir(), "svg-tools-"));
+  const close = () => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const forBrowser = (path) => (windows ? wslWindowsPath(path) : path);
+  try {
+    if (windows && forBrowser(root).startsWith("\\\\")) {
+      throw new UsageError(`--work must be on a Windows drive (/mnt/<letter>/...), where the Windows browser can write: ${work} is not`);
+    }
+  } catch (e) {
+    close();
+    throw e;
+  }
+  let count = 0;
+  return {
+    png(svgText, [width, height]) {
+      const dir = join(root, String(count++));
+      mkdirSync(dir);
+      const image = join(dir, "image.svg");
+      const page = join(dir, "page.html");
+      const shot = join(dir, "shot.png");
+      writeFileSync(image, svgText);
+      writeFileSync(
+        page,
+        `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}img{display:block}</style></head>` +
+          `<body><img src="image.svg" width="${width}" height="${height}" alt=""></body></html>\n`,
+      );
+      const args = [
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--force-device-scale-factor=1",
+        "--default-background-color=00000000",
+        `--user-data-dir=${forBrowser(join(dir, "profile"))}`,
+        `--window-size=${width},${height}`,
+        `--screenshot=${forBrowser(shot)}`,
+        pageUrl(page, windows ? forBrowser(page) : null),
+      ];
+      const result = spawnSync(browser, args, { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"], timeout: 120_000 });
+      if (result.error) throw new Error(`the browser did not run: ${result.error.message}`);
+      if (!existsSync(shot)) {
+        const said = (result.stderr ?? "").trim().split("\n").pop();
+        throw new Error(`the browser wrote no screenshot (exit status ${result.status}${said ? `: ${said}` : ""})`);
+      }
+      const bytes = readFileSync(shot);
+      const size = pngSize(bytes);
+      if (!size) throw new Error("the browser's screenshot is not a PNG");
+      if (size.width !== width || size.height !== height) {
+        throw new Error(`the browser wrote a ${size.width}x${size.height} picture, not ${width}x${height} (display scaling?)`);
+      }
+      return bytes;
+    },
+    close,
+  };
 }
 
 function commandPng(args) {
-  const options = parseOptions(args, { out: "value", "out-dir": "value", size: "value", width: "value", height: "value", color: "value" });
+  const options = parseOptions(args, { out: "value", "out-dir": "value", size: "value", width: "value", height: "value", color: "value", ...BROWSER_OPTIONS });
   if (options.color) hexToRgb(options.color);
   const files = svgFiles(options._);
   let size;
@@ -737,16 +866,16 @@ function commandPng(args) {
   } else size = parseSize(options.size, [144, 144]);
   if (options.out && files.length !== 1) throw new UsageError("--out takes one input file; use --out-dir for several");
   if (!options.out && !options["out-dir"]) throw new UsageError("png needs --out <file.png> or --out-dir <dir>");
-  const resvg = loadResvg();
-  if (!resvg) return rendererMissing();
-  if (options["out-dir"]) mkdirSync(options["out-dir"], { recursive: true });
-  for (const file of files) {
-    const out = options.out ?? join(options["out-dir"], `${basename(file, extname(file))}.png`);
-    if (options.out) mkdirSync(dirname(resolve(out)), { recursive: true });
-    writeFileSync(out, svgToPng(resvg, readFileSync(file, "utf8"), size, options.color ?? "#ffffff"));
-    console.log(`${out} ${size[0]}x${size[1]}`);
-  }
-  return 0;
+  return withRenderer(options, (renderer) => {
+    if (options["out-dir"]) mkdirSync(options["out-dir"], { recursive: true });
+    for (const file of files) {
+      const out = options.out ?? join(options["out-dir"], `${basename(file, extname(file))}.png`);
+      const png = renderer.png(wrapSvg(readFileSync(file, "utf8"), size, options.color ?? "#ffffff"), size);
+      if (options.out) mkdirSync(dirname(resolve(out)), { recursive: true });
+      writeFileSync(out, png);
+      console.log(`${out} ${size[0]}x${size[1]}`);
+    }
+  });
 }
 
 /**
@@ -804,7 +933,7 @@ export function exportPlan(pluginDir, finalDir) {
 }
 
 function commandExport(args) {
-  const options = parseOptions(args, { "plugin-dir": "value", color: "value", "dry-run": "flag" });
+  const options = parseOptions(args, { "plugin-dir": "value", color: "value", "dry-run": "flag", ...BROWSER_OPTIONS });
   if (!options["plugin-dir"] || options._.length !== 1) throw new UsageError("export needs --plugin-dir <folder>.sdPlugin and the folder of chosen SVGs");
   if (options.color) hexToRgb(options.color);
   const { jobs, missing, conflicts } = exportPlan(options["plugin-dir"], options._[0]);
@@ -822,14 +951,14 @@ function commandExport(args) {
     return 0;
   }
   if (jobs.length === 0) return 0;
-  const resvg = loadResvg();
-  if (!resvg) return rendererMissing();
-  for (const j of jobs) {
-    mkdirSync(dirname(j.png), { recursive: true });
-    writeFileSync(j.png, svgToPng(resvg, readFileSync(j.svg, "utf8"), j.size, options.color ?? "#ffffff"));
-    console.log(`wrote: ${j.png} ${j.size[0]}x${j.size[1]} from ${j.svg}`);
-  }
-  return 0;
+  return withRenderer(options, (renderer) => {
+    for (const j of jobs) {
+      const png = renderer.png(wrapSvg(readFileSync(j.svg, "utf8"), j.size, options.color ?? "#ffffff"), j.size);
+      mkdirSync(dirname(j.png), { recursive: true });
+      writeFileSync(j.png, png);
+      console.log(`wrote: ${j.png} ${j.size[0]}x${j.size[1]} from ${j.svg}`);
+    }
+  });
 }
 
 function commandRenderer() {

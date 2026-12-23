@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { pngFileSize } from "../plugin/skills/building-streamdock-integrations/scripts/lib/images.mjs";
 import {
@@ -297,4 +298,130 @@ test("sheet: titles fit narrow sheets too", (t) => {
   const room = 72 + 32 - 32;
   assert.ok(sheet.titleLines.every((line) => line.length * 18 <= room), sheet.titleLines.join(" | "));
   assert.equal(sheet.titleLines.join("").replace(/ /g, ""), "Iconsround1");
+});
+
+// A stand-in for Chrome: records its arguments, checks the page it was given, and writes a PNG of the window's size
+// (or of twice the size, or none at all, to test the checks). A script cannot stand in for an .exe on Windows.
+function fakeBrowser(dir, mode = "ok") {
+  const file = join(dir, `fake-browser-${mode}.mjs`);
+  const images = pathToFileURL(join(SCRIPTS, "lib", "images.mjs")).href;
+  writeFileSync(
+    file,
+    `#!/usr/bin/env node
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { solidPng } from ${JSON.stringify(images)};
+const args = process.argv.slice(2);
+const flag = (name) => args.find((a) => a.startsWith(name + "="))?.slice(name.length + 1);
+appendFileSync(join(dirname(fileURLToPath(import.meta.url)), "calls.jsonl"), JSON.stringify(args) + "\\n");
+const page = fileURLToPath(args.at(-1));
+const src = /<img src="([^"]+)"/.exec(readFileSync(page, "utf8"))[1];
+if (!existsSync(join(dirname(page), src))) process.exit(5);
+const [w, h] = flag("--window-size").split(",").map(Number);
+if (${JSON.stringify(mode)} === "none") process.exit(0);
+const k = ${JSON.stringify(mode)} === "scaled" ? 2 : 1;
+writeFileSync(flag("--screenshot"), solidPng(w * k, h * k, [255, 255, 255, 0]));
+`,
+  );
+  chmodSync(file, 0o755);
+  return file;
+}
+
+const noBrowserScript = process.platform === "win32" && "a script cannot stand in for the browser on Windows";
+
+function bareEnv(dir) {
+  return { ...process.env, SVG_TOOLS_RESVG_DIR: dir, XDG_CACHE_HOME: dir, LOCALAPPDATA: dir, HOME: dir, USERPROFILE: dir, TMPDIR: dir };
+}
+
+test("--browser: export renders each chosen icon in a headless browser at the manifest's sizes, then cleans up", { skip: noBrowserScript }, (t) => {
+  const dir = tempDir(t);
+  const browser = fakeBrowser(dir);
+  const plugin = join(dir, "com.example.light.sdPlugin");
+  mkdirSync(join(plugin, "static", "img"), { recursive: true });
+  writeFileSync(join(plugin, "manifest.json"), readFileSync(join(SCRIPTS, "..", "assets", "manifest.json")));
+  const final = join(dir, "final");
+  mkdirSync(final);
+  for (const name of ["plugin", "icon-toggle", "knob"]) writeFileSync(join(final, `${name}.svg`), ICON);
+  const tmp = join(dir, "tmp");
+  mkdirSync(tmp);
+  const result = runNode(TOOL, ["export", "--browser", browser, "--plugin-dir", plugin, final], { env: { ...bareEnv(dir), TMPDIR: tmp } });
+  assert.equal(result.status, 0, result.stderr);
+  const size = (name) => pngFileSize(join(plugin, "static", "img", name));
+  assert.deepEqual(size("plugin.png"), { width: 144, height: 144 });
+  assert.deepEqual(size("icon-toggle.png"), { width: 72, height: 72 });
+  assert.deepEqual(size("knob.png"), { width: 176, height: 112 });
+  const calls = readFileSync(join(dir, "calls.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(calls.length, 3);
+  for (const args of calls) {
+    for (const flag of ["--headless=new", "--default-background-color=00000000", "--force-device-scale-factor=1", "--hide-scrollbars"]) {
+      assert.ok(args.includes(flag), `${flag} in ${args.join(" ")}`);
+    }
+  }
+  const profiles = calls.map((args) => args.find((a) => a.startsWith("--user-data-dir=")));
+  assert.equal(new Set(profiles).size, 3, "a profile of its own for every run");
+  assert.deepEqual(readdirSync(tmp), [], "the temporary work folder is removed");
+  // A work folder given with --work is kept, and only what the run made inside it is removed.
+  const work = join(dir, "work");
+  mkdirSync(work);
+  writeFileSync(join(work, "keep.txt"), "mine");
+  const again = runNode(TOOL, ["export", "--browser", browser, "--work", work, "--plugin-dir", plugin, final], { env: bareEnv(dir) });
+  assert.equal(again.status, 0, again.stderr);
+  assert.deepEqual(readdirSync(work), ["keep.txt"]);
+});
+
+test("--browser: a picture of the wrong size, no picture or no browser fails", { skip: noBrowserScript }, (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  const work = join(dir, "work");
+  for (const [mode, message] of [["scaled", /288x288.*not 144x144/], ["none", /wrote no screenshot/]]) {
+    const result = runNode(TOOL, ["png", "--browser", fakeBrowser(dir, mode), "--work", work, "--out", join(dir, `${mode}.png`), join(dir, "i.svg")], { env: bareEnv(dir) });
+    assert.equal(result.status, 1, `${mode}: ${result.stderr}`);
+    assert.match(result.stderr, message);
+    assert.ok(!existsSync(join(dir, `${mode}.png`)), "nothing written");
+    assert.deepEqual(readdirSync(work), [], "nothing left in the work folder");
+  }
+  const missing = runNode(TOOL, ["png", "--browser", join(dir, "no-such-browser"), "--out", join(dir, "x.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /--browser/);
+});
+
+test("--browser: png and sheet --png use it too, at their exact sizes", { skip: noBrowserScript }, (t) => {
+  const dir = tempDir(t);
+  const browser = fakeBrowser(dir);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  const png = runNode(TOOL, ["png", "--browser", browser, "--size", "knob", "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(png.status, 0, png.stderr);
+  assert.deepEqual(pngFileSize(join(dir, "i.png")), { width: 176, height: 112 });
+  const sheet = runNode(TOOL, ["sheet", "--png", "--browser", browser, "--title", "Round 1", "--out", join(dir, "sheet"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(sheet.status, 0, sheet.stderr);
+  const svg = readFileSync(join(dir, "sheet", "sheet.svg"), "utf8");
+  const [, width, height] = /<svg[^>]* width="(\d+)" height="(\d+)"/.exec(svg);
+  assert.deepEqual(pngFileSize(join(dir, "sheet", "sheet.png")), { width: Number(width), height: Number(height) });
+});
+
+test("--browser: a Windows browser started from WSL needs --work on a Windows drive", { skip: process.platform !== "linux" && "WSL runs Linux" }, (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "i.svg"), ICON);
+  const exe = join(dir, "chrome.exe");
+  writeFileSync(exe, "");
+  const noWork = runNode(TOOL, ["png", "--browser", exe, "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(noWork.status, 2);
+  assert.match(noWork.stderr, /--work/);
+  // A Linux folder is not on a Windows drive (inside WSL wslpath says so; elsewhere there is no wslpath at all).
+  const linuxWork = runNode(TOOL, ["png", "--browser", exe, "--work", join(dir, "work"), "--out", join(dir, "i.png"), join(dir, "i.svg")], { env: bareEnv(dir) });
+  assert.equal(linuxWork.status, 2);
+  assert.match(linuxWork.stderr, /Windows drive|wslpath/);
+  assert.ok(!existsSync(join(dir, "i.png")));
+});
+
+test("treat --name sets the base of the output file names", (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, "rounded-plug-on.svg"), ICON);
+  const result = runNode(TOOL, ["treat", join(dir, "rounded-plug-on.svg"), "--treatment", "flat,off", "--name", "key-on", "--out", join(dir, "out")]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(join(dir, "out")).sort(), ["key-on-flat.svg", "key-on-off.svg"]);
+  const bad = runNode(TOOL, ["treat", join(dir, "rounded-plug-on.svg"), "--name", "../escape", "--out", join(dir, "out")]);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /--name/);
 });
