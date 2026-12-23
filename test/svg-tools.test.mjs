@@ -531,7 +531,7 @@ function filteredPng(width, height, pixel, filters) {
   return Buffer.concat([signature, chunk("IHDR", ihdr), chunk("IDAT", deflateSync(Buffer.concat(rows))), chunk("IEND", Buffer.alloc(0))]);
 }
 
-test("pngAllTransparent decodes every PNG filter type", () => {
+test("pngAllTransparent reads PNGs written with every filter type", () => {
   const [width, height] = [7, 6];
   // Colours vary everywhere, so every filter has something to predict; alpha is 0 except where `drawn` says.
   const picture = (drawn) => (x, y) => [(x * 37 + y * 11) & 0xff, (x * 5 + y * 101) & 0xff, (x * y * 13) & 0xff, drawn(x, y) ? 1 : 0];
@@ -575,10 +575,16 @@ const REAL_BROWSERS = {
 };
 const realBrowser = (REAL_BROWSERS[process.platform] ?? []).find((path) => existsSync(path));
 
-test("--browser with a real Chrome (CI only)", { skip: (!process.env.CI && "CI only") || (!realBrowser && "no Chrome at the usual path"), timeout: 300_000 }, (t) => {
+test("--browser with a real Chrome (CI only)", { skip: !process.env.CI && "CI only" }, (t) => {
+  // GitHub's runner images have Chrome at the usual path: a missing one fails rather than skipping the coverage.
+  if (!realBrowser) {
+    if (process.env.GITHUB_ACTIONS) assert.fail(`no Chrome at ${(REAL_BROWSERS[process.platform] ?? []).join(" or ")}`);
+    return t.skip("no Chrome at the usual path");
+  }
   const dir = tempDir(t);
   writeFileSync(join(dir, "i.svg"), ICON);
-  const env = bareEnv(dir);
+  // The system's temporary folder, not the test's: on macOS Chrome's lock socket must fit a 103-character path.
+  const env = { ...bareEnv(dir), TMPDIR: process.env.TMPDIR };
   const good = runNode(TOOL, ["png", "--browser", realBrowser, "--size", "knob", "--out", join(dir, "i.png"), join(dir, "i.svg")], { env, timeout: 240_000 });
   assert.equal(good.status, 0, good.stderr);
   const png = readFileSync(join(dir, "i.png"));

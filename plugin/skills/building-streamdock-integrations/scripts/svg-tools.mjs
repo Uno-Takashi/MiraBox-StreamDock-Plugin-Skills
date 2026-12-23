@@ -809,7 +809,7 @@ function browserProgram(path) {
   } catch {
     // no Info.plist, or not a text one
   }
-  if (named && existsSync(join(inside, named))) return join(inside, named);
+  if (named && !/[\\/]/.test(named) && named !== ".." && existsSync(join(inside, named))) return join(inside, named);
   const programs = existsSync(inside) ? readdirSync(inside).filter((f) => !f.startsWith(".") && statSync(join(inside, f)).isFile()) : [];
   if (programs.length === 1) return join(inside, programs[0]);
   throw new UsageError(`--browser: ${path} is a folder; name the browser's program${existsSync(inside) ? ` in ${inside}` : ""}`);
