@@ -346,7 +346,8 @@ function withPinned(args) {
   const tokens = args.trim().split(/\s+/).filter(Boolean);
   for (let i = 0; i < tokens.length; i++) {
     let [flag, inline] = tokens[i].split(/=(.*)/s);
-    if (/^-w[^=-]/.test(tokens[i])) [flag, inline] = ["-w", tokens[i].slice(2)]; // -wrich is --with rich
+    const group = /^-[qvnU]*w(.*)$/.exec(tokens[i]); // -w, -wrich, -qw, -qwrich: uv reads them as --with
+    if (group) [flag, inline] = ["-w", group[1] || undefined];
     if (flag !== "--with" && flag !== "-w") continue;
     const value = inline ?? tokens[++i] ?? "";
     if (!value.split(",").every((p) => /==\d+\.\d+\.\d+$/.test(p))) return false;
@@ -366,9 +367,13 @@ function uvRunOptions(args) {
     const token = tokens[i];
     if (token === "--" || !token.startsWith("-")) break;
     out.push(token);
-    const attached = token.includes("=") || /^-[^-]./.test(token); // --opt=value, -wrich, -Ck=v
-    const flag = UV_RUN_FLAGS.has(token) || /^-[qv]+$/.test(token);
-    if (!attached && !flag && i + 1 < tokens.length) out.push(tokens[++i]);
+    let takesValue;
+    if (token.includes("=")) takesValue = false; // --opt=value, -Ck=v
+    else if (/^-[qvnU]*w$/.test(token)) takesValue = true; // -w, -qw: the next word is the package
+    else if (/^-[a-zA-Z]{2,}/.test(token)) takesValue = false; // -wrich, -qq, -p3.12: value or flags attached
+    else takesValue = !UV_RUN_FLAGS.has(token);
+    // uv never takes a word starting with "-" as an option's value.
+    if (takesValue && i + 1 < tokens.length && !tokens[i + 1].startsWith("-")) out.push(tokens[++i]);
   }
   return out.join(" ");
 }
@@ -385,7 +390,11 @@ const UV_RUN_FLAGS = new Set(["--frozen", "--locked", "--no-sync", "--offline", 
   "--all-packages", "--no-default-groups", "--no-editable", "--exact", "--inexact", "--module", "-m", "--script", "-s",
   "--gui-script", "--no-cache", "-n", "--refresh", "--upgrade", "-U", "--reinstall", "--compile-bytecode",
   "--no-build-isolation", "--no-build", "--no-index", "--no-config", "--native-tls", "--no-progress",
-  "--no-python-downloads", "--managed-python", "--no-managed-python", "--no-env-file", "--preview", "--help", "-h"]);
+  "--no-python-downloads", "--managed-python", "--no-managed-python", "--no-env-file", "--preview", "--help", "-h",
+  "--no-sources", "--no-binary", "--require-build-hashes", "--no-require-build-hashes", "--system-certs", "--pre",
+  "--no-upgrade", "--no-reinstall", "--build-isolation", "--no-compile-bytecode", "--no-all-extras", "--editable",
+  "--show-resolution", "--no-color", "--no-offline", "--no-frozen", "--no-locked", "--no-isolated", "--no-preview",
+  "--no-native-tls", "--no-system-certs", "--no-progress", "-V", "--version"]);
 
 /** Options of `uv tool install` that take a value (the value is not a package). */
 const UV_TOOL_VALUE_FLAGS = new Set(["--from", "--with", "-w", "--with-requirements", "--with-editable", "--python", "-p", "--index",

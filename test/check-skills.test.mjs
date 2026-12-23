@@ -361,3 +361,27 @@ test("uv run options fail closed: unknown options take a value, -- ends the opti
   ]);
   assert.equal(errors.length, 6, errors.join("\n"));
 });
+
+test("uv option parsing: a dash word is never a value, more no-value flags, grouped short -w", (t) => {
+  const dir = copyRepo(t);
+  const toolsErrors = (lines) => {
+    writeFileSync(join(dir, "plugin", "tools.md"), lines.join("\n") + "\n");
+    return errorsOf(dir).split("\n").filter((l) => l.includes("tools.md"));
+  };
+  assert.deepEqual(toolsErrors([
+    "`uv run --frozen --no-sources --with rich==13.7.1 x.py`",
+    "`uv run --frozen --some-future-flag --with rich==13.7.1 x.py`",
+    "`uv run --frozen --no-sources gunicorn -w 4 app:app`",
+    "`uv run --frozen --pre --no-binary --system-certs --with rich==13.7.1 x.py`",
+    "`uv run --frozen -qw rich==13.7.1 x.py`",
+    "`uv tool install -qw rich==13.7.1 specify-cli==1.5.1`",
+  ]), []);
+  const errors = toolsErrors([
+    "`uv run --no-sources main.py --frozen`",
+    "`uv run --frozen -qw rich x.py`",
+    "`uv run --frozen -nw rich x.py`",
+    "`uv run --frozen -qwrich x.py`",
+    "`uv tool install -qw rich specify-cli==1.5.1`",
+  ]);
+  assert.equal(errors.length, 5, errors.join("\n"));
+});
