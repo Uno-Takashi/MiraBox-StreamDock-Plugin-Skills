@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkFiles, packedFiles } from "../scripts/check-pack.mjs";
+import { checkFiles, packedFiles, packJsonFiles } from "../scripts/check-pack.mjs";
+
+test("npm pack --json is read in npm 11's array form and npm 12's object form", () => {
+  const entry = { name: "p", version: "1.0.0", files: [{ path: "lib/a.mjs" }, { path: "bin/cli.mjs" }] };
+  const expected = ["bin/cli.mjs", "lib/a.mjs"];
+  assert.deepEqual(packJsonFiles(JSON.stringify([entry])), expected);
+  assert.deepEqual(packJsonFiles(JSON.stringify({ p: entry })), expected);
+  assert.throws(() => packJsonFiles("{}"), /expected one package/);
+  assert.throws(() => packJsonFiles(JSON.stringify([entry, entry])), /expected one package/);
+});
 
 test("the rules reject files outside the whitelist and build leftovers", () => {
   const problems = checkFiles(["package.json", "test/x.test.mjs", "plugin/skills/s/assets/python/__pycache__/a.pyc", "bin/cli.mjs"]);

@@ -21,8 +21,20 @@ const REQUIRED = ["bin/cli.mjs", "lib/installer.mjs", "plugin/skills/building-st
 export function packedFiles(root = ROOT) {
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
   const output = execFileSync(npm, ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8", shell: process.platform === "win32" });
-  const [result] = JSON.parse(output);
-  return result.files.map((f) => f.path).sort();
+  return packJsonFiles(output);
+}
+
+/**
+ * The file paths in the output of `npm pack --json`, sorted. npm 11 and older print an array with one entry per
+ * package; npm 12 prints an object keyed by package name.
+ */
+export function packJsonFiles(output) {
+  const parsed = JSON.parse(output);
+  const results = Array.isArray(parsed) ? parsed : Object.values(parsed ?? {});
+  if (results.length !== 1 || !Array.isArray(results[0]?.files)) {
+    throw new Error(`unexpected npm pack --json output: expected one package with a file list, got ${results.length}`);
+  }
+  return results[0].files.map((f) => f.path).sort();
 }
 
 /** Problems with a file list: [message]. */
