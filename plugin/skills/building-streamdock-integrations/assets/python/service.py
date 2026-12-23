@@ -201,7 +201,9 @@ def load_credentials(base_dir: str, environ: Mapping[str, str] | None = None) ->
     return merged, path
 
 
-def service_from_environment(base_dir: str, environ: Mapping[str, str] | None = None) -> tuple[LightService | None, str]:
+def service_from_environment(
+    base_dir: str, environ: Mapping[str, str] | None = None
+) -> tuple[LightService | None, str]:
     """(service, where it came from): the fake when PLUGIN_FAKE_SERVICE=1, the HTTP adapter when configured,
     else (None, the places the user can configure)."""
     environ = os.environ if environ is None else environ

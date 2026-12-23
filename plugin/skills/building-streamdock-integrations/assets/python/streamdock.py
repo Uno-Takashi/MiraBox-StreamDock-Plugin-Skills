@@ -69,7 +69,9 @@ def setup_logging(level: int = logging.INFO) -> None:
     try:
         folder = os.environ.get("PLUGIN_LOG_DIR") or os.path.join(app_dir(), "logs")
         os.makedirs(folder, exist_ok=True)
-        file = RotatingFileHandler(os.path.join(folder, "plugin.log"), maxBytes=1_000_000, backupCount=2, encoding="utf-8")
+        file = RotatingFileHandler(
+            os.path.join(folder, "plugin.log"), maxBytes=1_000_000, backupCount=2, encoding="utf-8"
+        )
         file.setFormatter(formatter)
         log.addHandler(file)
     except OSError as e:
@@ -158,7 +160,9 @@ class Action:
         self.plugin.send({"event": "showAlert", "context": self.context})
 
     def send_to_property_inspector(self, payload: dict) -> None:
-        self.plugin.send({"event": "sendToPropertyInspector", "action": self.action, "context": self.context, "payload": payload})
+        self.plugin.send(
+            {"event": "sendToPropertyInspector", "action": self.action, "context": self.context, "payload": payload}
+        )
 
 
 ActionFactory = Callable[[str, str, dict, "Plugin"], Action | None]
@@ -213,7 +217,7 @@ class Plugin:
         with self._send_lock:
             try:
                 self.ws.send(text)
-            except Exception as e:  # closed or not yet open: drop it, the next redraw sends again
+            except Exception as e:  # noqa: BLE001 -- closed or not yet open: drop it, the next redraw sends again
                 log.warning("cannot send %s: %s", message.get("event"), e)
 
     def handle(self, text: str) -> None:

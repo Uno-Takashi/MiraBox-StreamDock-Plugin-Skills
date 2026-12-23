@@ -39,7 +39,12 @@ class LatestValueWriter:
     rest of the queue is dropped after an error, so a failing service is not hammered).
     """
 
-    def __init__(self, write: Callable[[int], None], on_done: Callable[[int | None, Exception | None], None], run: Runner = start_thread):
+    def __init__(
+        self,
+        write: Callable[[int], None],
+        on_done: Callable[[int | None, Exception | None], None],
+        run: Runner = start_thread,
+    ):
         self._write = write
         self._on_done = on_done
         self._run = run
@@ -74,7 +79,7 @@ class LatestValueWriter:
                     break
             try:
                 self._write(target)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- any failure must end the run, or the writer stays busy
                 with self._lock:
                     self._writing = False
                     self._target = None
@@ -89,7 +94,9 @@ class LatestValueWriter:
             self._on_done(written, None)
 
 
-def confirm(read: Callable[[], object], want: object, attempts: int, interval: float, sleep: Callable[[float], None]) -> object:
+def confirm(
+    read: Callable[[], object], want: object, attempts: int, interval: float, sleep: Callable[[float], None]
+) -> object:
     """Read until the value equals `want` or the attempts run out; returns the last value read (None if none).
 
     Cloud status often lags a command by seconds: show the target at once, then confirm with this.
@@ -99,7 +106,7 @@ def confirm(read: Callable[[], object], want: object, attempts: int, interval: f
         sleep(interval)
         try:
             seen = read()
-        except Exception:
+        except Exception:  # noqa: BLE001, S112 -- a failed read is one unconfirmed attempt: try again
             continue
         if seen == want:
             break

@@ -21,7 +21,9 @@ from streamdock import Plugin, app_dir, assets_dir, factory_from_table, log, set
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="A MiraBox Stream Dock plugin. Stream Dock starts it; it is not run by hand.")
+    parser = argparse.ArgumentParser(
+        description="A MiraBox Stream Dock plugin. Stream Dock starts it; it is not run by hand."
+    )
     parser.add_argument("-port", type=int, required=True, help="Stream Dock's WebSocket port")
     parser.add_argument("-pluginUUID", required=True, help="the plugin's id for this session")
     parser.add_argument("-registerEvent", required=True, help="the event that registers the plugin")

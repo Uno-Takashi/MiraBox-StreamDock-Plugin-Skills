@@ -56,8 +56,10 @@ agreement: a test that behaves differently there is reaching the real thing.
 - the packaged binary: the same end-to-end scenario against the built executable in CI (step 14);
 - versions agree (project, manifest, version module) and the images are up to date.
 
-Aim for 90 % branch coverage as the verified plugins do. Lint and format in CI (the template's `pyproject.toml`
-keeps ruff out of `.specify/`: `ruff format` rewrote a script Spec Kit ships).
+Aim for 90 % branch coverage as the verified plugins do. Lint and format in CI (`ruff check .` and
+`ruff format --check .`) with the template's `pyproject.toml`: line length 120 as in the verified plugins, and ruff
+kept out of `.specify/` (`ruff format` rewrote a script Spec Kit ships). The template passes ruff's default rules;
+its catch-all `except Exception` blocks, which keep the plugin running, carry `# noqa: BLE001` and the reason.
 
 ## Windows pitfalls (seen in the verified plugins' CI)
 
