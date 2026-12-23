@@ -40,7 +40,7 @@ Example prompt: "Make a Stream Dock knob that shows my Hue living-room brightnes
 
 ## What it runs, reads and fetches
 
-The skill's scripts are readable Node.js files (Node.js 18 or later, standard library only):
+The skill's scripts are readable Node.js files (Node.js 24 or later, standard library only):
 
 - `check-plugin.mjs` reads a plugin folder and reports problems in its manifest and images.
 - `fake-streamdock.mjs` starts the plugin command you give it on your machine, listens on a random port on

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mirabox-streamdock-plugin-skills: install the bundled agent skills into Claude Code or another agent.
-// Node.js 18+, no dependencies, no network access, no prompts.
+// Node.js 24+, no dependencies, no network access, no prompts.
 
 import { AGENTS, install, leftoverReport, list, packageInfo, resolveTarget, uninstall, UsageError } from "../lib/installer.mjs";
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks the measurable skill-authoring and plugin-directory rules of this repository (see docs/best-practices.md
-// and docs/publishing.md). Node.js 18+, standard library only.
+// and docs/publishing.md). Node.js 24+, standard library only.
 //
 //   node scripts/check-skills.mjs [--root <repo>] [--json]
 //

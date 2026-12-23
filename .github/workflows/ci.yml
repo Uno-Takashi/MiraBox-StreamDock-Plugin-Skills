@@ -63,8 +63,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        # 18 stays while package.json "engines" allows it: the installer must run there.
-        node: ["18", "26"]
+        # The lowest Node.js that package.json "engines" allows, and the newest LTS: the installer must run on both.
+        node: ["24", "26"]
     defaults:
       run:
         shell: bash

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks what `npm pack` would publish: only the installer, its library and the distributable skills, plus the
-// files npm always adds. Node.js 18+, standard library only.
+// files npm always adds. Node.js 24+, standard library only.
 //
 //   node scripts/check-pack.mjs [--json]
 //

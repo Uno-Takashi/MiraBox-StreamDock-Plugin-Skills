@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SVG design helpers for MiraBox Stream Dock plugins: lint icons, make colour treatments and control-bar
 // mockups, build preview sheets (HTML and SVG, PNG with the optional renderer) and render PNGs.
-// Node.js 18+, standard library only. PNG output needs the optional @resvg/resvg-js; this script never downloads
+// Node.js 24+, standard library only. PNG output needs the optional @resvg/resvg-js; this script never downloads
 // or installs anything and makes no network requests.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";

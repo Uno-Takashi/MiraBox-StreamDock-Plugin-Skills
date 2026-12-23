@@ -91,10 +91,10 @@ metadata:
      release workflow template (`node-version` in `plugin/skills/building-streamdock-integrations/assets/release.yml`,
      which reaches users: add a CHANGELOG entry and see §8) and the mentions in the READMEs, docs and runbooks in
      one PR. `npm test` needs Node 22 or later (globs in `node --test`).
-   - The `node-compat` matrix keeps `"18"` while `engines.node` in package.json is `>=18`: the installer and the
-     skill's scripts promise Node 18. Dropping it (raising `engines`, the SKILL.md `compatibility` line and the
-     matrix) breaks users on older Node.js: **ask** first, do it only when the user agrees, and release it as a
-     minor version.
+   - The `node-compat` matrix's lower entry is the lowest Node.js that `engines.node` in package.json allows
+     (`>=24`, so `"24"`): the installer and the skill's scripts promise it. Raising it (`engines`, the SKILL.md
+     `compatibility` line, the READMEs, the scripts' header comments and the matrix) breaks users on older
+     Node.js: **ask** first, do it only when the user agrees, and release it as a minor version.
 2. **npm dev dependencies**: `npm outdated`. `@resvg/resvg-js` is pinned exactly (it renders the SVG icons in the
    tests); update with `npm install -D --save-exact @resvg/resvg-js@<version>`, run `npm test`, and look at any
    rendering differences before accepting them.
@@ -232,7 +232,7 @@ End with this (when called by bulk-maintenance, put its summary first):
 - Security: fixed <packages / none>; left <package, severity, what it affects, why / none>
 - Merged PRs: #<n> <title> …
 - Left open: #<n> <title> — <reason>
-- Versions: Node.js (CI) · Node 18 in the matrix <kept / dropped> · @resvg/resvg-js · CLAUDE_CODE_VERSION ·
+- Versions: Node.js (CI) · lowest Node in the matrix (engines) <kept / raised> · @resvg/resvg-js · CLAUDE_CODE_VERSION ·
   actionlint-py · npm in release.yml · template packages (majors only) · Actions · Dev Container features
 - Upstream: StreamDock-Plugin-SDK <new commits / none> · StreamDock-Plugin-Builder <…> · Spec Kit <v… (based on
   v…) / no new release> · skill authoring /
@@ -245,7 +245,7 @@ End with this (when called by bulk-maintenance, put its summary first):
   | --- | --- |
   | npm run check · npm test · npm run pack:check | PASS / FAIL |
   | actionlint · claude plugin validate (plugin, marketplace) | … |
-  | CI matrix (Windows, macOS, Linux; Node 18 and 26) | … |
+  | CI matrix (Windows, macOS, Linux; Node 24 and 26) | … |
   | devcontainer build (base image / feature major only) | … / SKIP |
 - Follow-ups for the user: <rebuild the container · hardware checks for upstream changes · …>
 ```

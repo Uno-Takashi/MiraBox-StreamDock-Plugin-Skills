@@ -9,7 +9,7 @@ and contains no implementation code.
 
 ## Prerequisites
 
-- uv and Python 3.12; Node.js 18+ for the skill's checks; set-up in `docs/development.md`.
+- uv and Python 3.12; Node.js 24+ for the skill's checks; set-up in `docs/development.md`.
 - No credentials, network or device for scenarios 1 to 3.
 
 ## 1. Tests (no device, no network)
