@@ -35,7 +35,7 @@ or, in two steps:
 npx skills add Uno-Takashi/MiraBox-StreamDock-Plugin-Skills
 ```
 
-**This repository's npm package** (Node.js 18 or later, no dependencies):
+**This repository's npm package** (Node.js 24 or later, no dependencies):
 
 ```bash
 npx mirabox-streamdock-plugin-skills install              # ~/.claude/skills (or $CLAUDE_CONFIG_DIR/skills)
@@ -110,7 +110,7 @@ docs/                         best practices with sources, publishing
 ```bash
 npm ci
 npm run check        # skill and plugin-directory rules, links, versions
-npm test             # Node 22+; the Python template's tests run when uv is installed
+npm test             # Node 24+; the Python template's tests run when uv is installed
 npm run pack:check   # the npm package holds only bin/, lib/ and plugin/skills/
 ```
 

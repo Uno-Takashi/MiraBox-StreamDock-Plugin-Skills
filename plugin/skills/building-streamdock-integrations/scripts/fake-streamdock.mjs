@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A fake MiraBox Stream Dock for end-to-end checks of a plugin in any language: starts the plugin with
 // Stream Dock's arguments, accepts its WebSocket connection, plays events and checks what comes back
-// (registration, expected commands, setImage sizes). Node.js 18+, standard library only.
+// (registration, expected commands, setImage sizes). Node.js 24+, standard library only.
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";

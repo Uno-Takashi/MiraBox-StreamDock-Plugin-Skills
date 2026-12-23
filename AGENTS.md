@@ -16,7 +16,7 @@ Unofficial: not affiliated with MiraBox.
 ```bash
 npm ci
 npm run check        # skill rules, plugin-directory rules, links, versions (scripts/check-skills.mjs)
-npm test             # node:test, Node 22+; runs the Python template's tests when uv is installed
+npm test             # node:test, Node 24+; runs the Python template's tests when uv is installed
 npm run pack:check   # npm package contents (scripts/check-pack.mjs)
 ```
 

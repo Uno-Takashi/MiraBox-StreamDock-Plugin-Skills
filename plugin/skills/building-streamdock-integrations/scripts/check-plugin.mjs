@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Validate a MiraBox Stream Dock plugin folder: manifest.json, identifiers, controllers, referenced files and
-// image sizes. Node.js 18+, standard library only. Run with --help for usage.
+// image sizes. Node.js 24+, standard library only. Run with --help for usage.
 
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";

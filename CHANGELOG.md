@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- The npm installer and the skill's scripts need Node.js 24 or later (was 18, which reached its end of life in
+  April 2025); CI tests the installer on Node.js 24 and 26.
 - The skill leaves a plugin project's documents the GitHub Spec Kit way (based on Spec Kit 1.5.1): the safety
   rules, test bar, layers and constraints in the constitution (`.specify/memory/constitution.md`), and each
   feature's spec, research (the feasibility check and its go / no-go), design rounds, plan, data model,
@@ -35,6 +37,8 @@ All notable changes to this project are documented in this file. The format is b
 - Document templates: `integration-plan.md`, `doc-feasibility.md`, `doc-design.md` and `doc-protocol.md` are
   replaced by templates for the Stream Dock parts of `spec.md`, `plan.md`, `research.md`, `design.md` and
   `contracts/<service>.md`; the README, AGENTS.md and development templates point to the Spec Kit files.
+- The release workflow template (`assets/release.yml`) runs the fake Stream Dock check on Node.js 26, the
+  current LTS, instead of 24.
 
 ### Added
 

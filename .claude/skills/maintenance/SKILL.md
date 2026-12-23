@@ -87,12 +87,14 @@ metadata:
 
 1. **Node.js**
    - The `checks` job (`ci.yml`) and the `publish` job (`release.yml`) use the newest Node.js LTS. When a newer
-     even release has become Active LTS, move both, the upper entry of the `node-compat` matrix and the mentions
-     in the READMEs and docs in one PR. `npm test` needs Node 22 or later (globs in `node --test`).
-   - The `node-compat` matrix keeps `"18"` while `engines.node` in package.json is `>=18`: the installer and the
-     skill's scripts promise Node 18. Dropping it (raising `engines`, the SKILL.md `compatibility` line and the
-     matrix) breaks users on older Node.js: **ask** first, do it only when the user agrees, and release it as a
-     minor version.
+     even release has become Active LTS, move both, the upper entry of the `node-compat` matrix, the skill's
+     release workflow template (`node-version` in `plugin/skills/building-streamdock-integrations/assets/release.yml`,
+     which reaches users: add a CHANGELOG entry and see §8) and the mentions in the READMEs, docs and runbooks in
+     one PR. `npm test` runs on both entries of the `node-compat` matrix.
+   - The `node-compat` matrix's lower entry is the lowest Node.js that `engines.node` in package.json allows
+     (`>=24`, so `"24"`): the installer and the skill's scripts promise it. Raising it (`engines`, the SKILL.md
+     `compatibility` line, the READMEs, the scripts' header comments and the matrix) breaks users on older
+     Node.js: **ask** first, do it only when the user agrees, and release it as a minor version.
 2. **npm dev dependencies**: `npm outdated`. `@resvg/resvg-js` is pinned exactly (it renders the SVG icons in the
    tests); update with `npm install -D --save-exact @resvg/resvg-js@<version>`, run `npm test`, and look at any
    rendering differences before accepting them.
@@ -105,6 +107,15 @@ metadata:
      `node -e "fetch('https://pypi.org/pypi/actionlint-py/json').then(r => r.json()).then(j => console.log(j.info.version))"`.
    - npm in `release.yml` (`npm install -g npm@<version>`): the latest is `npm view npm version`. Trusted
      publishing needs 11.5.1 or later; for a new major, read the changelog for publish and provenance changes.
+     The `publish` job's Node.js must satisfy the new npm's engines (`npm view npm@<version> engines`; npm 12
+     needs `^22.22.2 || ^24.15.0 || >=26.0.0`), and the commands the job runs (`npm ci --ignore-scripts`,
+     `npm pack`, `npm view <package>@<version> version`, `npm publish --provenance --access public`) must still
+     work: npm 12 rejects unknown flags and changed the `--json` output of `npm pack`, `npm publish` and
+     `npm view`. Try them with the new npm from a temporary prefix and a temporary HOME
+     (`npm install --prefix <tmp> npm@<version>`, then with `<tmp>/node_modules/.bin` first on `PATH`, since
+     `npm run` does not put the running npm there: `npm --version`, `npm publish --dry-run --provenance --access
+     public` and `node scripts/check-pack.mjs`). The `publish` job runs `npm run pack:check` with the npm it
+     publishes with. Update the version in docs/publishing.md as well.
    - The Python packages of the template and its tests: the exact pins in `test/template.test.mjs` (`WITH`)
      and the lower bounds in `<TPL>/pyproject.toml`. Find the latest of each
      (`node -e "fetch('https://pypi.org/pypi/<name>/json').then(r => r.json()).then(j => console.log(j.info.version))"`),
@@ -191,7 +202,7 @@ changed (`--help`), update the READMEs, docs/publishing.md and this section. Rem
    ```bash
    cc_version="$(sed -n 's/^ *CLAUDE_CODE_VERSION: *//p' .github/workflows/ci.yml)"
    al_version="$(sed -n 's/.*actionlint-py==\([0-9.]*\).*/\1/p' .github/workflows/ci.yml | head -1)"
-   npm run check && npm test && npm run pack:check   # npm test: Node 22+, with uv installed
+   npm run check && npm test && npm run pack:check   # Node 24+, with uv installed
    uvx --from "actionlint-py==$al_version" actionlint .github/workflows/*.yml
    tmp="$(mktemp -d)"
    HOME="$tmp" CLAUDE_CONFIG_DIR="$tmp/.claude" DISABLE_AUTOUPDATER=1 \
@@ -221,7 +232,7 @@ End with this (when called by bulk-maintenance, put its summary first):
 - Security: fixed <packages / none>; left <package, severity, what it affects, why / none>
 - Merged PRs: #<n> <title> …
 - Left open: #<n> <title> — <reason>
-- Versions: Node.js (CI) · Node 18 in the matrix <kept / dropped> · @resvg/resvg-js · CLAUDE_CODE_VERSION ·
+- Versions: Node.js (CI) · lowest Node in the matrix (engines) <kept / raised> · @resvg/resvg-js · CLAUDE_CODE_VERSION ·
   actionlint-py · npm in release.yml · template packages (majors only) · Actions · Dev Container features
 - Upstream: StreamDock-Plugin-SDK <new commits / none> · StreamDock-Plugin-Builder <…> · Spec Kit <v… (based on
   v…) / no new release> · skill authoring /
@@ -234,7 +245,7 @@ End with this (when called by bulk-maintenance, put its summary first):
   | --- | --- |
   | npm run check · npm test · npm run pack:check | PASS / FAIL |
   | actionlint · claude plugin validate (plugin, marketplace) | … |
-  | CI matrix (Windows, macOS, Linux; Node 18 and 24) | … |
+  | CI matrix (Windows, macOS, Linux; Node 24 and 26) | … |
   | devcontainer build (base image / feature major only) | … / SKIP |
 - Follow-ups for the user: <rebuild the container · hardware checks for upstream changes · …>
 ```
