@@ -685,6 +685,7 @@ function labelPath(out, file) {
   if (isAbsolute(path)) return basename(file); // another drive
   const parts = path.split(sep);
   const top = resolve(out, ...parts.filter((part) => part === ".."));
+  if (!homedir()) return basename(file); // HOME set but empty: no telling what the path would name
   const home = relative(top, homedir());
   const aboveHome = home !== "" && !isAbsolute(home) && home.split(sep)[0] !== "..";
   return aboveHome ? basename(file) : parts.join("/");
