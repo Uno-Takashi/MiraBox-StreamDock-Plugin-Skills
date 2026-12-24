@@ -4,7 +4,7 @@ description: Builds MiraBox Stream Dock plugins whose keys, knobs (dials) and N4
 license: MIT
 compatibility: The scripts need Node.js 24 or later and nothing else. PNG rendering of SVG is optional and needs @resvg/resvg-js, installed only with the user's agreement, or an installed Chrome, Chromium or Edge run headless. GitHub Spec Kit (specify-cli 1.5.1, needs uv and Python 3.11+) is optional and installed only with the user's agreement; without it the same document layout is written by hand. The Python plugin template needs Python 3.12+ with websocket-client and Pillow.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   repository: "https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills"
 ---
 

@@ -77,7 +77,9 @@ a property inspector, document templates) are starting points for your own Strea
 template, when your plugin runs inside Stream Dock, reads its service address and token only from where you
 configure them (environment variables, or a `credentials.env` file you create next to its executable), sends the
 token only to that service as a Bearer header, and logs where they came from, never their values. Claude Code
-runs that code only in your tests, which use fakes.
+runs that code only in your tests, which use fakes. The template's `scripts/licenses.py` runs in your plugin's
+repository after a PyInstaller build: it reads the build's file lists and the licence files of the packages in that
+environment and writes one text file for the release, without network access.
 
 ## Other ways to install
 
