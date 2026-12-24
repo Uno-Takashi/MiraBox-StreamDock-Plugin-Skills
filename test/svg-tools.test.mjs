@@ -101,7 +101,14 @@ test("command line: init, check, treat, mockup, sheet", (t) => {
   const mock = runNode(TOOL, ["mockup", join(dir, "design", "control-bar-a.svg"), "--states", join(dir, "design", "states.json"), "--out", join(dir, "mock")]);
   assert.equal(mock.status, 0, mock.stderr);
   assert.equal(runNode(TOOL, ["sheet", "--size", "knob", "--columns", "3", "--out", join(dir, "sheet"), join(dir, "mock")]).status, 0);
-  assert.ok(existsSync(join(dir, "sheet", "sheet.html")) && existsSync(join(dir, "sheet", "labels.json")));
+  assert.ok(existsSync(join(dir, "sheet", "sheet.html")));
+  // The sources were given as absolute paths; the committed file must not repeat them.
+  const labels = JSON.parse(readFileSync(join(dir, "sheet", "labels.json"), "utf8"));
+  assert.equal(labels.length, readdirSync(join(dir, "mock")).filter((name) => name.endsWith(".svg")).length);
+  for (const { file } of labels) {
+    assert.match(file, /^\.\.\/mock\/[^/\\]+\.svg$/);
+    assert.ok(existsSync(join(dir, "sheet", file)), file);
+  }
   assert.equal(runNode(TOOL, ["treat"]).status, 2);
   assert.equal(runNode(TOOL, ["nonsense"]).status, 2);
   assert.match(runNode(TOOL, ["--help"]).stdout, /never\s+downloads or installs anything/);

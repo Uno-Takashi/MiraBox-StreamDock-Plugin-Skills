@@ -37,6 +37,8 @@ All notable changes to this project are documented in this file. The format is b
   - `key_icon` declares its return type, and the end-to-end test starts the plugin with asyncio's subprocess, so
     waiting for it no longer blocks the fake Stream Dock's event loop;
   - `npm test` runs ruff on a copy of the template, pinned like the template's other test dependencies.
+- `svg-tools.mjs sheet` writes the paths in `labels.json` relative to that file. Sources given as absolute paths used
+  to be written as they were, which put the user's home folder into sheets committed to a plugin's repository.
 
 ## [0.1.0] - 2026-12-23
 
