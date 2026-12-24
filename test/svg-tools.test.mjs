@@ -114,6 +114,24 @@ test("command line: init, check, treat, mockup, sheet", (t) => {
   assert.match(runNode(TOOL, ["--help"]).stdout, /never\s+downloads or installs anything/);
 });
 
+test("labels.json never names the home folder, even with sources and sheet far apart", (t) => {
+  const dir = tempDir(t);
+  const home = join(dir, "someone");
+  for (const folder of [join(home, "icons"), join(home, "repo"), join(dir, "work")]) mkdirSync(folder, { recursive: true });
+  writeFileSync(join(home, "icons", "i.svg"), ICON);
+  writeFileSync(join(dir, "work", "w.svg"), ICON);
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const fileOf = (out, source) => {
+    const result = runNode(TOOL, ["sheet", "--out", out, source], { env });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(readFileSync(join(out, "labels.json"), "utf8"))[0].file;
+  };
+  assert.equal(fileOf(join(home, "repo", "sheet"), join(home, "icons", "i.svg")), "../../icons/i.svg", "both under the home folder");
+  assert.equal(fileOf(join(dir, "work", "sheet"), join(dir, "work", "w.svg")), "../w.svg", "both outside it");
+  assert.equal(fileOf(join(dir, "work", "sheet"), join(home, "icons", "i.svg")), "i.svg", "the source under it");
+  assert.equal(fileOf(join(home, "repo", "sheet"), join(dir, "work", "w.svg")), "w.svg", "the sheet under it");
+});
+
 test("the scripts contain no install or download commands", () => {
   for (const file of ["svg-tools.mjs", "check-plugin.mjs", "fake-streamdock.mjs", join("lib", "images.mjs")]) {
     const text = readFileSync(join(SCRIPTS, file), "utf8");

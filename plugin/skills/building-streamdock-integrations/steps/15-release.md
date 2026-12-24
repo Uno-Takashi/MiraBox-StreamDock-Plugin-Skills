@@ -9,9 +9,9 @@ Start from [`../assets/release.yml`](../assets/release.yml) (actions pinned to c
 names). Copy this skill's `scripts/fake-streamdock.mjs` and `scripts/lib/images.mjs` into the repository's
 `scripts/` and `scripts/lib/` (the first imports the second). It does:
 
-1. **build** (matrix `windows-latest`, `macos-latest`): install, run the tests, build the binary with
-   PyInstaller, run the end-to-end scenario against the binary, write its licence texts with
-   `scripts/licenses.py` (step 14; the job fails when something bundled has no text), upload both.
+1. **build** (matrix `windows-latest`, `macos-latest`): install (uv downloads its own Python 3.12: step 14), run the
+   tests, build the binary with PyInstaller, run the end-to-end scenario against the binary, write its licence texts
+   with `scripts/licenses.py` (step 14; the job fails when something bundled has no text), upload both.
 2. **package** (Linux): download both binaries and their licence texts, assemble `<plugin>.sdPlugin.zip` with both
    binaries, `LICENSE`, `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.txt` inside (fail if one is missing),
    macOS binary at mode 0755, check the tag against the version, write `SHA256SUMS.txt`.

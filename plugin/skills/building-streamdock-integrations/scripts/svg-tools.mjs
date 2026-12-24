@@ -52,7 +52,7 @@ Commands:
         [--browser path [--work dir]]
       Preview sheet: sheet.html (any browser) and sheet.svg, plus sheet.png with --png. Cells are labelled
       A, B, C... with the file name, in file-name order; labels.json maps letters to files (paths relative to
-      labels.json, so a committed sheet does not carry your home folder).
+      labels.json, or only the name of a file far from it, so a committed sheet does not name your home folder).
   export --plugin-dir <folder>.sdPlugin <design/final> [--color #hex] [--dry-run] [--browser path [--work dir]]
       Render the chosen SVGs into the plugin folder: <name>.svg becomes the manifest image named <name> (plugin
       icon 144x144, category icon 56x56, action icons 72x72, state images 144x144, or 176x112 for knob-only
@@ -675,10 +675,19 @@ ${cells.join("\n")}
   return { svg: svgDoc, html, labels, columns: cols, titleLines };
 }
 
-/** The path labels.json gives for a file: relative to the sheet's folder, with forward slashes on every system. */
+/**
+ * The path labels.json gives for a file: relative to the sheet's folder, with forward slashes on every system. Only
+ * the file name when the two are too far apart for that: on another Windows drive, or when the path would climb above
+ * the home folder and could name it on the way down.
+ */
 function labelPath(out, file) {
   const path = relative(resolve(out), resolve(file));
-  return isAbsolute(path) ? basename(file) : path.split(sep).join("/"); // absolute: another drive on Windows
+  if (isAbsolute(path)) return basename(file); // another drive
+  const parts = path.split(sep);
+  const top = resolve(out, ...parts.filter((part) => part === ".."));
+  const home = relative(top, homedir());
+  const aboveHome = home !== "" && !isAbsolute(home) && home.split(sep)[0] !== "..";
+  return aboveHome ? basename(file) : parts.join("/");
 }
 
 async function commandSheet(args) {

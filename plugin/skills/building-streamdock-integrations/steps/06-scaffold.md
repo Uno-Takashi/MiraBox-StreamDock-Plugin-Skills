@@ -50,7 +50,8 @@ manifest, checks and the rest of this workflow.
 
 Ask the user once before the first set-up: `uv lock` and `uv sync` download the template's dependencies from
 PyPI (websocket-client and Pillow, and the development tools pytest, websockets, PyInstaller and ruff) into the
-project's `.venv`. In the repository folder (with the template's `pyproject.toml` at its root), create the lockfile
+project's `.venv`, and uv's own build of Python 3.12 if uv has not installed one yet (`pyproject.toml` allows no
+other Python: step 14, "Licence texts"). In the repository folder (with the template's `pyproject.toml` at its root), create the lockfile
 and the environment once, then use them for every Python command:
 
 ```bash
