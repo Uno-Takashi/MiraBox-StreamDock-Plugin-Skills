@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - The Python template ships `scripts/licenses.py`, which writes the full licence texts of everything a PyInstaller
@@ -24,6 +26,9 @@ All notable changes to this project are documented in this file. The format is b
   run-time from Windows builds.
 - The template's `THIRD_PARTY_NOTICES.md` lists what the binary bundles and points to the generated licence texts
   instead of asking for them to be pasted in by hand.
+- The template's `pyproject.toml` asks for uv's own Python 3.12 (`requires-python = ">=3.12,<3.13"`,
+  `python-preference = "only-managed"`), the Python that `scripts/licenses.py` has the texts for. Before, a CI runner's
+  system Python could build the binary.
 
 ### Fixed
 
@@ -35,6 +40,9 @@ All notable changes to this project are documented in this file. The format is b
   - `key_icon` declares its return type, and the end-to-end test starts the plugin with asyncio's subprocess, so
     waiting for it no longer blocks the fake Stream Dock's event loop;
   - `npm test` runs ruff on a copy of the template, pinned like the template's other test dependencies.
+- `svg-tools.mjs sheet` writes the paths in `labels.json` relative to that file, or only the name of a file far from
+  it. Sources given as absolute paths used to be written as they were, which put the user's home folder into sheets
+  committed to a plugin's repository.
 
 ## [0.1.0] - 2026-12-23
 
@@ -128,5 +136,6 @@ First version. Unofficial and community-made: not affiliated with, endorsed by o
 - CI on Linux, macOS and Windows with Node.js 24 and 26, a Dev Container with locked features, and runbooks for
   maintenance and releases.
 
-[Unreleased]: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Uno-Takashi/MiraBox-StreamDock-Plugin-Skills/releases/tag/v0.1.0

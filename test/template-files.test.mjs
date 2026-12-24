@@ -27,6 +27,12 @@ test("the release template puts the licence and the notices into the zip, and th
   assert.match(read("steps", "14-package-and-install.md"), /THIRD_PARTY_NOTICES\.md/);
 });
 
+test("the template builds with uv's own Python 3.12, the one scripts/licenses.py has the texts for", () => {
+  const project = read("assets", "python", "pyproject.toml");
+  assert.match(project, /^requires-python = ">=3\.12,<3\.13"$/m);
+  assert.match(project, /^\[tool\.uv\]\r?\n(?:#.*\r?\n)*python-preference = "only-managed"$/m);
+});
+
 test("the template writes the licence texts of what each binary bundles, and the release zip carries them", () => {
   const script = read("assets", "python", "scripts", "licenses.py");
   for (const setting of ["OWN", "VENDORED_COVERED", "EXTRA_TEXTS"]) assert.match(script, new RegExp(`^${setting}\\b`, "m"), setting);

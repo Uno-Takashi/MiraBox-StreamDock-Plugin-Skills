@@ -1,50 +1,50 @@
 [
   {
     "label": "A",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-1-cyan-violet/a-device-duotone.svg"
+    "file": "../../../design/listing-icon/colour-1-cyan-violet/a-device-duotone.svg"
   },
   {
     "label": "B",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-1-cyan-violet/a-device-flat.svg"
+    "file": "../../../design/listing-icon/colour-1-cyan-violet/a-device-flat.svg"
   },
   {
     "label": "C",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-1-cyan-violet/a-device-gradient.svg"
+    "file": "../../../design/listing-icon/colour-1-cyan-violet/a-device-gradient.svg"
   },
   {
     "label": "D",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-1-cyan-violet/a-device-mono.svg"
+    "file": "../../../design/listing-icon/colour-1-cyan-violet/a-device-mono.svg"
   },
   {
     "label": "E",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-1-cyan-violet/a-device-neon.svg"
+    "file": "../../../design/listing-icon/colour-1-cyan-violet/a-device-neon.svg"
   },
   {
     "label": "F",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-1-cyan-violet/a-device-pastel.svg"
+    "file": "../../../design/listing-icon/colour-1-cyan-violet/a-device-pastel.svg"
   },
   {
     "label": "G",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-2-amber-pink/a-device-duotone.svg"
+    "file": "../../../design/listing-icon/colour-2-amber-pink/a-device-duotone.svg"
   },
   {
     "label": "H",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-2-amber-pink/a-device-flat.svg"
+    "file": "../../../design/listing-icon/colour-2-amber-pink/a-device-flat.svg"
   },
   {
     "label": "I",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-2-amber-pink/a-device-gradient.svg"
+    "file": "../../../design/listing-icon/colour-2-amber-pink/a-device-gradient.svg"
   },
   {
     "label": "J",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-2-amber-pink/a-device-mono.svg"
+    "file": "../../../design/listing-icon/colour-2-amber-pink/a-device-mono.svg"
   },
   {
     "label": "K",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-2-amber-pink/a-device-neon.svg"
+    "file": "../../../design/listing-icon/colour-2-amber-pink/a-device-neon.svg"
   },
   {
     "label": "L",
-    "file": "/home/eunoe/MiraBox-StreamDock-Plugin-Skills/design/listing-icon/colour-2-amber-pink/a-device-pastel.svg"
+    "file": "../../../design/listing-icon/colour-2-amber-pink/a-device-pastel.svg"
   }
 ]

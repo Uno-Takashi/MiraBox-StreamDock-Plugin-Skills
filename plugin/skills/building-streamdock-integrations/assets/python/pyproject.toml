@@ -2,7 +2,7 @@
 name = "streamdock-light-plugin"
 version = "0.1.0"
 description = "Template: a MiraBox Stream Dock plugin with a key and a knob for a light behind an HTTP API."
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "websocket-client>=1.8",
     "pillow>=10.1",
@@ -15,6 +15,11 @@ dev = [
     "pyinstaller>=6",
     "ruff>=0.8",
 ]
+
+[tool.uv]
+# Only uv's own Python builds, on your PC and in CI. By default uv takes a Python the system already has (GitHub's
+# runners have one), whose libraries scripts/licenses.py has no licence texts for: the build would fail there.
+python-preference = "only-managed"
 
 [tool.ruff]
 # 120 as in the verified plugins; CI runs `ruff check .` and `ruff format --check .` with these settings.

@@ -78,7 +78,7 @@ test("description rules: person, when-clause, angle brackets, length", (t) => {
 
 test("only Agent Skills specification fields in a distributable skill; metadata values are strings", (t) => {
   const dir = copyRepo(t);
-  edit(join(dir, SKILL_REL, "SKILL.md"), (s) => s.replace("license: MIT", "license: MIT\nargument-hint: x").replace('version: "0.1.0"', "version: 0.1"));
+  edit(join(dir, SKILL_REL, "SKILL.md"), (s) => s.replace("license: MIT", "license: MIT\nargument-hint: x").replace(/^  version: "[^"]*"$/m, "  version: 0.1"));
   const errors = errorsOf(dir);
   assert.match(errors, /"argument-hint" is not in the Agent Skills specification/);
   assert.match(errors, /metadata.version must be a string/);
@@ -135,7 +135,7 @@ test("body budget, Windows paths, time-sensitive wording, terminology, unknown s
 
 test("versions must agree everywhere", (t) => {
   const dir = copyRepo(t);
-  edit(join(dir, "plugin", ".claude-plugin", "plugin.json"), (s) => s.replace('"version": "0.1.0"', '"version": "0.2.0"'));
+  edit(join(dir, "plugin", ".claude-plugin", "plugin.json"), (s) => s.replace(/"version": "[^"]*"/, '"version": "99.0.0"'));
   assert.match(errorsOf(dir), /versions: must agree/);
 });
 

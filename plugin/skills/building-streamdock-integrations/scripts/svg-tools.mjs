@@ -22,7 +22,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { pngAllTransparent, pngSize } from "./lib/images.mjs";
 
@@ -51,7 +51,8 @@ Commands:
   sheet <files or folders...> --out <dir> [--size key|knob|WxH] [--columns n] [--title text] [--png]
         [--browser path [--work dir]]
       Preview sheet: sheet.html (any browser) and sheet.svg, plus sheet.png with --png. Cells are labelled
-      A, B, C... with the file name, in file-name order; labels.json maps letters to files.
+      A, B, C... with the file name, in file-name order; labels.json maps letters to files (paths relative to
+      labels.json, or only the name of a file far from it, so a committed sheet does not name your home folder).
   export --plugin-dir <folder>.sdPlugin <design/final> [--color #hex] [--dry-run] [--browser path [--work dir]]
       Render the chosen SVGs into the plugin folder: <name>.svg becomes the manifest image named <name> (plugin
       icon 144x144, category icon 56x56, action icons 72x72, state images 144x144, or 176x112 for knob-only
@@ -674,6 +675,22 @@ ${cells.join("\n")}
   return { svg: svgDoc, html, labels, columns: cols, titleLines };
 }
 
+/**
+ * The path labels.json gives for a file: relative to the sheet's folder, with forward slashes on every system. Only
+ * the file name when the two are too far apart for that: on another Windows drive, or when the path would climb above
+ * the home folder and could name it on the way down.
+ */
+function labelPath(out, file) {
+  const path = relative(resolve(out), resolve(file));
+  if (isAbsolute(path)) return basename(file); // another drive
+  const parts = path.split(sep);
+  const top = resolve(out, ...parts.filter((part) => part === ".."));
+  if (!homedir()) return basename(file); // HOME set but empty: no telling what the path would name
+  const home = relative(top, homedir());
+  const aboveHome = home !== "" && !isAbsolute(home) && home.split(sep)[0] !== "..";
+  return aboveHome ? basename(file) : parts.join("/");
+}
+
 async function commandSheet(args) {
   const options = parseOptions(args, { out: "value", size: "value", columns: "value", title: "value", png: "flag", ...BROWSER_OPTIONS });
   if (!options.out) throw new UsageError("sheet needs --out <dir>");
@@ -685,7 +702,8 @@ async function commandSheet(args) {
   mkdirSync(options.out, { recursive: true });
   writeFileSync(join(options.out, "sheet.svg"), sheet.svg);
   writeFileSync(join(options.out, "sheet.html"), sheet.html);
-  writeFileSync(join(options.out, "labels.json"), `${JSON.stringify(sheet.labels, null, 2)}\n`);
+  const labels = sheet.labels.map(({ label, file }) => ({ label, file: labelPath(options.out, file) }));
+  writeFileSync(join(options.out, "labels.json"), `${JSON.stringify(labels, null, 2)}\n`);
   for (const { label, file } of sheet.labels) console.log(`${label}\t${file}`);
   console.log(`wrote ${join(options.out, "sheet.html")} and sheet.svg`);
   if (options.png) {

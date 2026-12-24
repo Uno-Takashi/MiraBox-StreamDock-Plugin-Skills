@@ -62,7 +62,8 @@ What the workflow may download or fetch, each only after the agent asks you:
   or operating system and open-source projects about it, with the agent's own web tools.
 - **Your plugin's Python environment**: in your plugin's repository, `uv lock` and `uv sync` download the
   template's dependencies from PyPI (websocket-client, Pillow; the development tools pytest, websockets,
-  PyInstaller and ruff) into that project's `.venv`.
+  PyInstaller and ruff) into that project's `.venv`, and uv's own build of Python 3.12 (python-build-standalone, from
+  Astral's download server or GitHub) if uv has not installed one yet.
 - **A read-only probe of your device** on Windows may need the `hidapi` package in the host's Python.
 - **GitHub Spec Kit** (optional): `uv tool install specify-cli==1.5.1` downloads the Specify CLI and its
   dependencies from PyPI and puts a `specify` command on your PATH. `specify init` then writes `.specify/` and
@@ -77,7 +78,9 @@ a property inspector, document templates) are starting points for your own Strea
 template, when your plugin runs inside Stream Dock, reads its service address and token only from where you
 configure them (environment variables, or a `credentials.env` file you create next to its executable), sends the
 token only to that service as a Bearer header, and logs where they came from, never their values. Claude Code
-runs that code only in your tests, which use fakes.
+runs that code only in your tests, which use fakes. The template's `scripts/licenses.py` runs in your plugin's
+repository after a PyInstaller build: it reads the build's file lists and the licence files of the packages in that
+environment and writes one text file for the release, without network access.
 
 ## Other ways to install
 

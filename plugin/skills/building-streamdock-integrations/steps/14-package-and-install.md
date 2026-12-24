@@ -82,6 +82,11 @@ from PyInstaller's tables of contents there (`PYZ-00.toc` and `PKG-00.toc`) and 
 - to the project itself (the Python files in its root, `src/`) or PyInstaller's build folder: skipped, since the
   project's `LICENSE` covers them. The PyInstaller bootloader's licence is always listed.
 
+Build with uv's Python 3.12, on your PC and in CI: the template's `pyproject.toml` sets `requires-python` to
+`>=3.12,<3.13` and `python-preference = "only-managed"`. Without the second, uv takes a Python that the system
+already has (GitHub's runners have one), and the libraries such a Python links from elsewhere, Homebrew's OpenSSL for
+example, are refused. Before moving to a newer Python, run the script on both systems: it may link new libraries.
+
 It exits 1, writing nothing, and names every entry it cannot cover: check that component's licence, then add its
 text or exclude it in `main.spec`. Adapt the three settings at the top of the script, not its rules: `OWN` (folders
 of the project's own files that the build bundles), `VENDORED_COVERED` (distributions whose licence file covers
