@@ -21,6 +21,10 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
+    with:
+      # The package is built on Linux. The installer's macOS tests ran on the pull request and on main (the release
+      # runbook waits for main's run before the tag); GitHub's macOS runners are often short, which held releases up.
+      skip-macos: true
 
   publish:
     name: Publish to npm and GitHub
