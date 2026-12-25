@@ -94,6 +94,9 @@ that prepared it), skip to step 6 with that PR merged.
 6. Commit `chore(release): <T>`, push, open the PR (fill in `.github/pull_request_template.md`; list the
    user-visible changes). Wait for CI: the checks and the installer matrix (Windows, macOS, Linux on Node 24 and
    26) must pass. Then merge with `gh pr merge --merge` and `git switch main && git pull --ff-only`.
+7. Wait for the CI run on `main` at the merge commit too (`gh run list --branch main --workflow CI --limit 1`): it is
+   the last one with macOS before the tag, since the release run leaves macOS out. A macOS job cancelled because no
+   runner was free (no steps, annotation "not acquired by Runner") is rerun with `gh run rerun <id> --failed`.
 
 ## 4. Tag and push (ask)
 
@@ -115,9 +118,9 @@ git tag -a <T> -m "<T>"
 git push origin <T>
 ```
 
-This starts `.github/workflows/release.yml`: it runs the whole CI workflow on the tag, then the `publish` job in the
-`npm` environment checks that the tag equals `v` + the package.json version, writes the notes from `CHANGELOG.md`,
-packs the tarball, publishes to npm through trusted publishing with provenance (skipped when `<V>` is already on
+This starts `.github/workflows/release.yml`: it runs the CI workflow on the tag, without its macOS jobs
+(§3.7), then the `publish` job in the `npm` environment checks that the tag equals `v` + the package.json version,
+writes the notes from `CHANGELOG.md`, packs the tarball, publishes to npm through trusted publishing with provenance (skipped when `<V>` is already on
 npm, as after a first publish by hand), and creates the GitHub release with the tarball attached. If the `npm`
 environment requires a reviewer, tell the user to approve the deployment on the run's page.
 
