@@ -50,10 +50,12 @@ metadata:
    versions it is tested with are the exact pins in `test/template.test.mjs` (`WITH` and `RUFF`). Audit those:
    ```bash
    node -e "const t=require('fs').readFileSync('test/template.test.mjs','utf8');console.log([...t.matchAll(/\"([\w.-]+==[\w.]+)\"/g)].map(m=>m[1]).join('\n'))" > .maintenance/template-req.txt
-   uvx pip-audit -r .maintenance/template-req.txt
+   uvx --managed-python --python 3.12 pip-audit -r .maintenance/template-req.txt
    ```
+   Python 3.12 is the template's version. `--managed-python` makes uv use its own build: the Dev Container's system
+   Python is Ubuntu's minimal one, where pip-audit stops with `ModuleNotFoundError: No module named 'http'`.
    If pip-audit stops with `PermissionError: <home>, writable by another user`, give it a private cache:
-   `mkdir -p -m 700 .maintenance/xdg && XDG_CACHE_HOME=.maintenance/xdg XDG_DATA_HOME=.maintenance/xdg XDG_CONFIG_HOME=.maintenance/xdg uvx pip-audit -r .maintenance/template-req.txt`
+   `mkdir -p -m 700 .maintenance/xdg && XDG_CACHE_HOME=.maintenance/xdg XDG_DATA_HOME=.maintenance/xdg XDG_CONFIG_HOME=.maintenance/xdg uvx --managed-python --python 3.12 pip-audit -r .maintenance/template-req.txt`
    (and mention the home directory's permissions in the report).
 3. GitHub's view: `gh api repos/{owner}/{repo}/dependabot/alerts --jq '.[] | select(.state=="open") | [.security_advisory.severity, .dependency.package.name, .dependency.manifest_path, .security_advisory.summary] | @tsv'`
    (if the API refuses, note it in the report).
